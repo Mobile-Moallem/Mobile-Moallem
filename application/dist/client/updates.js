@@ -14,6 +14,7 @@
     return node;
   };
   const HOME_NOTES = 5;
+  let homeOpen = false;
   let editor = false;
   let pendingState = null;
 
@@ -47,16 +48,32 @@
     if (editor) { try { pendingCount = (await getJson("/api/updates/pending")).entries.length; } catch {} }
     host.replaceChildren();
     if (!latest && !editor) { host.hidden = true; return; }
-    const card = el("section", { className: "update-card", "aria-labelledby": "updateHomeTitle" });
+    const card = el("section", { className: "update-card" + (latest ? " update-bar" : ""), "aria-labelledby": "updateHomeTitle" });
     if (latest) {
+      // A one-line bar under the hero; its button unrolls the latest notes.
       const extra = latest.notes.length - HOME_NOTES;
-      card.append(
-        el("div", { className: "update-card-head" }, el("p", { className: "eyebrow", text: "What's new" }), el("button", { className: "update-link top-button", type: "button", text: "Update Log →", onclick: () => void openLog() })),
-        Object.assign(updateHeading("h2", latest), { id: "updateHomeTitle" }),
-        el("span", { className: "update-date", text: formatDate(latest.approvedAt) }),
-        notesList(latest.notes, HOME_NOTES)
-      );
-      if (extra > 0) card.append(el("a", { className: "update-more", href: "#/updates", text: "+ " + extra + " more" }));
+      const label = el("span", { className: "update-bar-label", text: homeOpen ? "Hide changes" : "Show changes" });
+      const chevron = el("span", { className: "update-bar-chevron", "aria-hidden": "true" });
+      chevron.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+      const toggle = el("button", { className: "update-bar-toggle", type: "button", id: "updateHomeTitle", "aria-expanded": String(homeOpen), "aria-controls": "updateHomeBody" },
+        el("span", { className: "update-bar-summary" },
+          el("span", { className: "eyebrow", text: "What's new" }),
+          el("span", { className: "update-bar-version", text: "Update " + latest.version }),
+          el("span", { className: "update-bar-meta" },
+            el("span", { className: "update-date", text: formatDate(latest.approvedAt) }),
+            el("span", { className: "update-bar-dot", "aria-hidden": "true", text: "·" }),
+            el("span", { className: "update-bar-count", text: latest.notes.length === 1 ? "1 change" : latest.notes.length + " changes" }))),
+        el("span", { className: "update-bar-action" }, label, chevron));
+      const body = el("div", { className: "update-bar-body", id: "updateHomeBody", hidden: !homeOpen },
+        notesList(latest.notes, HOME_NOTES),
+        el("button", { className: "update-bar-more", type: "button", text: extra > 0 ? "See all " + extra + " more in the Update Log" : "Open the Update Log", onclick: () => void openLog() }));
+      toggle.addEventListener("click", () => {
+        homeOpen = !homeOpen;
+        toggle.setAttribute("aria-expanded", String(homeOpen));
+        body.hidden = !homeOpen;
+        label.textContent = homeOpen ? "Hide changes" : "Show changes";
+      });
+      card.append(el("h2", { className: "update-bar-heading" }, toggle), body);
     } else {
       card.append(el("div", { className: "update-card-head" }, el("p", { className: "eyebrow", id: "updateHomeTitle", text: "What's new" })), el("p", { className: "update-empty", text: "No updates published yet." }));
     }

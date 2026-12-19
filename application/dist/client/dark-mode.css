@@ -1,4 +1,4 @@
-.theme-toggle{border:1px solid #9ab0bc;border-radius:999px;background:#203b57;color:#f2d49b;padding:8px 13px;font:700 .8rem/1 Arial,sans-serif;cursor:pointer}.theme-toggle:hover{background:#2b5275}
+.theme-toggle{border:1px solid #9ab0bc;border-radius:999px;background:#203b57;color:#f2d49b;padding:8px 13px;font:700 .8rem/1 var(--ui-font);cursor:pointer}.theme-toggle:hover{background:#2b5275}
 html[data-theme="dark"] .library-pencil,html[data-theme="dark"] .hymn-title-edit,html[data-theme="dark"] .hymn-title-form button,html[data-theme="dark"] .hymn-title-form input{background:#243846;border-color:#526a78;color:#e5edf1}
 html[data-theme="dark"] .library-pencil[aria-pressed="true"]{background:#755724;color:#fff}
 html[data-theme="dark"] .library-edit-help,html[data-theme="dark"] .library-edit-status{color:#afc2cc}

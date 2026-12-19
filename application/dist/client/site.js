@@ -626,6 +626,26 @@ function focusAlignmentTarget() {
   $("readerContent").querySelector(".next-to-mark")?.focus({ preventScroll: true });
 }
 
+// Round slot at the top of each season card. A season with an `icon` image URL shows it;
+// until then the slot holds the season's initial as a faded Coptic letter.
+function seasonIconSlot(season) {
+  const slot = document.createElement("span");
+  slot.className = "season-icon";
+  slot.setAttribute("aria-hidden", "true");
+  if (season.icon) {
+    const image = document.createElement("img");
+    image.src = season.icon;
+    image.alt = "";
+    image.loading = "lazy";
+    slot.append(image);
+  } else {
+    const glyph = document.createElement("span");
+    glyph.className = "season-icon-letter";
+    glyph.textContent = (season.name.match(/[A-Za-z]/u)?.[0] || "M").toUpperCase();
+    slot.append(glyph);
+  }
+  return slot;
+}
 function renderSeasons() {
   const nav = $("seasonNav");
   nav.replaceChildren();
@@ -655,13 +675,13 @@ function renderSeasons() {
     const removedCount = Object.entries(hymnLibraryState).filter(([hymnId, state]) => state.removed && hymnId.startsWith(season.id + "/")).length;
     const cached = seasonCache.get(season.id);
     const hymnCount = cached ? cached.flatMap(service => service.hymns).filter(h => readerLibraryHymn(h) && !hymnLibraryState[h.id]?.removed).length : Math.max(0, (season.hymnCount || 0) + customHymns.length - removedCount);
-    detail.textContent = hymnCount + " hymns · " + ((season.serviceCount || 0) + customCategories.length) + " sections" + (completeCount ? " · " + completeCount + " synced" : "");
-    card.append(name, detail);
-    if (!available) {
-      const notice = document.createElement("span");
-      notice.className = "alignment-coming-soon";
-      notice.textContent = "Alignment Coming Soon!";
-      card.append(notice);
+    detail.textContent = hymnCount + " hymns · " + ((season.serviceCount || 0) + customCategories.length) + " sections";
+    card.append(seasonIconSlot(season), name, detail);
+    if (!available || completeCount) {
+      const status = document.createElement("span");
+      status.className = "season-status " + (available ? "season-synced" : "season-soon");
+      status.textContent = available ? completeCount + " synced" : "Sync coming soon";
+      card.append(status);
     }
     (available ? readyGrid : upcomingGrid).append(card);
   }
@@ -1291,10 +1311,37 @@ function renderReader() {
       return;
     }
     const block = document.createElement("div");
-    block.className = "word-line";
+    block.className = "word-line words-grid";
     const englishLines = englishText.split("\n");
     const copticLines = copticText.split("\n");
     const choice = textLanguage;
+    // Arabic comes from the library text, paragraph by paragraph; show it only while it still lines up.
+    const arabicLines = catalogText(h, "arabic").split("\n");
+    const lineCount = Math.max(englishLines.length, copticLines.length);
+    const hasArabic = arabicLines.length === lineCount && arabicLines.some(line => line.trim());
+    const columns = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+    const columnTemplate = columns.map(column => column === "coptic" ? "minmax(0,1.25fr)" : "minmax(0,1fr)").join(" ");
+    block.style.setProperty("--word-columns", columnTemplate);
+    const head = document.createElement("div");
+    head.className = "words-columns-head";
+    head.setAttribute("aria-hidden", "true");
+    head.style.setProperty("--word-columns", columnTemplate);
+    for (const column of columns) {
+      const label = document.createElement("span");
+      label.className = "words-column-label words-column-" + column;
+      label.textContent = column === "coptic" ? "Coptic" : column === "english" ? "English" : "Arabic";
+      head.append(label);
+    }
+    if (columns.length > 1) content.append(head);
+    const staticCell = (line, language) => {
+      const cell = document.createElement("div");
+      cell.className = "word-cell word-cell-" + language;
+      if (language === "coptic" && h.textEncoding === "unicode") cell.classList.add("coptic-unicode");
+      cell.lang = language === "coptic" ? "cop" : language === "arabic" ? "ar" : "en";
+      if (language === "arabic") cell.dir = "rtl";
+      cell.textContent = line.trim();
+      return cell;
+    };
     let englishIndex = 0;
     let copticIndex = 0;
     const addRow = (holder, line, language, firstWord, otherFirstWord, lineIndex) => {
@@ -1341,14 +1388,20 @@ function renderReader() {
       });
       holder.append(row);
     };
-    for (let i = 0; i < Math.max(englishLines.length, copticLines.length); i++) {
+    for (let i = 0; i < lineCount; i++) {
       const englishLine = englishLines[i] || "";
       const copticLine = copticLines[i] || "";
+      const lines = { coptic: copticLine, english: englishLine, arabic: hasArabic ? arabicLines[i] || "" : "" };
       const pair = document.createElement("div");
       pair.className = "bilingual-pair";
-      if (choice === "coptic" && copticLine.trim()) addRow(pair, copticLine, "coptic", copticIndex, englishIndex, i);
-      if (choice === "english" && englishLine.trim()) addRow(pair, englishLine, "english", englishIndex, copticIndex, i);
-      if (pair.childElementCount) block.append(pair);
+      if (columns.some(column => lines[column].trim())) {
+        // The language chosen above is the one that plays along; the others sit beside it as plain text.
+        for (const column of columns) {
+          if (column === choice && lines[column].trim()) addRow(pair, lines[column], column, column === "coptic" ? copticIndex : englishIndex, column === "coptic" ? englishIndex : copticIndex, i);
+          else pair.append(staticCell(lines[column], column));
+        }
+        block.append(pair);
+      }
       englishIndex += words(englishLine).length;
       copticIndex += words(copticLine).length;
     }

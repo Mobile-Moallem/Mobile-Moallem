@@ -1,4 +1,4 @@
-.language-toggle{min-height:36px;padding:7px 13px;border:1px solid #9ab0bc;border-radius:999px;background:#203b57;color:#f2d49b;font:700 .88rem/1 Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.language-toggle{min-height:36px;padding:7px 13px;border:1px solid #9ab0bc;border-radius:999px;background:#203b57;color:#f2d49b;font:700 .88rem/1 var(--ui-font);cursor:pointer;white-space:nowrap}
 .language-toggle:hover{background:#2b5275}
 .language-toggle:focus-visible{outline:2px solid #f2d49b;outline-offset:3px}
 html[data-theme="dark"] .language-toggle{border-color:#718796;background:#1e3040;color:#f3d69d}

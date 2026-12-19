@@ -1,0 +1,249 @@
+/* Coptic theme: navy and gold, EB Garamond text, Cinzel title, faded Coptic letters behind the page.
+   Loads last. Rules start with html:root so they match the specificity of the html[data-theme="dark"]
+   rules in older files and, coming later, win in both modes. Playback highlights use #readerContent
+   so they beat every older karaoke rule, including the !important ones. */
+
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 700;font-display:swap;src:url("./fonts/eb-garamond-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 700;font-display:swap;src:url("./fonts/eb-garamond-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400;font-display:swap;src:url("./fonts/eb-garamond-italic-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:700;font-display:swap;src:url("./fonts/cinzel-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+
+/* ---------- Tokens ---------- */
+:root{
+  --ui-font:"EB Garamond",Georgia,"Times New Roman",serif;
+  --title-font:Cinzel,"EB Garamond",Georgia,serif;
+  --arabic-font:"Noto Naskh Arabic","Amiri","Geeza Pro","Traditional Arabic",serif;
+  --bg:#e9eef1;--bar:#f7f4ec;--surf:#fbfaf6;--surf-hover:#fffdf8;--slot:#ece6d6;
+  --line:rgba(138,95,18,.28);--line-strong:rgba(138,95,18,.5);
+  --text:#14263d;--muted:#4a5d70;--gold:#b8862b;--gold-text:#7a5410;
+  --badge:#d9b36a;--badge-text:#14263d;--lit:#8a5a00;
+  --glyph:rgba(20,38,61,.038);--shadow:0 3px 14px rgba(20,38,61,.06);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --bg:#101923;--bar:#0c141c;--surf:#16232e;--surf-hover:#1b2a37;--slot:#1e2f3d;
+  --line:rgba(217,179,106,.22);--line-strong:rgba(217,179,106,.45);
+  --text:#e6eef4;--muted:#a9b8c5;--gold:#d9b36a;--gold-text:#e3bf78;
+  --badge:#d9b36a;--badge-text:#14263d;--lit:#ffc21a;
+  --glyph:rgba(217,179,106,.055);--shadow:0 3px 14px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+
+/* ---------- Page and Coptic letter background ---------- */
+html:root,html:root body{background:var(--bg);color:var(--text);font-family:var(--ui-font)}
+html:root body{background:transparent;font-size:1.06rem}
+html:root body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--glyph);-webkit-mask:url("./assets/coptic-letters.svg") 0 0/1200px 1200px repeat;mask:url("./assets/coptic-letters.svg") 0 0/1200px 1200px repeat}
+html:root .workspace,html:root .workspace.editing,html:root .catalog-screen,html:root .reader-screen,html:root .main-panel{background:transparent}
+html:root :focus-visible{outline-color:var(--gold)}
+
+/* ---------- Top bar ---------- */
+html:root .topbar{height:auto;min-height:76px;padding:12px clamp(16px,3vw,40px);gap:16px;background:var(--bar);color:var(--text);border-bottom:2px solid var(--gold)}
+html:root .brand{gap:12px;font-family:var(--title-font);font-weight:700;font-size:1.4rem;letter-spacing:.03em;color:var(--text)}
+html:root .brand>span:not(.beta-badge){font-family:var(--title-font)}
+html:root .brand .beta-badge{padding:4px 9px;border:0;border-radius:6px;background:var(--badge);color:var(--badge-text);font:700 .8rem/1.2 var(--ui-font);letter-spacing:.12em}
+html:root .top-actions{gap:8px 10px}
+html:root .top-link{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--text);font:500 1.08rem var(--ui-font)}
+html:root .top-button{border:0;background:transparent;cursor:pointer}
+html:root .language-toggle,html:root .theme-toggle{min-height:44px;padding:0 16px;border-radius:22px;background:transparent;font:500 1.06rem/1 var(--ui-font)}
+html:root .language-toggle{border:1px solid var(--line);color:var(--text)}
+html:root .theme-toggle{border:1px solid var(--gold);color:var(--gold-text);font-weight:600}
+html:root .language-toggle:hover,html:root .theme-toggle:hover{background:var(--surf)}
+html:root .edition{color:var(--muted);font:500 .95rem var(--ui-font)}
+
+/* ---------- Shared type and controls ---------- */
+html:root .eyebrow{color:var(--gold-text);font:600 .9rem/1.3 var(--ui-font);letter-spacing:.18em}
+html:root .catalog-screen,html:root .reader-screen .main-panel{max-width:1240px;margin-inline:auto}
+html:root .catalog-heading h1{font-family:var(--ui-font);font-weight:600;font-size:clamp(2.75rem,6vw,4.5rem);line-height:1;color:var(--text)}
+html:root .catalog-heading p:not(.eyebrow),html:root .subtitle{color:var(--muted);font:1.12rem/1.55 var(--ui-font)}
+html:root .catalog-count{color:var(--muted);font:600 1rem var(--ui-font)}
+html:root .back-link{color:var(--gold-text);font:600 1.05rem var(--ui-font)}
+html:root .search-wrap{height:auto;min-height:52px;gap:12px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surf);color:var(--muted)}
+html:root .search-wrap input{color:var(--text);font:1.12rem var(--ui-font)}
+html:root .search-wrap input::placeholder{color:var(--muted);opacity:.85}
+html:root .search-wrap .search-icon{flex:none;color:var(--muted)}
+html:root .button{min-height:44px;border-radius:22px;padding:8px 18px;font:600 1rem var(--ui-font)}
+html:root .button-gold{background:var(--badge);color:var(--badge-text);border-color:var(--badge)}
+html:root .button-gold:hover{background:#e6c486}
+html:root .button-outline{background:transparent;border-color:var(--line-strong);color:var(--text)}
+html:root .button-outline:hover{background:var(--surf)}
+html:root .button-navy{background:#14263d;color:#f7f4ec}
+html[data-theme="dark"]:root .button-navy{background:#e3bf78;color:#14263d}
+html:root .text-button{color:var(--gold-text);font:1rem var(--ui-font)}
+html:root .dialog,html:root .error-report-dialog{background:var(--surf);color:var(--text);border:1px solid var(--line)}
+html:root .dialog-head h2{color:var(--text);font-family:var(--ui-font);font-weight:600}
+html:root .icon-button{color:var(--text)}
+html:root .dialog-backdrop{background:rgba(8,16,24,.72)}
+
+/* ---------- Home hero ---------- */
+html:root #seasonsView .season-hero{align-items:flex-start;margin:20px 0 36px}
+html:root .season-hero-text{display:flex;flex-direction:column;gap:14px;flex:1 1 480px;min-width:0}
+html:root .season-hero-text>*{margin:0}
+html:root .season-hero-text h1{margin:0}
+html:root .season-hero .home-search{width:100%;max-width:540px;margin:8px 0 0}
+html:root #seasonsView .season-heading-details{gap:14px}
+html:root #seasonsView .church-attribution{color:var(--muted);font:1rem/1.5 var(--ui-font)}
+html:root #seasonsView .credits-link{color:var(--gold-text);font:600 1rem/1.5 var(--ui-font)}
+
+/* ---------- What's new bar ---------- */
+html:root .update-home{margin:0 0 36px}
+html:root .update-card{border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--text);box-shadow:none}
+html:root .update-card.update-bar{gap:0;padding:0;border:1px solid var(--gold)}
+html:root .update-bar-heading{margin:0;font:inherit}
+html:root .update-bar-toggle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;width:100%;min-height:60px;padding:10px 22px;border:0;border-radius:13px;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer}
+html:root .update-bar-toggle:hover{background:var(--surf-hover)}
+html:root .update-bar-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html:root .update-bar-summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;min-width:0}
+html:root .update-bar-summary .eyebrow{font-size:.85rem;letter-spacing:.16em}
+html:root .update-bar-version{font-size:1.4rem;font-weight:600;line-height:1.2}
+html:root .update-bar-meta{display:inline-flex;flex-wrap:wrap;gap:0 7px;color:var(--muted);font-size:1.02rem}
+html:root .update-bar .update-date{color:inherit;font:inherit}
+html:root .update-bar-action{display:inline-flex;align-items:center;gap:8px;color:var(--gold-text);font-size:1.02rem;font-weight:600;white-space:nowrap}
+html:root .update-bar-chevron{display:inline-flex;transition:transform .2s ease}
+html:root .update-bar-toggle[aria-expanded="true"] .update-bar-chevron{transform:rotate(180deg)}
+html:root .update-bar-body{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:14px 22px 20px;border-top:1px solid var(--line)}
+html:root .update-bar-body[hidden]{display:none!important}
+html:root .update-bar .update-notes{color:var(--muted);font:1.06rem/1.5 var(--ui-font);gap:6px}
+html:root .update-bar-more{min-height:44px;padding:0 18px;border:1px solid var(--gold);border-radius:22px;background:transparent;color:var(--gold-text);font:600 1rem var(--ui-font);cursor:pointer}
+html:root .update-bar-more:hover{background:var(--surf-hover)}
+html:root .update-bar .update-pending-banner{margin:0 16px 16px}
+html:root .update-pending-banner{border-color:var(--gold);background:transparent;color:var(--text);font-size:1rem}
+html:root .update-link,html:root .update-card-head .top-button{color:var(--gold-text);font-family:var(--ui-font)}
+html:root .update-date,html:root .update-more,html:root .update-empty{color:var(--muted)}
+html:root .update-entry,html:root .log-entry,html:root .pending-item{background:var(--surf);border-color:var(--line);color:var(--text)}
+html:root .log-entry summary{color:var(--text)}
+html:root .log-entry summary:hover{background:var(--surf-hover)}
+html:root .log-entry .update-notes{border-top-color:var(--line)}
+html:root .update-notes{color:var(--text)}
+html:root .log-date{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){html:root .update-bar-chevron{transition:none}}
+
+/* ---------- Season cards with round icon slots ---------- */
+html:root .season-grid{gap:28px}
+html:root .season-section{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+html:root .season-card{gap:10px;min-height:0;padding:16px 16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surf);color:var(--text);box-shadow:var(--shadow)}
+html:root a.season-card{border-color:var(--gold)}
+html:root a.season-card:hover{background:var(--surf-hover);border-color:var(--gold);box-shadow:var(--shadow)}
+html:root .season-card>.season-icon{display:grid;place-items:center;width:62%;max-width:160px;aspect-ratio:1/1;margin:2px 0 6px;align-self:center;border:1.5px dashed var(--gold);border-radius:50%;background:var(--slot);overflow:hidden;font:inherit;color:var(--gold)}
+html:root .season-icon img{display:block;width:100%;height:100%;object-fit:cover}
+html:root .season-icon-letter{font-family:"Coptic Hazzat",serif;font-size:clamp(2.8rem,5vw,4.2rem);line-height:1;opacity:.6}
+html:root .season-card>strong{max-width:none;padding:0 4px;font:600 1.55rem/1.2 var(--ui-font)}
+html:root .season-card>span:not(.season-icon):not(.season-status){margin-top:0;padding:0 4px;color:var(--muted);font:1.04rem/1.4 var(--ui-font)}
+html:root .season-card>.season-status{align-self:flex-start;margin:auto 4px 0;padding:5px 11px;border-radius:10px;font:600 .95rem/1.2 var(--ui-font)}
+html:root .season-card>.season-synced{background:var(--badge);color:var(--badge-text)}
+html:root .season-card>.season-soon{border:1px solid var(--line-strong);color:var(--muted);background:transparent}
+html:root .season-card.season-unavailable>strong,html:root .season-card.season-unavailable>span{opacity:1;filter:none}
+html:root .season-card.season-unavailable:hover{border-color:var(--line);box-shadow:var(--shadow);transform:none}
+
+/* ---------- Season page: hymn cards ---------- */
+html:root .service-group .service-name{color:var(--gold-text);border-bottom-color:var(--line);font:600 1rem var(--ui-font);letter-spacing:.14em}
+html:root .hymn-card{border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--text);box-shadow:var(--shadow)}
+html:root .hymn-card:hover{background:var(--surf-hover);border-color:var(--gold);box-shadow:var(--shadow)}
+html:root .hymn-card strong{font:600 1.25rem/1.3 var(--ui-font)}
+html:root .hymn-card-link>span,html:root .hymn-card>span{color:var(--muted);font:1rem/1.45 var(--ui-font)}
+html:root .hymn-folder-card{border-color:var(--gold)}
+html:root .hymn-folder-card .folder-icon{color:var(--gold)}
+html:root .library-tools,html:root .removed-hymns-panel{background:var(--surf);border-color:var(--line)}
+html:root .library-pencil{border-color:var(--gold);border-radius:22px;background:transparent;color:var(--gold-text);font-family:var(--ui-font)}
+html:root .library-pencil[aria-pressed="true"]{background:var(--badge);color:var(--badge-text)}
+
+/* ---------- Hymn page ---------- */
+html:root .reader-head h2{font:600 clamp(2.2rem,4.4vw,3.4rem)/1.08 var(--ui-font);color:var(--text)}
+html:root .reader-toolbar{align-items:center;margin-top:28px;border-bottom:0}
+html:root #readerToolbar .view-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:24px;background:var(--surf)}
+html:root #readerToolbar .view-tab{min-height:40px;padding:0 22px;border:0;border-radius:20px;background:transparent;color:var(--text);font:600 1.08rem var(--ui-font)}
+html:root #readerToolbar .view-tab:hover{background:var(--surf-hover)}
+html:root #readerToolbar .view-tab.active{background:var(--badge);color:var(--badge-text);border:0}
+html:root #readerToolbar .view-tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html:root .size-controls{padding-bottom:0;color:var(--muted);font:600 1rem var(--ui-font)}
+html:root .size-controls button{border-radius:50%;border-color:var(--line);background:var(--surf);color:var(--text)}
+html:root .size-controls button:hover:not(:disabled){background:var(--surf-hover)}
+html:root .text-language-wrap{width:fit-content;max-width:100%;gap:4px;padding:4px;border:1px solid var(--line);border-radius:22px;background:var(--surf)}
+html:root .text-language-wrap button{min-height:36px;border-radius:18px;color:var(--text);font:600 1rem var(--ui-font)}
+html:root .text-language-wrap button[aria-pressed="true"]{background:#14263d;color:#f7f4ec;box-shadow:none}
+html[data-theme="dark"]:root .text-language-wrap button[aria-pressed="true"]{background:var(--gold-text);color:#14263d}
+html:root .text-language-wrap button:hover:not(:disabled):not([aria-pressed="true"]){background:var(--surf-hover)}
+
+/* Player */
+html:root .player,html:root .recording-grid .player{border:1px solid var(--line);border-radius:14px;background:var(--bar);color:var(--text)}
+html:root .recording-grid{box-shadow:0 12px 28px rgba(12,20,28,.18);border-radius:14px}
+html:root .player-top strong{font:600 1.02rem var(--ui-font)}
+html:root .player-controls,html:root .player-help{color:var(--muted);font-family:var(--ui-font)}
+html:root .player-controls{font-size:.98rem}
+html:root .play-button{background:var(--badge);color:var(--badge-text)}
+html:root .player-controls input[type=range]{accent-color:var(--gold)}
+html:root .player-controls select,html:root .recording-picker,html:root .editor-field textarea{border-color:var(--line-strong);background:var(--surf);color:var(--text);font-family:var(--ui-font)}
+html:root .repeat-button{border-color:var(--gold);border-radius:18px;background:transparent;color:var(--gold-text);font:600 .95rem var(--ui-font)}
+html:root .repeat-button:hover,html:root .repeat-button:focus-visible{background:var(--surf-hover);border-color:var(--gold)}
+html:root .repeat-button.is-active{background:var(--badge);color:var(--badge-text);border-color:var(--badge)}
+
+/* Words: Coptic | English | Arabic */
+html:root .words-columns-head{display:grid;grid-template-columns:var(--word-columns,1fr);gap:24px;padding:0 20px 8px;color:var(--muted);font:600 .88rem var(--ui-font);letter-spacing:.16em;text-transform:uppercase}
+html:root .words-column-arabic{text-align:right}
+html:root .words-grid{display:flex;flex-direction:column;gap:10px}
+html:root .words-grid .bilingual-pair{display:grid;grid-template-columns:var(--word-columns,1fr);gap:8px 24px;align-items:center;margin:0;padding:12px 20px;border:1px solid var(--line);border-radius:14px;background:var(--surf)}
+html:root .reader-content .words-grid .word-row,html:root .reader-content .words-grid .word-row.coptic-row{min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;transform:none}
+html:root .reader-content .words-grid .word-row:hover,html:root .reader-content .words-grid .word-row.timed{border:0;background:transparent;transform:none}
+html:root .word-cell{min-width:0;overflow-wrap:anywhere;color:var(--text)}
+html:root .word-cell-coptic{font-family:"Coptic Hazzat",serif;line-height:1.85}
+html:root .word-cell-coptic.coptic-unicode{font-family:"Coptic Reader Unicode",serif}
+html:root .word-cell-english,html:root .words-grid .word-row:not(.coptic-row){font-family:var(--ui-font);font-size:.7em;line-height:1.5}
+html:root .word-cell-arabic{font-family:var(--arabic-font);font-size:.68em;line-height:1.75;text-align:right}
+html:root .words-grid .word-row:not(.coptic-row) .word{line-height:1.5}
+html:root .reader-content .word{color:var(--text)}
+html:root .reader-content .word:hover{background:var(--surf-hover)}
+
+/* Hazzat rows as cards */
+html:root .hazzat-score{color:var(--text)}
+html:root .hazzat-score .hazzat-stack:not(.hazzat-image-stack){margin:0 0 10px;padding:12px 20px;border:1px solid var(--line);border-radius:14px;background:var(--surf)}
+html:root .reader-content .hazzat-score .hazzat-stack:not(.hazzat-image-stack):hover,html:root .reader-content .hazzat-score .hazzat-stack:not(.hazzat-image-stack):focus-visible{background:var(--surf-hover);border-color:var(--line-strong)}
+html:root .hazzat-attribution{color:var(--muted);font:.95rem/1.5 var(--ui-font)}
+
+/* Playback: only the word or hazza being sung turns gold. No box, underline or glow. */
+#readerContent .word.timed,#readerContent .hazza-mark.timed{border-bottom:0!important;background:transparent!important}
+#readerContent .word-row.timed{border-left-width:0!important}
+#readerContent .word-row.karaoke-line-active,#readerContent .hazzat-stack.karaoke-line-active,#readerContent .hazzat-line.karaoke-line-active,#readerContent .hazza-mark.karaoke-mark-active{background:transparent!important;border-color:var(--line)!important;box-shadow:none!important;outline:0!important}
+#readerContent .hazzat-line.karaoke-line-active{border-color:transparent!important}
+#readerContent .word.karaoke-active,#readerContent .hazza-mark.karaoke-active,#readerContent .hazza-letter.karaoke-active,#readerContent .hazza-note.karaoke-active,#readerContent .hazza-mark :is(.HazzatFont,.HazzatVFont).karaoke-active{color:var(--lit)!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;outline:0!important;text-decoration:none!important}
+#readerContent .hazza-mark .HazzatFont.karaoke-ink::after{background:var(--lit)!important;box-shadow:none!important}
+.workspace.editing #readerContent .word.timed{border-bottom:2px solid var(--line-strong)!important}
+
+/* Editor panel */
+html:root .timing-panel{background:var(--surf);border-color:var(--line);color:var(--text)}
+html:root .editor-subheading,html:root .editor-field,html:root .recording-label,html:root .upload-label{color:var(--text);font-family:var(--ui-font)}
+html:root .panel-copy,html:root .align-status,html:root .project-state,html:root .note-empty,html:root .empty-list{color:var(--muted)}
+
+/* ---------- Arabic site language ---------- */
+html[dir="rtl"]:root .words-column-arabic{text-align:right}
+html.language-arabic:root body{font-family:var(--ui-font),var(--arabic-font)}
+
+/* ---------- Phones ---------- */
+@media(max-width:700px){
+  html:root .topbar{min-height:0;padding:12px 16px}
+  html:root .brand{font-size:1.12rem}
+  html:root .brand .beta-badge{padding:3px 7px;font-size:.72rem}
+  html:root .top-link{min-height:40px;padding:0 6px;font-size:1rem}
+  html:root .language-toggle,html:root .theme-toggle{min-height:40px;padding:0 14px;font-size:.98rem}
+  html:root .edition{display:none}
+  html:root #seasonsView .season-hero{margin:8px 0 24px}
+  html:root .season-hero-text{gap:10px;flex-basis:100%}
+  html:root .catalog-heading h1{font-size:2.6rem}
+  html:root .update-home{margin-bottom:26px}
+  html:root .update-bar-toggle{padding:10px 16px}
+  html:root .update-bar-body{padding:12px 16px 16px}
+  html:root .update-bar-version{font-size:1.25rem}
+  html:root .season-grid{gap:22px}
+  html:root .season-section{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html:root .season-card{padding:10px 10px 12px;gap:6px;border-radius:14px}
+  html:root .season-card>.season-icon{width:74%;margin:2px 0 4px}
+  html:root .season-icon-letter{font-size:2.6rem}
+  html:root .season-card>strong{padding:0 2px;font-size:1.2rem}
+  html:root .season-card>span:not(.season-icon):not(.season-status){padding:0 2px;font-size:.95rem}
+  html:root .season-card>.season-status{margin:auto 2px 0;padding:4px 8px;font-size:.85rem}
+  html:root .season-unavailable>span.season-status{position:static;display:block;background:transparent}
+  html:root .season-unavailable>span.season-synced{background:var(--badge)}
+  html:root .words-columns-head{display:none}
+  html:root .words-grid .bilingual-pair{grid-template-columns:minmax(0,1fr);gap:6px;padding:12px 14px}
+  html:root #readerToolbar .view-tabs{width:auto}
+  html:root #readerToolbar .view-tab{padding:0 18px}
+}
+@media(max-width:340px){html:root .season-section{grid-template-columns:minmax(0,1fr)}}
