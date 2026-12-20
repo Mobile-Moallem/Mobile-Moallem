@@ -118,6 +118,11 @@ async function initializeLibrarySchema(db) {
     title_key TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS season_presentation (
+    season_id TEXT PRIMARY KEY NOT NULL,
+    icon_key TEXT,
+    updated_at INTEGER NOT NULL
+  )`).run();
 }
 
 async function projectWithMedia(db, row) {
@@ -234,6 +239,8 @@ async function listLibrary(request, env) {
       WHERE n.owner_email = ? ORDER BY n.updated_at DESC`).bind(EDITOR_EMAIL).all()).results || [];
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
   const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order FROM hymn_library_presentation").all()).results || [];
+  const seasonRows = (await env.DB.prepare("SELECT season_id,icon_key FROM season_presentation WHERE icon_key IS NOT NULL").all()).results || [];
+  const seasonIcons = Object.fromEntries(seasonRows.filter(row => seasonIconKey(row.icon_key)).map(row => [row.season_id, "/api/media/" + row.icon_key]));
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
@@ -243,6 +250,7 @@ async function listLibrary(request, env) {
     seasons: rows.filter(row => row.node_type === "season" && (editor || visibleSeasons.has(row.node_id))).map(row => ({ id: row.node_id, name: row.name, custom: true, status: row.status })),
     categories: rows.filter(row => row.node_type === "category" && (editor || visibleCategories.has(row.node_id))).map(row => ({ id: row.node_id, season: row.season_id, name: row.name, custom: true, status: row.status })),
     hymnState,
+    seasonIcons,
     hymns: visibleHymns.map(row => ({
       id: row.node_id, name: row.name, season: row.season_id, category: row.category_id, source: "Custom", custom: true,
       project: row.hymn_id ? { hymnId: row.hymn_id, title: row.title, season: row.season, service: row.service, status: row.hymn_status,
@@ -250,6 +258,54 @@ async function listLibrary(request, env) {
         recordingUrl: row.recording_url || "", englishRecordingUrl: row.english_recording_url || "", copticRecordingUrl: row.coptic_recording_url || "", notationHtml: row.notation_html || "", notationKey: row.notation_key || "", textContent: row.text_content || "", copticText: row.coptic_text || "", updatedAt: row.project_updated_at, completedAt: row.completed_at } : null
     }))
   });
+}
+
+// Season icons: editors upload one square image per season (the browser converts any image to WebP or PNG first).
+const seasonIconKey = value => typeof value === "string" && /^season-icons\/[a-f0-9-]{36}$/u.test(value) ? value : null;
+const SEASON_ICON_TYPES = new Set(["image/webp", "image/png", "image/jpeg"]);
+
+async function updateSeasonIcon(request, env) {
+  if (!isEditor(request)) return json({ error: "Only an editor can change season icons." }, 403);
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  const seasonId = new URL(request.url).searchParams.get("season") || "";
+  if (!validNodeId(seasonId)) return json({ error: "Invalid season." }, 400);
+  await ensureLibrarySchema(env.DB);
+  const previous = await env.DB.prepare("SELECT icon_key FROM season_presentation WHERE season_id = ?").bind(seasonId).first();
+  let key = null;
+  if (request.method === "PUT") {
+    const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!SEASON_ICON_TYPES.has(type)) return json({ error: "Choose a JPG, PNG or WebP image." }, 415);
+    if (Number(request.headers.get("content-length") || 0) > 2_000_000) return json({ error: "Choose an icon smaller than 2 MB." }, 413);
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength < 1) return json({ error: "The icon file is empty." }, 400);
+    if (bytes.byteLength > 2_000_000) return json({ error: "Choose an icon smaller than 2 MB." }, 413);
+    key = "season-icons/" + crypto.randomUUID();
+    await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
+  }
+  await env.DB.prepare(`INSERT INTO season_presentation (season_id,icon_key,updated_at) VALUES (?,?,?)
+    ON CONFLICT(season_id) DO UPDATE SET icon_key = excluded.icon_key, updated_at = excluded.updated_at`).bind(seasonId, key, Date.now()).run();
+  const old = seasonIconKey(previous?.icon_key);
+  if (old && old !== key) { try { await env.BUCKET.delete(old); } catch (error) { console.error("Could not delete an old season icon", error); } }
+  return json({ seasonId, icon: key ? "/api/media/" + key : null });
+}
+
+async function serveSeasonIcon(request, env, key) {
+  if (!seasonIconKey(key)) return new Response("Not found", { status: 404 });
+  await ensureLibrarySchema(env.DB);
+  const row = await env.DB.prepare("SELECT season_id FROM season_presentation WHERE icon_key = ? LIMIT 1").bind(key).first();
+  if (!row) return new Response("Not found", { status: 404 });
+  const object = await env.BUCKET.get(key);
+  if (!object?.body) return new Response("Not found", { status: 404 });
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  const type = headers.get("content-type") || "";
+  if (!SEASON_ICON_TYPES.has(type)) return new Response("Not found", { status: 404 });
+  headers.set("etag", object.httpEtag);
+  headers.set("content-length", String(object.size));
+  // Every upload gets a new key, so an icon's bytes never change.
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(request.method === "HEAD" ? null : object.body, { headers });
 }
 
 async function updateHymnLibraryState(request, env) {
@@ -773,6 +829,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/session" && request.method === "GET") return json({ canEdit: isEditor(request) });
       if (url.pathname === "/api/library" && request.method === "GET") return await listLibrary(request, env);
       if (url.pathname === "/api/library/hymn-state" && request.method === "POST") return await updateHymnLibraryState(request, env);
+      if (url.pathname === "/api/library/season-icon" && ["PUT", "DELETE"].includes(request.method)) return await updateSeasonIcon(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");
       if (url.pathname === "/api/library/category" && request.method === "POST") return await createLibraryNode(request, env, "category");
       if (url.pathname === "/api/library/hymn" && request.method === "POST") return await createLibraryNode(request, env, "hymn");
@@ -820,6 +877,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/upload/audio" && request.method === "PUT") return await uploadFile(request, env, hymnId, "audio", url.searchParams.get("section") || "hazzat");
       if (url.pathname === "/api/upload/hazzat-score" && request.method === "POST") return await uploadHazzatScore(request, env, hymnId);
       if (url.pathname === "/api/upload/hazzat" && request.method === "PUT") return await uploadFile(request, env, hymnId, "hazzat");
+      if (url.pathname.startsWith("/api/media/season-icons/") && ["GET","HEAD"].includes(request.method)) return await serveSeasonIcon(request, env, url.pathname.slice(11));
       if (url.pathname.startsWith("/api/media/") && ["GET","HEAD"].includes(request.method)) return await serveMedia(request, env, url.pathname.slice(11));
       if (url.pathname === "/api/updates" || url.pathname.startsWith("/api/updates/")) return await updatesApi(request, env, { isEditor, sameOrigin });
       return json({ error: "Not found." }, 404);

@@ -103,6 +103,7 @@ let repeatPass = null;
 let readerScale = 1;
 let routeSequence = 0;
 let canEdit = false;
+let editingSeasonIcons = false, seasonIconTarget = null, seasonIconBusy = false;
 let editingLibrary = false;
 let librarySaving = false;
 let allProjects = [];
@@ -633,6 +634,7 @@ function seasonIconSlot(season) {
   slot.className = "season-icon";
   slot.setAttribute("aria-hidden", "true");
   if (season.icon) {
+    slot.classList.add("has-image");
     const image = document.createElement("img");
     image.src = season.icon;
     image.alt = "";
@@ -655,17 +657,28 @@ function renderSeasons() {
   });
   $("seasonCount").textContent = seasons.length + " seasons";
   const query = $("seasonSearch").value.trim().toLocaleLowerCase();
+  const editIcons = canEdit && editingSeasonIcons;
+  const iconButton = $("editSeasonIconsBtn");
+  iconButton.hidden = !canEdit;
+  iconButton.disabled = seasonIconBusy;
+  iconButton.setAttribute("aria-pressed", String(editIcons));
+  $("editSeasonIconsLabel").textContent = editIcons ? "Done" : "Edit icons";
+  $("seasonIconHelp").hidden = !editIcons;
+  nav.classList.toggle("season-icons-editing", editIcons);
   const readyGrid = document.createElement("div");
   readyGrid.className = "season-section season-ready-grid";
   const upcomingGrid = document.createElement("div");
   upcomingGrid.className = "season-section season-upcoming-grid";
-  for (const season of seasons.filter(s => s.name.toLocaleLowerCase().includes(query))) {
+  for (let season of seasons.filter(s => s.name.toLocaleLowerCase().includes(query))) {
     const available = ["annual", "kiahk"].includes(season.id);
     const accessible = available || canEdit;
-    const card = document.createElement(accessible ? "a" : "div");
-    card.className = "season-card" + (accessible ? "" : " season-unavailable");
-    if (accessible) card.href = "#/season/" + season.id;
-    else card.setAttribute("aria-disabled", "true");
+    const icon = customLibrary.seasonIcons?.[season.id];
+    if (icon) season = { ...season, icon };
+    const link = accessible && !editIcons;
+    const card = document.createElement(link ? "a" : "div");
+    card.className = "season-card" + (accessible ? "" : " season-unavailable") + (editIcons ? " season-card-editing" : "");
+    if (link) card.href = "#/season/" + season.id;
+    else if (!editIcons) card.setAttribute("aria-disabled", "true");
     const name = document.createElement("strong");
     name.textContent = season.name;
     const detail = document.createElement("span");
@@ -677,6 +690,29 @@ function renderSeasons() {
     const hymnCount = cached ? cached.flatMap(service => service.hymns).filter(h => readerLibraryHymn(h) && !hymnLibraryState[h.id]?.removed).length : Math.max(0, (season.hymnCount || 0) + customHymns.length - removedCount);
     detail.textContent = hymnCount + " hymns · " + ((season.serviceCount || 0) + customCategories.length) + " sections";
     card.append(seasonIconSlot(season), name, detail);
+    if (editIcons) {
+      const actions = document.createElement("div");
+      actions.className = "season-icon-actions";
+      const change = document.createElement("button");
+      change.type = "button";
+      change.className = "button button-gold";
+      change.textContent = season.icon ? "Change icon" : "Add icon";
+      change.setAttribute("aria-label", (season.icon ? "Change icon for " : "Add icon for ") + season.name);
+      change.disabled = seasonIconBusy;
+      change.addEventListener("click", () => { seasonIconTarget = season; $("seasonIconInput").value = ""; $("seasonIconInput").click(); });
+      actions.append(change);
+      if (season.icon) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "button button-outline";
+        remove.textContent = "Remove icon";
+        remove.setAttribute("aria-label", "Remove icon for " + season.name);
+        remove.disabled = seasonIconBusy;
+        remove.addEventListener("click", () => { void saveSeasonIcon(season, null); });
+        actions.append(remove);
+      }
+      card.append(actions);
+    }
     if (!available || completeCount) {
       const status = document.createElement("span");
       status.className = "season-status " + (available ? "season-synced" : "season-soon");
@@ -689,6 +725,73 @@ function renderSeasons() {
   if (upcomingGrid.childElementCount) nav.append(upcomingGrid);
   if (!nav.childElementCount) nav.textContent = "No seasons match your search.";
 }
+// Any image the browser can open (JPG, PNG, GIF, WebP, AVIF, SVG, BMP, HEIC in Safari…) becomes a
+// 512px square WebP (PNG where WebP is unsupported), so every format is stored and served the same way.
+async function seasonIconBlob(file) {
+  let source = file;
+  if (file.type === "image/svg+xml" || /\.svgz?$/iu.test(file.name || "")) {
+    // An SVG may have no size of its own: draw it at 512px so it stays sharp.
+    const svg = new DOMParser().parseFromString(await file.text(), "image/svg+xml").documentElement;
+    if (svg?.localName === "svg") {
+      if (!svg.hasAttribute("viewBox") && parseFloat(svg.getAttribute("width")) > 0 && parseFloat(svg.getAttribute("height")) > 0) svg.setAttribute("viewBox", "0 0 " + parseFloat(svg.getAttribute("width")) + " " + parseFloat(svg.getAttribute("height")));
+      svg.setAttribute("width", "512");
+      svg.setAttribute("height", "512");
+      source = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
+    }
+  }
+  const url = URL.createObjectURL(source);
+  try {
+    const image = new Image();
+    image.decoding = "async";
+    image.src = url;
+    try { await image.decode(); } catch { throw new Error("This image could not be opened. Try a JPG or PNG."); }
+    const width = image.naturalWidth || 512, height = image.naturalHeight || 512;
+    const side = Math.min(width, height), size = Math.min(512, Math.max(64, side));
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    canvas.getContext("2d").drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
+    const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
+    let blob = await encode("image/webp");
+    if (!blob || blob.type !== "image/webp") blob = await encode("image/png");
+    if (!blob) throw new Error("This image could not be converted. Try a JPG or PNG.");
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function saveSeasonIcon(season, file) {
+  if (seasonIconBusy || !canEdit) return;
+  const status = $("seasonIconStatus");
+  seasonIconBusy = true;
+  status.textContent = file ? "Saving icon…" : "Removing icon…";
+  renderSeasons();
+  try {
+    const body = file ? await seasonIconBlob(file) : null;
+    if (body && body.size > 2_000_000) throw new Error("This image is too large. Try a smaller one.");
+    const query = new URLSearchParams({ season: season.id, name: season.name });
+    const response = await fetch("/api/library/season-icon?" + query, body ? { method: "PUT", headers: { "content-type": body.type }, body } : { method: "DELETE" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The icon could not be saved. Try again.");
+    customLibrary.seasonIcons = { ...(customLibrary.seasonIcons || {}) };
+    if (data.icon) customLibrary.seasonIcons[season.id] = data.icon;
+    else delete customLibrary.seasonIcons[season.id];
+    status.textContent = data.icon ? "Icon saved for " + season.name + "." : "Icon removed from " + season.name + ".";
+  } catch (error) {
+    status.textContent = error?.message || "The icon could not be saved. Try again.";
+  } finally {
+    seasonIconBusy = false;
+    renderSeasons();
+  }
+}
+$("editSeasonIconsBtn").addEventListener("click", () => {
+  if (!canEdit || seasonIconBusy) return;
+  editingSeasonIcons = !editingSeasonIcons;
+  if (!editingSeasonIcons) $("seasonIconStatus").textContent = "";
+  renderSeasons();
+});
+$("seasonIconInput").addEventListener("change", event => {
+  const file = event.target.files?.[0], season = seasonIconTarget;
+  seasonIconTarget = null;
+  if (file && season) void saveSeasonIcon(season, file);
+});
 function isDoxology(hymn, service) {
   if (seasonServices.some(item => item.id === "doxologies" && item.replacesDoxologies)) return service.id === "doxologies";
   return !/^(?:intro(?:duction)?|conclusion)\b.*doxolog/iu.test(hymn.name) && (/\bdoxology\b/iu.test(hymn.name) || /^doxologies$/iu.test(service.name));

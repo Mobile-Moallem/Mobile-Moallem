@@ -65,7 +65,8 @@ export async function recordChange(db, { kind, target, summary, email, detail = 
 const LOGGED = new Set([
   "POST /api/library/season", "POST /api/library/category", "POST /api/library/hymn", "POST /api/library/hymn-state",
   "PUT /api/project", "POST /api/project/complete", "POST /api/project/publish-alignment", "POST /api/recording-clip",
-  "PUT /api/upload/audio", "PUT /api/upload/hazzat", "POST /api/upload/hazzat-score", "POST /api/reference-alignment"
+  "PUT /api/upload/audio", "PUT /api/upload/hazzat", "POST /api/upload/hazzat-score", "POST /api/reference-alignment",
+  "PUT /api/library/season-icon", "DELETE /api/library/season-icon"
 ]);
 const JSON_BODY = new Set(["POST /api/library/hymn-state", "POST /api/project/publish-alignment", "POST /api/recording-clip", "POST /api/reference-alignment"]);
 
@@ -76,6 +77,7 @@ export async function beforeChange(request, env, { isEditor, getRow, validId }) 
   if (!LOGGED.has(route) || !isEditor(request)) return null;
   const hymnId = url.searchParams.get("hymnId") || "";
   const context = { route, hymnId, section: url.searchParams.get("section") || "hazzat", email: editorEmail(request), body: null, before: null, hadScore: false };
+  if (route.endsWith(" /api/library/season-icon")) context.seasonName = (url.searchParams.get("name") || "").slice(0, 120);
   if (JSON_BODY.has(route)) { try { context.body = await request.clone().json(); } catch {} }
   if (route === "POST /api/library/hymn-state" && context.body?.action === "rename" && validId(context.body.hymnId)) {
     await ready(env.DB);
@@ -103,6 +105,10 @@ export async function afterChange(context, response, env, { getRow }) {
   if (route === "POST /api/library/season" && data?.node) return log("season-added", data.node.id, "Added the season: " + data.node.name);
   if (route === "POST /api/library/category" && data?.node) return log("category-added", data.node.id, "Added the section: " + data.node.name);
   if (route === "POST /api/library/hymn" && data?.node) return log("hymn-added", data.node.id, "Added hymn " + data.node.name);
+  if ((route === "PUT /api/library/season-icon" || route === "DELETE /api/library/season-icon") && data?.seasonId) {
+    const name = clean(context.seasonName) || prettify(data.seasonId);
+    return log("season-icon", data.seasonId, (data.icon ? "Changed the icon of the season " : "Removed the icon of the season ") + name);
+  }
   if (route === "POST /api/library/hymn-state" && body) {
     if (body.action === "rename") {
       const from = context.renamedFrom || prettify(body.hymnId), to = clean(body.title);
