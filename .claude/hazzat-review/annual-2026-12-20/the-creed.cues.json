@@ -1,0 +1,324 @@
+{
+"hymn": "annual/vespers-4/the-creed",
+"title": "The Creed",
+"recording_sha256": "77df05e3ebb9829fc2d844618c06c57ff63c93a9c8cea644947ced384ef1670c",
+"recording_duration": 285.68,
+"notation_source": "catalog (site backup 2026-10-15)",
+"marks": [
+{
+"i": 0,
+"token": "xx",
+"t": 6.44,
+"source": "saved",
+"flag": null
+},
+{
+"i": 1,
+"token": "zz",
+"t": 9.81,
+"source": "saved",
+"flag": null
+},
+{
+"i": 2,
+"token": "x",
+"t": 12.09,
+"source": "saved",
+"flag": null
+},
+{
+"i": 3,
+"token": "x",
+"t": 12.89,
+"source": "saved",
+"flag": null
+},
+{
+"i": 4,
+"token": "z",
+"t": 14.52,
+"source": "saved",
+"flag": null
+},
+{
+"i": 5,
+"token": "z",
+"t": 15.14,
+"source": "saved",
+"flag": null
+},
+{
+"i": 6,
+"token": "z",
+"t": 15.76,
+"source": "saved",
+"flag": null
+},
+{
+"i": 7,
+"token": "z",
+"t": 16.56,
+"source": "saved",
+"flag": null
+},
+{
+"i": 8,
+"token": "z",
+"t": 17.37,
+"source": "saved",
+"flag": null
+},
+{
+"i": 9,
+"token": "z",
+"t": 17.83,
+"source": "saved",
+"flag": null
+},
+{
+"i": 10,
+"token": "x",
+"t": 18.43,
+"source": "saved",
+"flag": null
+},
+{
+"i": 11,
+"token": "x",
+"t": 19.72,
+"source": "saved",
+"flag": null
+},
+{
+"i": 12,
+"token": "x",
+"t": 21.23,
+"source": "saved",
+"flag": null
+},
+{
+"i": 13,
+"token": "x",
+"t": 22.48,
+"source": "saved",
+"flag": null
+},
+{
+"i": 14,
+"token": "x",
+"t": 24.25,
+"source": "saved",
+"flag": null
+},
+{
+"i": 15,
+"token": "x",
+"t": 25.55,
+"source": "saved",
+"flag": null
+},
+{
+"i": 16,
+"token": "x",
+"t": 27.06,
+"source": "saved",
+"flag": null
+},
+{
+"i": 17,
+"token": "x",
+"t": 28.29,
+"source": "saved",
+"flag": null
+},
+{
+"i": 18,
+"token": "x",
+"t": 29.97,
+"source": "saved",
+"flag": null
+},
+{
+"i": 19,
+"token": "z",
+"t": 31.33,
+"source": "saved",
+"flag": null
+},
+{
+"i": 20,
+"token": "z",
+"t": 32.02,
+"source": "saved",
+"flag": null
+},
+{
+"i": 21,
+"token": "x",
+"t": 32.67,
+"source": "saved",
+"flag": null
+},
+{
+"i": 22,
+"token": "x",
+"t": 33.89,
+"source": "saved",
+"flag": null
+},
+{
+"i": 23,
+"token": "x",
+"t": 35.06,
+"source": "saved",
+"flag": null
+},
+{
+"i": 24,
+"token": "z",
+"t": 36.31,
+"source": "saved",
+"flag": null
+},
+{
+"i": 25,
+"token": "z",
+"t": 36.94,
+"source": "saved",
+"flag": null
+},
+{
+"i": 26,
+"token": "x",
+"t": 38.05,
+"source": "saved",
+"flag": null
+},
+{
+"i": 27,
+"token": "x",
+"t": 39.49,
+"source": "saved",
+"flag": null
+},
+{
+"i": 28,
+"token": "z",
+"t": 40.79,
+"source": "saved",
+"flag": null
+},
+{
+"i": 29,
+"token": "z",
+"t": 41.47,
+"source": "saved",
+"flag": null
+},
+{
+"i": 30,
+"token": "zz.",
+"t": 42.08,
+"source": "saved",
+"flag": null
+},
+{
+"i": 31,
+"token": "cc.",
+"t": 46.0,
+"source": "onset",
+"flag": null
+},
+{
+"i": 32,
+"token": "zz",
+"t": 49.64,
+"source": "saved",
+"flag": null
+},
+{
+"i": 33,
+"token": "x",
+"t": 51.6,
+"source": "saved",
+"flag": null
+},
+{
+"i": 34,
+"token": "z",
+"t": 52.52,
+"source": "saved",
+"flag": null
+},
+{
+"i": 35,
+"token": "xs.",
+"t": 53.2,
+"source": "saved",
+"flag": null
+},
+{
+"i": 36,
+"token": "zz",
+"t": 55.05,
+"source": "interp",
+"flag": "no clear onset between neighbours; spaced by note count"
+},
+{
+"i": 37,
+"token": "c",
+"t": 56.9,
+"source": "saved",
+"flag": null
+},
+{
+"i": 38,
+"token": "xs.",
+"t": 58.82,
+"source": "saved",
+"flag": null
+},
+{
+"i": 39,
+"token": "cc.",
+"t": 61.41,
+"source": "onset",
+"flag": null
+},
+{
+"i": 40,
+"token": "zzedd",
+"t": 63.68,
+"source": "interp",
+"flag": "no clear onset between neighbours; spaced by note count"
+},
+{
+"i": 41,
+"token": "c",
+"t": 69.75,
+"source": "saved",
+"flag": null
+},
+{
+"i": 42,
+"token": "xs.",
+"t": 71.98,
+"source": "saved",
+"flag": null
+},
+{
+"i": 43,
+"token": "zzedd",
+"t": 73.68,
+"source": "interp",
+"flag": "no clear onset between neighbours; spaced by note count"
+},
+{
+"i": 44,
+"token": "cc",
+"t": 77.94,
+"source": "saved",
+"flag": null
+}
+]
+}
