@@ -3,7 +3,8 @@
 "title": "Apetjeek Evol",
 "recording_sha256": "539100527f938737b98cfcfe21182ff21cee1325c776c26cc7e3c7c3d605a8a4",
 "recording_duration": 1162.42,
-"notation_source": "editor (site backup 2026-10-15)",
+"recording_url": "/api/media/recordings/ee53cc3d-ff5f-4366-a179-d89a0baf47ce",
+"notation_source": "editor (live site 2026-12-20)",
 "marks": [
 {
 "i": 0,
@@ -24,7 +25,7 @@
 "token": "c",
 "t": 14.05,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 3,
@@ -45,7 +46,7 @@
 "token": "c",
 "t": 20.07,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 6,
@@ -87,7 +88,7 @@
 "token": "w",
 "t": 31.75,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 12,
@@ -164,7 +165,7 @@
 "token": "c",
 "t": 57.34,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 23,
@@ -269,7 +270,7 @@
 "token": "x",
 "t": 80.66,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 38,
@@ -402,7 +403,7 @@
 "token": "c",
 "t": 109.51,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 57,
@@ -465,7 +466,7 @@
 "token": "z",
 "t": 124.44,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 66,
@@ -521,7 +522,7 @@
 "token": "c",
 "t": 144.83,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 74,
@@ -689,7 +690,7 @@
 "token": "c",
 "t": 193.55,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 98,
@@ -731,7 +732,7 @@
 "token": "w",
 "t": 207.81,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 104,
@@ -752,7 +753,7 @@
 "token": "z",
 "t": 213.56,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 107,
@@ -808,7 +809,7 @@
 "token": "c",
 "t": 230.38,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 115,
@@ -1074,7 +1075,7 @@
 "token": "c",
 "t": 293.73,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 153,
@@ -1137,7 +1138,7 @@
 "token": "z",
 "t": 315.55,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 162,
@@ -1193,7 +1194,7 @@
 "token": "c",
 "t": 324.24,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 170,
@@ -1382,7 +1383,7 @@
 "token": "c",
 "t": 381.15,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 197,
@@ -1424,7 +1425,7 @@
 "token": "w",
 "t": 395.3,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 203,
@@ -1501,7 +1502,7 @@
 "token": "c",
 "t": 409.05,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 214,
@@ -1732,7 +1733,7 @@
 "token": "c",
 "t": 478.98,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 247,
@@ -1795,7 +1796,7 @@
 "token": "z",
 "t": 484.0,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 256,
@@ -1851,7 +1852,7 @@
 "token": "c",
 "t": 491.25,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 264,
@@ -2159,7 +2160,7 @@
 "token": "c",
 "t": 567.57,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 308,
@@ -2201,7 +2202,7 @@
 "token": "w",
 "t": 570.82,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 314,
@@ -2222,7 +2223,7 @@
 "token": "z",
 "t": 575.38,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 317,
@@ -2278,7 +2279,7 @@
 "token": "c",
 "t": 580.77,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 325,
@@ -2579,7 +2580,7 @@
 "token": "c",
 "t": 659.54,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 368,
@@ -2621,7 +2622,7 @@
 "token": "w",
 "t": 665.17,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 374,
@@ -2698,7 +2699,7 @@
 "token": "c",
 "t": 674.33,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 385,
@@ -3034,7 +3035,7 @@
 "token": "c",
 "t": 757.18,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 433,
@@ -3076,7 +3077,7 @@
 "token": "w",
 "t": 762.18,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 439,
@@ -3153,7 +3154,7 @@
 "token": "c",
 "t": 776.24,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 450,
@@ -3419,7 +3420,7 @@
 "token": "c",
 "t": 842.04,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 488,
@@ -3461,7 +3462,7 @@
 "token": "w",
 "t": 846.59,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 494,
@@ -3482,7 +3483,7 @@
 "token": "z",
 "t": 848.89,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 497,
@@ -3538,7 +3539,7 @@
 "token": "c",
 "t": 861.12,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 505,
@@ -3825,7 +3826,7 @@
 "token": "c",
 "t": 939.29,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 546,
@@ -3867,7 +3868,7 @@
 "token": "w",
 "t": 949.35,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 552,
@@ -3888,7 +3889,7 @@
 "token": "z",
 "t": 953.8,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 555,
@@ -3944,7 +3945,7 @@
 "token": "c",
 "t": 970.73,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 563,
@@ -4014,357 +4015,357 @@
 "token": "x",
 "t": 988.78,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 573,
 "token": "z",
 "t": 989.8,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 574,
 "token": "z",
 "t": 990.81,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 575,
 "token": "z",
 "t": 991.83,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 576,
 "token": "z",
 "t": 992.84,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 577,
 "token": "z",
 "t": 993.85,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 578,
 "token": "z",
 "t": 994.87,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 579,
 "token": "x",
 "t": 995.88,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 580,
 "token": "x",
 "t": 996.89,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 581,
 "token": "zz",
 "t": 997.91,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 582,
 "token": "x",
 "t": 999.94,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 583,
 "token": "x",
 "t": 1000.95,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 584,
 "token": "x",
 "t": 1001.96,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 585,
 "token": "x",
 "t": 1002.98,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 586,
 "token": "xx.",
 "t": 1003.99,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 587,
 "token": "c",
 "t": 1006.02,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 588,
 "token": "w",
 "t": 1007.03,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 589,
 "token": "xx.",
 "t": 1008.05,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 590,
 "token": "c",
 "t": 1010.07,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 591,
 "token": "edd.",
 "t": 1011.09,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 592,
 "token": "w",
 "t": 1014.13,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 593,
 "token": "z",
 "t": 1015.14,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 594,
 "token": "c",
 "t": 1016.16,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 595,
 "token": "c.",
 "t": 1017.17,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 596,
 "token": "w",
 "t": 1018.18,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 597,
 "token": "z",
 "t": 1019.2,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 598,
 "token": "c.",
 "t": 1020.21,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 599,
 "token": "z",
 "t": 1021.23,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 600,
 "token": "c",
 "t": 1022.24,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 601,
 "token": "c.",
 "t": 1023.25,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 602,
 "token": "w",
 "t": 1024.27,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 603,
 "token": "x",
 "t": 1025.28,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 604,
 "token": "v",
 "t": 1026.29,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 605,
 "token": "zqw",
 "t": 1027.31,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 606,
 "token": "x.",
 "t": 1030.35,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 607,
 "token": "c",
 "t": 1031.36,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 608,
 "token": "xss.",
 "t": 1032.38,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 609,
 "token": "cd",
 "t": 1035.42,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 610,
 "token": "c",
 "t": 1037.45,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 611,
 "token": "z",
 "t": 1038.46,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 612,
 "token": "x",
 "t": 1039.47,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 613,
 "token": "x",
 "t": 1040.49,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 614,
 "token": "vv",
 "t": 1041.5,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 615,
 "token": "z",
 "t": 1043.53,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 616,
 "token": "x",
 "t": 1044.54,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 617,
 "token": "x",
 "t": 1045.56,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 618,
 "token": "zz",
 "t": 1046.57,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 619,
 "token": "z",
 "t": 1048.6,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 620,
 "token": "x",
 "t": 1049.61,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 621,
 "token": "x",
 "t": 1050.63,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 },
 {
 "i": 622,
 "token": "zz",
 "t": 1051.64,
 "source": "extrapolated",
-"flag": "before first / after last saved time; estimated from tempo"
+"flag": "outside the saved/heard range; estimated from tempo"
 }
 ]
 }

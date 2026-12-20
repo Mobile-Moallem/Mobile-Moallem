@@ -3,14 +3,15 @@
 "title": "Hail to You Mary (Shere ne Maria)",
 "recording_sha256": "77aa591740c97edcc08778f73e1c749eee613e70ffb69b5ac93e76a58524941e",
 "recording_duration": 511.06,
-"notation_source": "editor (site backup 2026-10-15)",
+"recording_url": "https://media.tasbeha.org/mp3/Praises/Midnight_Praises_(Sunday)/Ibrahim_Ayad,_Coptic_Midnight_Praises/Part_4/track9.449.mp3",
+"notation_source": "editor (live site 2026-12-20)",
 "marks": [
 {
 "i": 0,
 "token": "zrf",
 "t": 5.6,
 "source": "saved",
-"flag": null
+"flag": "saved 5.6 but speech model hears this syllable at 1.74"
 },
 {
 "i": 1,
@@ -31,7 +32,7 @@
 "token": "x",
 "t": 18.11,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 4,
@@ -115,7 +116,7 @@
 "token": "x",
 "t": 40.36,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 16,
@@ -143,7 +144,7 @@
 "token": "c.",
 "t": 53.4,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 20,
@@ -227,7 +228,7 @@
 "token": "x",
 "t": 82.86,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 32,
@@ -346,7 +347,7 @@
 "token": "x",
 "t": 111.09,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 49,
@@ -381,7 +382,7 @@
 "token": "x",
 "t": 124.66,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 54,
@@ -423,7 +424,7 @@
 "token": "cd.",
 "t": 135.57,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 60,
@@ -444,7 +445,7 @@
 "token": "x",
 "t": 142.54,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 63,
@@ -465,7 +466,7 @@
 "token": "+cd",
 "t": 148.74,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 66,
@@ -521,7 +522,7 @@
 "token": "x",
 "t": 166.22,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 74,
@@ -570,14 +571,14 @@
 "token": "cd.",
 "t": 179.49,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 81,
 "token": "x",
 "t": 182.66,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 82,
@@ -619,7 +620,7 @@
 "token": "zz",
 "t": 191.11,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 88,
@@ -717,7 +718,7 @@
 "token": "x",
 "t": 219.97,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 102,
@@ -829,7 +830,7 @@
 "token": "c.",
 "t": 256.08,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 118,
@@ -913,7 +914,7 @@
 "token": "x",
 "t": 284.48,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 130,
@@ -1067,7 +1068,7 @@
 "token": "x",
 "t": 323.6,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 152,
@@ -1109,7 +1110,7 @@
 "token": "cd.",
 "t": 335.13,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 158,
@@ -1123,7 +1124,7 @@
 "token": "x",
 "t": 342.28,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 160,
@@ -1263,7 +1264,7 @@
 "token": "x",
 "t": 380.41,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 180,

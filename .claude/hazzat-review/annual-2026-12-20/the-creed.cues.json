@@ -3,7 +3,8 @@
 "title": "The Creed",
 "recording_sha256": "77df05e3ebb9829fc2d844618c06c57ff63c93a9c8cea644947ced384ef1670c",
 "recording_duration": 285.68,
-"notation_source": "catalog (site backup 2026-10-15)",
+"recording_url": "/api/media/recordings/cea62dcf-c169-48e7-a61a-870aed98ab72",
+"notation_source": "catalog (live site 2026-12-20)",
 "marks": [
 {
 "i": 0,
@@ -262,7 +263,7 @@
 "token": "zz",
 "t": 55.05,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 37,
@@ -290,7 +291,7 @@
 "token": "zzedd",
 "t": 63.68,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 41,
@@ -311,7 +312,7 @@
 "token": "zzedd",
 "t": 73.68,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 44,

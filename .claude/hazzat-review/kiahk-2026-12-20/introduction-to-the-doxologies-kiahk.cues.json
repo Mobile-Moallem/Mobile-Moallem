@@ -1,0 +1,724 @@
+{
+"hymn": "kiahk/vespers-matins-11/introduction-to-the-doxologies-kiahk",
+"title": "Introduction to the Doxologies",
+"recording_sha256": "476c691954ddda7b77f90922767d0ad309dcca2e29987f424d0400d88816528a",
+"recording_duration": 210.36,
+"recording_url": "https://media.tasbeha.org/mp3/Hymns/Fasts/Nativity/Ibrahim_Ayad/02_Intro_to_Doxologies.2247.mp3",
+"notation_source": "catalog (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "z",
+"t": 47.67,
+"source": "saved",
+"flag": null
+},
+{
+"i": 1,
+"token": "z",
+"t": 48.19,
+"source": "saved",
+"flag": null
+},
+{
+"i": 2,
+"token": "x",
+"t": 48.76,
+"source": "saved",
+"flag": null
+},
+{
+"i": 3,
+"token": "xs",
+"t": 49.36,
+"source": "saved",
+"flag": null
+},
+{
+"i": 4,
+"token": "x",
+"t": 51.36,
+"source": "saved",
+"flag": null
+},
+{
+"i": 5,
+"token": "x.",
+"t": 53.69,
+"source": "saved",
+"flag": null
+},
+{
+"i": 6,
+"token": "x",
+"t": 54.84,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 7,
+"token": "x",
+"t": 55.99,
+"source": "saved",
+"flag": null
+},
+{
+"i": 8,
+"token": "x",
+"t": 57.44,
+"source": "saved",
+"flag": null
+},
+{
+"i": 9,
+"token": "v.",
+"t": 58.22,
+"source": "saved",
+"flag": null
+},
+{
+"i": 10,
+"token": "cd",
+"t": 61.67,
+"source": "saved",
+"flag": null
+},
+{
+"i": 11,
+"token": ".",
+"t": 62.43,
+"source": "saved",
+"flag": null
+},
+{
+"i": 12,
+"token": "v.",
+"t": 62.89,
+"source": "saved",
+"flag": null
+},
+{
+"i": 13,
+"token": "x",
+"t": 64.84,
+"source": "saved",
+"flag": null
+},
+{
+"i": 14,
+"token": "zz",
+"t": 65.63,
+"source": "saved",
+"flag": null
+},
+{
+"i": 15,
+"token": "cc",
+"t": 66.6,
+"source": "saved",
+"flag": null
+},
+{
+"i": 16,
+"token": "z.",
+"t": 69.46,
+"source": "saved",
+"flag": null
+},
+{
+"i": 17,
+"token": "x",
+"t": 70.46,
+"source": "saved",
+"flag": null
+},
+{
+"i": 18,
+"token": "x",
+"t": 71.45,
+"source": "saved",
+"flag": null
+},
+{
+"i": 19,
+"token": "x",
+"t": 72.49,
+"source": "saved",
+"flag": null
+},
+{
+"i": 20,
+"token": "x",
+"t": 73.54,
+"source": "saved",
+"flag": null
+},
+{
+"i": 21,
+"token": "v.",
+"t": 74.5,
+"source": "saved",
+"flag": null
+},
+{
+"i": 22,
+"token": "x",
+"t": 77.33,
+"source": "saved",
+"flag": null
+},
+{
+"i": 23,
+"token": "zz",
+"t": 77.92,
+"source": "saved",
+"flag": null
+},
+{
+"i": 24,
+"token": "v.",
+"t": 78.75,
+"source": "saved",
+"flag": null
+},
+{
+"i": 25,
+"token": "x",
+"t": 79.12,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 26,
+"token": "zz",
+"t": 79.48,
+"source": "saved",
+"flag": null
+},
+{
+"i": 27,
+"token": "cc",
+"t": 80.24,
+"source": "saved",
+"flag": null
+},
+{
+"i": 28,
+"token": "z",
+"t": 82.22,
+"source": "saved",
+"flag": null
+},
+{
+"i": 29,
+"token": ".",
+"t": 82.96,
+"source": "saved",
+"flag": null
+},
+{
+"i": 30,
+"token": "x",
+"t": 86.07,
+"source": "saved",
+"flag": null
+},
+{
+"i": 31,
+"token": "x",
+"t": 86.91,
+"source": "saved",
+"flag": null
+},
+{
+"i": 32,
+"token": "x",
+"t": 87.41,
+"source": "saved",
+"flag": null
+},
+{
+"i": 33,
+"token": "x",
+"t": 88.03,
+"source": "saved",
+"flag": null
+},
+{
+"i": 34,
+"token": "v.",
+"t": 88.94,
+"source": "saved",
+"flag": null
+},
+{
+"i": 35,
+"token": "x",
+"t": 89.95,
+"source": "saved",
+"flag": null
+},
+{
+"i": 36,
+"token": "zz",
+"t": 91.01,
+"source": "saved",
+"flag": null
+},
+{
+"i": 37,
+"token": "v.",
+"t": 93.32,
+"source": "saved",
+"flag": null
+},
+{
+"i": 38,
+"token": "x",
+"t": 94.21,
+"source": "saved",
+"flag": null
+},
+{
+"i": 39,
+"token": "zz",
+"t": 95.23,
+"source": "saved",
+"flag": null
+},
+{
+"i": 40,
+"token": "zz",
+"t": 97.35,
+"source": "saved",
+"flag": null
+},
+{
+"i": 41,
+"token": "zz",
+"t": 98.25,
+"source": "saved",
+"flag": null
+},
+{
+"i": 42,
+"token": "zz",
+"t": 99.37,
+"source": "saved",
+"flag": null
+},
+{
+"i": 43,
+"token": "z.",
+"t": 100.38,
+"source": "saved",
+"flag": null
+},
+{
+"i": 44,
+"token": "x",
+"t": 101.27,
+"source": "saved",
+"flag": null
+},
+{
+"i": 45,
+"token": "x",
+"t": 102.23,
+"source": "saved",
+"flag": null
+},
+{
+"i": 46,
+"token": "x",
+"t": 103.33,
+"source": "saved",
+"flag": null
+},
+{
+"i": 47,
+"token": "x",
+"t": 104.45,
+"source": "saved",
+"flag": null
+},
+{
+"i": 48,
+"token": "zz",
+"t": 105.32,
+"source": "saved",
+"flag": null
+},
+{
+"i": 49,
+"token": "z",
+"t": 106.42,
+"source": "saved",
+"flag": null
+},
+{
+"i": 50,
+"token": "z",
+"t": 107.05,
+"source": "saved",
+"flag": null
+},
+{
+"i": 51,
+"token": "z",
+"t": 107.5,
+"source": "saved",
+"flag": null
+},
+{
+"i": 52,
+"token": "z",
+"t": 109.54,
+"source": "saved",
+"flag": null
+},
+{
+"i": 53,
+"token": "z",
+"t": 110.2,
+"source": "saved",
+"flag": null
+},
+{
+"i": 54,
+"token": "x",
+"t": 111.12,
+"source": "saved",
+"flag": null
+},
+{
+"i": 55,
+"token": "xs",
+"t": 111.68,
+"source": "saved",
+"flag": null
+},
+{
+"i": 56,
+"token": "z",
+"t": 112.62,
+"source": "saved",
+"flag": null
+},
+{
+"i": 57,
+"token": "z",
+"t": 113.71,
+"source": "saved",
+"flag": null
+},
+{
+"i": 58,
+"token": "x.",
+"t": 114.67,
+"source": "saved",
+"flag": null
+},
+{
+"i": 59,
+"token": "x",
+"t": 114.92,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 60,
+"token": "x",
+"t": 115.17,
+"source": "saved",
+"flag": null
+},
+{
+"i": 61,
+"token": "x",
+"t": 115.79,
+"source": "saved",
+"flag": null
+},
+{
+"i": 62,
+"token": "v.",
+"t": 117.66,
+"source": "saved",
+"flag": null
+},
+{
+"i": 63,
+"token": "x",
+"t": 118.58,
+"source": "saved",
+"flag": null
+},
+{
+"i": 64,
+"token": "zz",
+"t": 119.38,
+"source": "saved",
+"flag": null
+},
+{
+"i": 65,
+"token": "v",
+"t": 121.84,
+"source": "saved",
+"flag": null
+},
+{
+"i": 66,
+"token": ".",
+"t": 122.71,
+"source": "saved",
+"flag": null
+},
+{
+"i": 67,
+"token": "x",
+"t": 123.71,
+"source": "saved",
+"flag": null
+},
+{
+"i": 68,
+"token": "zz",
+"t": 125.66,
+"source": "saved",
+"flag": null
+},
+{
+"i": 69,
+"token": "xx",
+"t": 126.12,
+"source": "saved",
+"flag": null
+},
+{
+"i": 70,
+"token": ".",
+"t": 126.91,
+"source": "saved",
+"flag": null
+},
+{
+"i": 71,
+"token": "x",
+"t": 127.66,
+"source": "saved",
+"flag": null
+},
+{
+"i": 72,
+"token": "x",
+"t": 128.69,
+"source": "saved",
+"flag": null
+},
+{
+"i": 73,
+"token": "x",
+"t": 129.52,
+"source": "saved",
+"flag": null
+},
+{
+"i": 74,
+"token": "x",
+"t": 130.6,
+"source": "saved",
+"flag": null
+},
+{
+"i": 75,
+"token": "x",
+"t": 131.75,
+"source": "saved",
+"flag": null
+},
+{
+"i": 76,
+"token": "x",
+"t": 132.73,
+"source": "saved",
+"flag": null
+},
+{
+"i": 77,
+"token": "v.",
+"t": 133.77,
+"source": "saved",
+"flag": null
+},
+{
+"i": 78,
+"token": "x",
+"t": 134.76,
+"source": "saved",
+"flag": null
+},
+{
+"i": 79,
+"token": "zz",
+"t": 135.67,
+"source": "saved",
+"flag": null
+},
+{
+"i": 80,
+"token": "v",
+"t": 137.5,
+"source": "saved",
+"flag": null
+},
+{
+"i": 81,
+"token": ".",
+"t": 138.42,
+"source": "saved",
+"flag": null
+},
+{
+"i": 82,
+"token": "x",
+"t": 139.3,
+"source": "saved",
+"flag": null
+},
+{
+"i": 83,
+"token": "zz",
+"t": 141.22,
+"source": "saved",
+"flag": null
+},
+{
+"i": 84,
+"token": "xx",
+"t": 141.74,
+"source": "saved",
+"flag": null
+},
+{
+"i": 85,
+"token": ".",
+"t": 142.45,
+"source": "saved",
+"flag": null
+},
+{
+"i": 86,
+"token": "xx",
+"t": 142.84,
+"source": "saved",
+"flag": null
+},
+{
+"i": 87,
+"token": "x",
+"t": 143.57,
+"source": "saved",
+"flag": null
+},
+{
+"i": 88,
+"token": "x",
+"t": 145.43,
+"source": "saved",
+"flag": null
+},
+{
+"i": 89,
+"token": "x",
+"t": 146.08,
+"source": "saved",
+"flag": null
+},
+{
+"i": 90,
+"token": "x",
+"t": 147.44,
+"source": "saved",
+"flag": null
+},
+{
+"i": 91,
+"token": "x",
+"t": 148.3,
+"source": "saved",
+"flag": null
+},
+{
+"i": 92,
+"token": "z",
+"t": 149.17,
+"source": "saved",
+"flag": null
+},
+{
+"i": 93,
+"token": "z",
+"t": 150.18,
+"source": "saved",
+"flag": null
+},
+{
+"i": 94,
+"token": "zz",
+"t": 151.12,
+"source": "saved",
+"flag": null
+},
+{
+"i": 95,
+"token": "zz",
+"t": 152.27,
+"source": "saved",
+"flag": null
+},
+{
+"i": 96,
+"token": "x",
+"t": 152.8,
+"source": "saved",
+"flag": null
+},
+{
+"i": 97,
+"token": "z",
+"t": 153.8,
+"source": "saved",
+"flag": null
+},
+{
+"i": 98,
+"token": "z",
+"t": 154.78,
+"source": "saved",
+"flag": null
+},
+{
+"i": 99,
+"token": "x",
+"t": 155.48,
+"source": "saved",
+"flag": null
+},
+{
+"i": 100,
+"token": "x",
+"t": 155.93,
+"source": "saved",
+"flag": null
+},
+{
+"i": 101,
+"token": "z",
+"t": 156.36,
+"source": "saved",
+"flag": null
+}
+]
+}

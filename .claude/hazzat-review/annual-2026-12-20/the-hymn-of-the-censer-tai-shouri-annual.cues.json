@@ -3,7 +3,8 @@
 "title": "The Hymn of the Censer (Tai Shouri)",
 "recording_sha256": "83b6d321614c0c8babeaec42533221ef25b20c00ee8b6c5e3d838ebd56303d15",
 "recording_duration": 206.03,
-"notation_source": "editor (site backup 2026-10-15)",
+"recording_url": "/api/media/recordings/592af2fb-cdf2-4c6c-93c6-9098e9921719",
+"notation_source": "editor (live site 2026-12-20)",
 "marks": [
 {
 "i": 0,
@@ -220,7 +221,7 @@
 "token": "-v.",
 "t": 56.2,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 31,
@@ -241,7 +242,7 @@
 "token": "x",
 "t": 61.31,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 34,
@@ -290,7 +291,7 @@
 "token": "zze",
 "t": 74.9,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 41,
@@ -318,7 +319,7 @@
 "token": "x",
 "t": 82.81,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 45,
@@ -332,7 +333,7 @@
 "token": "xx",
 "t": 86.16,
 "source": "saved",
-"flag": null
+"flag": "saved 86.16 but speech model hears this syllable at 87.65"
 },
 {
 "i": 47,
@@ -346,7 +347,7 @@
 "token": "z",
 "t": 90.53,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 49,
@@ -395,7 +396,7 @@
 "token": "+zz",
 "t": 103.34,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 56,
@@ -430,7 +431,7 @@
 "token": "x",
 "t": 112.29,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 61,
@@ -472,7 +473,7 @@
 "token": "+xc",
 "t": 125.36,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 67,
@@ -507,7 +508,7 @@
 "token": "x",
 "t": 133.99,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 72,
@@ -717,7 +718,7 @@
 "token": "+xx",
 "t": 182.27,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 102,
@@ -752,7 +753,7 @@
 "token": "z",
 "t": 190.38,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 107,

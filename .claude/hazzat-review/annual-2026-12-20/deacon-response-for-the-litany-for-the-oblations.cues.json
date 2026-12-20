@@ -3,7 +3,8 @@
 "title": "Deacon Response for the Litany for the Oblations",
 "recording_sha256": "6370ba8e1367dada97e6d9caf367e89ad0cb084b3943ed0695396267b27581ae",
 "recording_duration": 249.85,
-"notation_source": "catalog (site backup 2026-10-15)",
+"recording_url": "/api/media/recordings/c5287a95-bcd7-4258-8169-fc24d3cd868b",
+"notation_source": "catalog (live site 2026-12-20)",
 "marks": [
 {
 "i": 0,
@@ -143,14 +144,14 @@
 "token": "cd.",
 "t": 36.34,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 20,
 "token": "zqz",
 "t": 38.19,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 21,
@@ -304,7 +305,7 @@
 "token": "w",
 "t": 72.24,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 43,
@@ -437,7 +438,7 @@
 "token": "zz.",
 "t": 90.93,
 "source": "saved",
-"flag": null
+"flag": "saved 90.93 but speech model hears this syllable at 89.87"
 },
 {
 "i": 62,
@@ -752,7 +753,7 @@
 "token": "zqedd",
 "t": 145.04,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 107,
@@ -766,21 +767,21 @@
 "token": ".",
 "t": 153.24,
 "source": "saved",
-"flag": null
+"flag": "saved 153.24 but speech model hears this syllable at 144.88"
 },
 {
 "i": 109,
 "token": "zzz.",
 "t": 153.61,
 "source": "saved",
-"flag": null
+"flag": "saved 153.61 but speech model hears this syllable at 166.36"
 },
 {
 "i": 110,
 "token": "zqw",
 "t": 155.84,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 111,
@@ -822,7 +823,7 @@
 "token": "z-cc.",
 "t": 170.21,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 117,
@@ -871,7 +872,7 @@
 "token": "z",
 "t": 184.26,
 "source": "interp",
-"flag": "no clear onset between neighbours; spaced by note count"
+"flag": "no syllable or onset heard; spaced by note count"
 },
 {
 "i": 124,
