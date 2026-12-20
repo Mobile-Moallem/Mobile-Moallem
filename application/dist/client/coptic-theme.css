@@ -252,3 +252,11 @@ html.language-arabic:root body{font-family:var(--ui-font),var(--arabic-font)}
   html:root #readerToolbar .view-tab{padding:0 18px}
 }
 @media(max-width:340px){html:root .season-section{grid-template-columns:minmax(0,1fr)}}
+/* Cantor labels: a line under each player's recording name, and a name field in the editor. */
+html:root .cantor-line{margin:3px 0 0;color:var(--muted,#52697d);font:600 .84rem/1.4 var(--ui-font)}
+html:root .cantor-field{margin:0 0 16px}
+html:root .cantor-row{display:flex;gap:8px;align-items:stretch}
+html:root .cantor-input{flex:1;min-width:0;min-height:42px;padding:8px 10px;border:1px solid var(--line-strong,#b9cbd5);border-radius:7px;background:var(--surf,#fff);color:var(--text,#17334d);font:.9rem var(--ui-font)}
+html:root .cantor-row .button{white-space:nowrap}
+html:root .cantor-help{margin:6px 0 0;color:var(--muted,#52697d);font:.8rem/1.45 var(--ui-font)}
+html:root .cantor-help:empty{display:none}

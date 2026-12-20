@@ -75,6 +75,8 @@ let seasonIndex = [];
 let customLibrary = { seasons: [], categories: [], hymns: [] };
 let audioMatches = {};
 let recordingsBySeason = {};
+// Claude's cantor labels and the known cantors' spellings (catalog/cantors.json).
+let cantorCatalog = { cantors: [], recordings: {} };
 let selectedSeason = "annual";
 let seasonServices = [];
 let selectedFolder = null;
@@ -135,7 +137,7 @@ function customHymnsForSeason(seasonId) { return (customLibrary.hymns || []).fil
 function applyCustomProject(hymn) {
   const project = hymn.project;
   if (!project) return hymn;
-  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
+  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, recordingCantors: project.recordingCantors || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
 }
 function shortSlug(value) {
   return value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "").slice(0, 70) || "recording";
@@ -209,6 +211,74 @@ function audioFor(h, kind = "hazzat") {
   if (kind === "english") return h.englishRecordingUrl || "";
   if (kind === "coptic") return h.copticRecordingUrl || "";
   return h.recordingUrl || chosenAudio.get(h.id)?.url || audioMatches[h.id]?.url || "";
+}
+// Who sang this section's recording, best source first:
+// a label saved for this exact recording (read from the uploaded file, typed by an editor, or entered by Claude),
+// then Claude's catalog label for the recording, then the cantor named in the recording's address.
+const CANTOR_SOURCE_TEXT = {
+  file: "Read from the recording file’s own label when it was uploaded.",
+  editor: "Labeled by an editor.",
+  assistant: "Labeled by Claude. Save to confirm it, or type a different name.",
+  catalog: "Labeled by Claude. Save to confirm it, or type a different name.",
+  address: "Taken from where this recording comes from. Save to confirm it, or type a different name."
+};
+function cantorFor(h, kind) {
+  const url = h ? audioFor(h, kind) : "";
+  if (!url) return null;
+  const saved = h.recordingCantors?.[kind];
+  if (saved?.name && saved.recordingUrl === url) return { name: saved.name, source: saved.source || "editor" };
+  const listed = cantorCatalog.recordings?.[url];
+  if (listed?.cantor) return { name: listed.cantor, source: "catalog" };
+  const named = globalThis.CantorTags?.cantorFromUrl(url, cantorCatalog.cantors || []);
+  return named ? { name: named, source: "address" } : null;
+}
+function renderCantor(h, kind) {
+  const cantor = cantorFor(h, kind), url = h ? audioFor(h, kind) : "";
+  const line = playerElement(kind, "CantorLine");
+  if (line) {
+    line.textContent = cantor ? "Cantor: " + cantor.name : "";
+    line.hidden = !cantor;
+  }
+  const input = playerElement(kind, "CantorInput"), save = playerElement(kind, "CantorSave"), help = playerElement(kind, "CantorHelp");
+  if (!input) return;
+  if (document.activeElement !== input || input.dataset.recording !== url) input.value = cantor?.name || "";
+  input.dataset.recording = url;
+  input.disabled = save.disabled = !url;
+  help.textContent = !url ? "Add a recording first, then label who is singing."
+    : cantor ? CANTOR_SOURCE_TEXT[cantor.source] || "" : "No cantor label yet. Type who is singing and save.";
+}
+function renderCantorNames() {
+  const list = $("cantorNames");
+  if (!list) return;
+  const names = new Set((cantorCatalog.cantors || []).map(c => c.name));
+  for (const entry of Object.values(cantorCatalog.recordings || {})) if (entry?.cantor) names.add(entry.cantor);
+  let hymns = [];
+  try { hymns = allHymns(); } catch {}
+  for (const h of hymns) for (const entry of Object.values(h.recordingCantors || {})) if (entry?.name) names.add(entry.name);
+  list.replaceChildren(...[...names].sort((a, b) => a.localeCompare(b)).map(name => new Option(name)));
+}
+async function saveCantor(kind) {
+  const h = current();
+  if (!canEdit || !h) return;
+  const input = playerElement(kind, "CantorInput"), help = playerElement(kind, "CantorHelp");
+  const url = audioFor(h, kind);
+  if (!url) return;
+  const name = input.value.replace(/\s+/gu, " ").trim();
+  help.textContent = "Saving the cantor…";
+  clearTimeout(autosaveTimer); autosaveTimer = null;
+  if (!await saveDraft(h)) { help.textContent = "Could not save the hymn first. Try again."; return; }
+  try {
+    const response = await fetch("/api/recording-cantor?hymnId=" + encodeURIComponent(h.id), {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ section: kind, cantor: name, recordingUrl: url })
+    });
+    const data = await readProjectResponse(response);
+    applyProject(h, data.project);
+    input.blur();
+    renderCantor(h, kind);
+    renderCantorNames();
+    if (!name) help.textContent = cantorFor(h, kind) ? "Your label was removed. " + help.textContent : "Cantor label removed.";
+  } catch (error) { help.textContent = error.message || "Could not save the cantor. Try again."; }
 }
 function visiblePlayerKind(h) {
   const preferred = view === "words" ? textLanguage : "hazzat";
@@ -416,11 +486,12 @@ function setPlayerSource(h, kind) {
   syncSeekProgress(playerElement(kind, "Seek"));
   playerElement(kind, "PlayBtn").textContent = "▶";
   const track = kind === "hazzat" && h && (h.trackMeta || chosenAudio.get(h.id) || audioMatches[h.id]);
-  playerElement(kind, "AudioName").textContent = !url ? "Recording" : url.startsWith("/api/media/") ? "Uploaded recording" : track?.url === url ? "Ibrahim Ayad · " + track.title : "Saved recording";
+  playerElement(kind, "AudioName").textContent = !url ? "Recording" : url.startsWith("/api/media/") ? "Uploaded recording" : track?.url === url ? track.title : "Saved recording";
   playerElement(kind, "PlayBtn").disabled = !url;
   if (repeatLoop?.kind === kind || repeatSelection?.kind === kind) resetRepeat();
   updateRepeatControl(kind);
   renderClipControls(h);
+  renderCantor(h, kind);
   setHelp(url ? "Play this section’s recording, then tap a timed part." : "No recording is attached to this hymn section yet.", kind);
 }
 function lastTimedIndex(values, time) {
@@ -1760,9 +1831,11 @@ function applyProject(h, project) {
   h.notationKey = project.notationKey || "";
   h.repeatSections = project.repeatSections || [];
   h.recordingClips = project.recordingClips || {};
+  h.recordingCantors = project.recordingCantors || {};
   h.hazzatPages = project.hazzatPages || [];
   h.projectStatus = project.status;
   if (h.id !== selectedId) return;
+  for (const kind of Object.keys(players)) renderCantor(h, kind);
   $("textInput").value = h.textOverride;
   $("copticInput").value = h.copticTextOverride;
   $("notationInput").value = notationForEditor(h.notationHtml);
@@ -1866,7 +1939,17 @@ async function uploadProjectFile(kind, file, section = "hazzat") {
   editorControls.forEach(control => { control.dataset.uploadDisabled = String(control.disabled); control.disabled = true; });
   $("projectState").textContent = "Uploading " + (kind === "audio" ? "recording" : "Hazzat") + "…";
   try {
-    const response = await fetch("/api/upload/" + kind + "?hymnId=" + encodeURIComponent(h.id) + "&section=" + encodeURIComponent(section), {
+    // Read who sang it from the file's own label (artist tag) or its name, so the label is saved with the upload.
+    let cantorParam = "";
+    if (kind === "audio") {
+      const tag = await globalThis.CantorTags?.readCantorFromFile(file, cantorCatalog.cantors || []);
+      if (tag?.name) {
+        const name = globalThis.CantorTags.canonicalCantor(tag.name, cantorCatalog.cantors || []);
+        cantorParam = "&cantor=" + encodeURIComponent(name);
+        $("projectState").textContent = "Uploading recording (cantor: " + name + ", from the file’s " + tag.from + ")…";
+      }
+    }
+    const response = await fetch("/api/upload/" + kind + "?hymnId=" + encodeURIComponent(h.id) + "&section=" + encodeURIComponent(section) + cantorParam, {
       method: "PUT", headers: { "content-type": file.type || "application/octet-stream" }, body: file
     });
     const data = await readProjectResponse(response);
@@ -2150,6 +2233,12 @@ async function start() {
     seasonIndex = await indexResponse.json();
     audioMatches = await matchesResponse.json();
     recordingsBySeason = await recordingsResponse.json();
+    // Cantor labels are extra: load them alongside, then refresh whatever hymn is open.
+    void fetch("./catalog/cantors.json").then(response => response.ok ? response.json() : null).then(data => {
+      if (data) cantorCatalog = { cantors: [], recordings: {}, ...data };
+      renderCantorNames();
+      for (const kind of Object.keys(players)) renderCantor(current(), kind);
+    }).catch(() => {});
     if (libraryResponse?.ok) {
       const libraryData = await libraryResponse.json();
       customLibrary = libraryData;
@@ -2360,6 +2449,10 @@ for (const kind of Object.keys(players)) {
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.project) applyProject(h, data.project);
     })();
+  });
+  playerElement(kind, "CantorSave").addEventListener("click", () => void saveCantor(kind));
+  playerElement(kind, "CantorInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") { event.preventDefault(); void saveCantor(kind); }
   });
   playerElement(kind, "AudioUpload").addEventListener("change", async event => {
     await uploadProjectFile("audio", event.target.files?.[0], kind);

@@ -64,11 +64,11 @@ export async function recordChange(db, { kind, target, summary, email, detail = 
 // Routes whose successful editor writes are logged.
 const LOGGED = new Set([
   "POST /api/library/season", "POST /api/library/category", "POST /api/library/hymn", "POST /api/library/hymn-state",
-  "PUT /api/project", "POST /api/project/complete", "POST /api/project/publish-alignment", "POST /api/recording-clip",
+  "PUT /api/project", "POST /api/project/complete", "POST /api/project/publish-alignment", "POST /api/recording-clip", "POST /api/recording-cantor",
   "PUT /api/upload/audio", "PUT /api/upload/hazzat", "POST /api/upload/hazzat-score", "POST /api/reference-alignment",
   "PUT /api/library/season-icon", "DELETE /api/library/season-icon"
 ]);
-const JSON_BODY = new Set(["POST /api/library/hymn-state", "POST /api/project/publish-alignment", "POST /api/recording-clip", "POST /api/reference-alignment"]);
+const JSON_BODY = new Set(["POST /api/library/hymn-state", "POST /api/project/publish-alignment", "POST /api/recording-clip", "POST /api/recording-cantor", "POST /api/reference-alignment"]);
 
 // Called before the edit runs: captures what the change needs to be described afterwards.
 export async function beforeChange(request, env, { isEditor, getRow, validId }) {
@@ -149,6 +149,12 @@ export async function afterChange(context, response, env, { getRow }) {
   if (route === "POST /api/recording-clip") {
     const section = SECTION_NAMES[body?.section] || "";
     return log("clip:" + (body?.section || ""), hymnId, (body?.action === "clear" ? "Reset the trim of the " : "Trimmed the ") + section + " recording of " + title);
+  }
+  if (route === "POST /api/recording-cantor") {
+    const section = SECTION_NAMES[body?.section] || "";
+    const name = data?.project?.recordingCantors?.[body?.section]?.name;
+    return log("cantor:" + (body?.section || ""), hymnId, name ? "Labeled the " + section + " recording of " + title + " as sung by " + name
+      : "Removed the cantor label from the " + section + " recording of " + title);
   }
   if (route === "PUT /api/upload/audio") {
     const column = { hazzat: "recording_url", english: "english_recording_url", coptic: "coptic_recording_url" }[context.section];

@@ -31,12 +31,13 @@
   <script src="./theme.js?v=2" defer></script>
   <script src="./language.js?v=11" defer></script>
   <script src="./updates.js?v=4" defer></script>
-  <script src="./site.js?v=93" defer></script>
+  <script src="./cantor-tags.js?v=1" defer></script>
+  <script src="./site.js?v=94" defer></script>
   <script src="./search.js?v=1" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
-  <link rel="stylesheet" href="./coptic-theme.css?v=2">
+  <link rel="stylesheet" href="./coptic-theme.css?v=3">
   <script src="./paste-timings.js?v=1" defer></script>
 </head>
 <body>
@@ -105,17 +106,17 @@
         <div id="textLanguageWrap" class="text-language-wrap" role="group" aria-label="Words language" hidden><button id="copticLanguageBtn" type="button" aria-pressed="true">Coptic</button><button id="englishLanguageBtn" type="button" aria-pressed="false">English</button></div>
         <div id="recordingGrid" class="recording-grid player-top-position" role="region" aria-label="Selected recording" hidden>
           <div class="player" data-recording-section="hazzat" hidden>
-            <div class="player-top"><div><p id="hazzatRecordingLabel" class="eyebrow">Hazzat recording</p><strong id="audioName">No recording attached</strong></div></div>
+            <div class="player-top"><div><p id="hazzatRecordingLabel" class="eyebrow">Hazzat recording</p><strong id="audioName">No recording attached</strong><p id="cantorLine" class="cantor-line" hidden></p></div></div>
             <div class="player-controls"><button id="playBtn" class="play-button" type="button" aria-label="Play Hazzat recording">▶</button><span id="currentTime">0:00</span><input id="seek" aria-label="Seek Hazzat recording" type="range" min="0" max="1000" value="0"><span id="duration">0:00</span><select id="speed" aria-label="Hazzat playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="repeatBtn" class="repeat-button" type="button" aria-pressed="false">↻ Repeat part</button><button id="replayFromBtn" class="repeat-button replay-from-button" type="button" hidden title="Start again from the hazza you tapped">⟲ Replay from hazza</button></div>
             <p id="audioHelp" class="player-help">Tap a timed Hazzat stack to play from there.</p>
           </div>
           <div class="player" data-recording-section="english" hidden>
-            <div class="player-top"><div><p class="eyebrow">English text recording</p><strong id="englishAudioName">No recording attached</strong></div></div>
+            <div class="player-top"><div><p class="eyebrow">English text recording</p><strong id="englishAudioName">No recording attached</strong><p id="englishCantorLine" class="cantor-line" hidden></p></div></div>
             <div class="player-controls"><button id="englishPlayBtn" class="play-button" type="button" aria-label="Play English recording">▶</button><span id="englishCurrentTime">0:00</span><input id="englishSeek" aria-label="Seek English recording" type="range" min="0" max="1000" value="0"><span id="englishDuration">0:00</span><select id="englishSpeed" aria-label="English playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="englishRepeatBtn" class="repeat-button" type="button" aria-pressed="false">↻ Repeat part</button></div>
             <p id="englishAudioHelp" class="player-help">Tap a timed English word to play from there.</p>
           </div>
           <div class="player" data-recording-section="coptic" hidden>
-            <div class="player-top"><div><p class="eyebrow">Coptic text recording</p><strong id="copticAudioName">No recording attached</strong></div></div>
+            <div class="player-top"><div><p class="eyebrow">Coptic text recording</p><strong id="copticAudioName">No recording attached</strong><p id="copticCantorLine" class="cantor-line" hidden></p></div></div>
             <div class="player-controls"><button id="copticPlayBtn" class="play-button" type="button" aria-label="Play Coptic recording">▶</button><span id="copticCurrentTime">0:00</span><input id="copticSeek" aria-label="Seek Coptic recording" type="range" min="0" max="1000" value="0"><span id="copticDuration">0:00</span><select id="copticSpeed" aria-label="Coptic playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="copticRepeatBtn" class="repeat-button" type="button" aria-pressed="false">↻ Repeat part</button></div>
             <p id="copticAudioHelp" class="player-help">Tap a timed Coptic word to play from there.</p>
           </div>
@@ -158,16 +159,20 @@
         <label class="recording-label" for="recordingPicker">Choose an existing recording</label>
         <select id="recordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
         <label class="upload-label">Or upload Hazzat recording<input id="audioUpload" type="file" accept="audio/*"></label>
+        <div class="cantor-field"><label class="recording-label" for="cantorInput">Cantor of the Hazzat recording</label><div class="cantor-row"><input id="cantorInput" class="cantor-input" type="text" list="cantorNames" maxlength="80" autocomplete="off" placeholder="Who is singing?"><button id="cantorSave" class="button button-outline" type="button">Save cantor</button></div><p id="cantorHelp" class="cantor-help" role="status" aria-live="polite"></p></div>
         <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartHazzat" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndHazzat" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartHazzat" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndHazzat" class="button button-outline" type="button">Set end to player time</button><button id="saveClipHazzat" class="button button-gold" type="button">Use this part</button><button id="clearClipHazzat" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
         <h3 class="editor-subheading">English text recording</h3>
         <label class="recording-label" for="englishRecordingPicker">Choose an existing recording</label>
         <select id="englishRecordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
         <label class="upload-label">Or upload English recording<input id="englishAudioUpload" type="file" accept="audio/*"></label>
+        <div class="cantor-field"><label class="recording-label" for="englishCantorInput">Cantor of the English recording</label><div class="cantor-row"><input id="englishCantorInput" class="cantor-input" type="text" list="cantorNames" maxlength="80" autocomplete="off" placeholder="Who is singing?"><button id="englishCantorSave" class="button button-outline" type="button">Save cantor</button></div><p id="englishCantorHelp" class="cantor-help" role="status" aria-live="polite"></p></div>
         <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartEnglish" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndEnglish" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartEnglish" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndEnglish" class="button button-outline" type="button">Set end to player time</button><button id="saveClipEnglish" class="button button-gold" type="button">Use this part</button><button id="clearClipEnglish" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
         <h3 class="editor-subheading">Coptic text recording</h3>
         <label class="recording-label" for="copticRecordingPicker">Choose an existing recording</label>
         <select id="copticRecordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
         <label class="upload-label">Or upload Coptic recording<input id="copticAudioUpload" type="file" accept="audio/*"></label>
+        <div class="cantor-field"><label class="recording-label" for="copticCantorInput">Cantor of the Coptic recording</label><div class="cantor-row"><input id="copticCantorInput" class="cantor-input" type="text" list="cantorNames" maxlength="80" autocomplete="off" placeholder="Who is singing?"><button id="copticCantorSave" class="button button-outline" type="button">Save cantor</button></div><p id="copticCantorHelp" class="cantor-help" role="status" aria-live="polite"></p></div>
+        <datalist id="cantorNames"></datalist>
         <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartCoptic" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndCoptic" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartCoptic" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndCoptic" class="button button-outline" type="button">Set end to player time</button><button id="saveClipCoptic" class="button button-gold" type="button">Use this part</button><button id="clearClipCoptic" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
         <h3 class="editor-subheading">Words and Hazzat</h3>
         <label class="editor-field" for="textInput">Hymn text<textarea id="textInput" rows="5" placeholder="Type or paste the hymn words here. Leave blank to use the library text."></textarea></label>

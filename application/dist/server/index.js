@@ -25,6 +25,13 @@ const ownMediaUrl = url => {
   return mediaKey(url.slice("/api/media/".length));
 };
 
+// Cantor labels: "file" = read from the uploaded file's own tags, "editor" = typed by an editor,
+// "assistant" = filled in by Claude for the editor. Catalog labels by recording address live in catalog/cantors.json.
+const CANTOR_SECTIONS = { hazzat: "recording_url", english: "english_recording_url", coptic: "coptic_recording_url" };
+const CANTOR_SOURCES = new Set(["file", "editor", "assistant"]);
+const cleanCantor = value => typeof value === "string"
+  ? value.normalize("NFC").replace(/[\u0000-\u001f\u007f<>]/gu, " ").replace(/\s+/gu, " ").trim().slice(0, 80).trim() : "";
+
 function projectFromRow(row) {
   if (!row) return null;
   return {
@@ -118,6 +125,16 @@ async function initializeLibrarySchema(db) {
     title_key TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
+  // Who sang each section's recording. recording_url ties the label to one recording, so changing the recording hides it.
+  await db.prepare(`CREATE TABLE IF NOT EXISTS hymn_recording_cantors (
+    hymn_id TEXT NOT NULL,
+    section TEXT NOT NULL,
+    recording_url TEXT NOT NULL,
+    cantor TEXT NOT NULL,
+    source TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (hymn_id,section)
+  )`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS season_presentation (
     season_id TEXT PRIMARY KEY NOT NULL,
     icon_key TEXT,
@@ -128,16 +145,20 @@ async function initializeLibrarySchema(db) {
 async function projectWithMedia(db, row) {
   if (!row) return null;
   await ensureLibrarySchema(db);
-  const [clips, pages, repeats] = await Promise.all([
+  const [clips, pages, repeats, cantors] = await Promise.all([
     db.prepare("SELECT section,clip_start,clip_end FROM hymn_recording_clips WHERE hymn_id = ? ORDER BY section").bind(row.hymn_id).all(),
     db.prepare(`SELECT p.page_index,p.object_key,p.lines_json FROM hazzat_score_pages p
       JOIN hazzat_score_active a ON a.hymn_id=p.hymn_id AND a.score_version=p.score_version
       WHERE p.hymn_id = ? ORDER BY p.page_index`).bind(row.hymn_id).all(),
-    db.prepare("SELECT sections_json FROM hymn_repeat_sections WHERE hymn_id = ?").bind(row.hymn_id).first()
+    db.prepare("SELECT sections_json FROM hymn_repeat_sections WHERE hymn_id = ?").bind(row.hymn_id).first(),
+    db.prepare("SELECT section,recording_url,cantor,source FROM hymn_recording_cantors WHERE hymn_id = ? ORDER BY section").bind(row.hymn_id).all()
   ]);
+  const recordingCantors = Object.fromEntries((cantors.results || [])
+    .filter(item => CANTOR_SECTIONS[item.section] && item.recording_url === row[CANTOR_SECTIONS[item.section]])
+    .map(item => [item.section, { name: item.cantor, source: item.source, recordingUrl: item.recording_url }]));
   const recordingClips = Object.fromEntries((clips.results || []).map(item => [item.section, { start: item.clip_start, end: item.clip_end }]));
   const hazzatPages = row.notation_html ? [] : (pages.results || []).map(item => ({ page: item.page_index, imageUrl: "/api/media/" + item.object_key, lines: JSON.parse(item.lines_json || "[]") }));
-  return { ...projectFromRow(row), recordingClips, hazzatPages, repeatSections: JSON.parse(repeats?.sections_json || "[]") };
+  return { ...projectFromRow(row), recordingClips, recordingCantors, hazzatPages, repeatSections: JSON.parse(repeats?.sections_json || "[]") };
 }
 
 const normalizedHymnTitle = value => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -526,12 +547,18 @@ async function uploadFile(request, env, hymnId, kind, section = "hazzat") {
     const columns = section === "english" ? ["english_recording_url", "english_recording_key"] : section === "coptic" ? ["coptic_recording_url", "coptic_recording_key"] : ["recording_url", "recording_key"];
     const config = alignmentSection(section);
     const now = Date.now();
+    // The browser reads the cantor from the file's tags before uploading and passes it along.
+    const cantor = cleanCantor(new URL(request.url).searchParams.get("cantor") || "");
     const reference = { source: row[config.source] || "", times: JSON.parse(row[config.times] || "[]") };
     const payload = { reference, content: row[config.content] || "", baseline: "[]", baselineLines: "[]", granularity: section === "hazzat" ? "piece" : "word" };
     await env.DB.batch([
       env.DB.prepare(`UPDATE hymn_projects SET ${columns[0]} = ?, ${columns[1]} = ?, ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]'" : ""}, status = 'draft', updated_at = ?, completed_at = NULL WHERE hymn_id = ? AND owner_email = ?`)
         .bind(mediaUrl,key,now,hymnId,EDITOR_EMAIL),
       env.DB.prepare("DELETE FROM hymn_recording_clips WHERE hymn_id = ? AND section = ?").bind(hymnId, section),
+      cantor
+        ? env.DB.prepare(`INSERT INTO hymn_recording_cantors (hymn_id,section,recording_url,cantor,source,updated_at) VALUES (?,?,?,?,'file',?)
+          ON CONFLICT(hymn_id,section) DO UPDATE SET recording_url=excluded.recording_url,cantor=excluded.cantor,source=excluded.source,updated_at=excluded.updated_at`).bind(hymnId,section,mediaUrl,cantor,now)
+        : env.DB.prepare("DELETE FROM hymn_recording_cantors WHERE hymn_id = ? AND section = ?").bind(hymnId, section),
       env.DB.prepare(`INSERT INTO alignment_suggestions (id,hymn_id,section,source_url,status,payload_json,version,updated_at)
         VALUES (?,?,?,?,'queued',?,1,?) ON CONFLICT(hymn_id,section) DO UPDATE SET
         id=excluded.id,source_url=excluded.source_url,status='queued',payload_json=excluded.payload_json,version=1,updated_at=excluded.updated_at`)
@@ -577,6 +604,33 @@ async function saveRecordingClip(request, env, hymnId) {
       env.DB.prepare(`UPDATE hymn_projects SET ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]'" : ""}, status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?`).bind(now,hymnId,EDITOR_EMAIL)
     ]);
   }
+  return json({ project: await projectWithMedia(env.DB, await getRow(env.DB, hymnId)) });
+}
+
+async function saveRecordingCantor(request, env, hymnId) {
+  if (!isEditor(request)) return json({ error: "Editor access required." }, 403);
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  if (!validId(hymnId)) return json({ error: "Invalid hymn." }, 400);
+  await ensureLibrarySchema(env.DB);
+  const row = await getRow(env.DB, hymnId);
+  if (!row || row.owner_email !== EDITOR_EMAIL) return json({ error: "Save this hymn before labeling its cantor." }, 404);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid cantor label." }, 400); }
+  const section = body?.section, column = CANTOR_SECTIONS[section];
+  if (!column) return json({ error: "Invalid recording section." }, 400);
+  const recordingUrl = row[column];
+  if (!recordingUrl) return json({ error: "Add a recording to this section first." }, 400);
+  if (typeof body.recordingUrl === "string" && body.recordingUrl !== recordingUrl) return json({ error: "The recording changed. Reload the hymn and try again." }, 409);
+  const source = body.source === undefined ? "editor" : body.source;
+  if (!CANTOR_SOURCES.has(source)) return json({ error: "Invalid label source." }, 400);
+  if (typeof body.cantor !== "string" || body.cantor.length > 200) return json({ error: "Type the cantor's name." }, 400);
+  const cantor = cleanCantor(body.cantor);
+  if (body.cantor.trim() && !cantor) return json({ error: "Type the cantor's name." }, 400);
+  if (cantor) {
+    await env.DB.prepare(`INSERT INTO hymn_recording_cantors (hymn_id,section,recording_url,cantor,source,updated_at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT(hymn_id,section) DO UPDATE SET recording_url=excluded.recording_url,cantor=excluded.cantor,source=excluded.source,updated_at=excluded.updated_at`)
+      .bind(hymnId, section, recordingUrl, cantor, source, Date.now()).run();
+  } else await env.DB.prepare("DELETE FROM hymn_recording_cantors WHERE hymn_id = ? AND section = ?").bind(hymnId, section).run();
   return json({ project: await projectWithMedia(env.DB, await getRow(env.DB, hymnId)) });
 }
 
@@ -871,6 +925,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/project/complete" && request.method === "POST") return await completeProject(request, env, hymnId);
       if (url.pathname === "/api/project/publish-alignment" && request.method === "POST") return await publishAlignment(request, env, hymnId);
       if (url.pathname === "/api/recording-clip" && request.method === "POST") return await saveRecordingClip(request, env, hymnId);
+      if (url.pathname === "/api/recording-cantor" && request.method === "POST") return await saveRecordingCantor(request, env, hymnId);
       if (url.pathname === "/api/analysis-audio" && request.method === "GET") return await analysisAudio(request);
       if (url.pathname === "/api/listen-audio" && request.method === "GET") return await analysisAudio(request, true);
       if (url.pathname === "/api/voice-examples" && ["GET", "PUT"].includes(request.method)) return await voiceExample(request, env, hymnId);
