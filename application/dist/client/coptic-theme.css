@@ -247,3 +247,22 @@ html.language-arabic:root body{font-family:var(--ui-font),var(--arabic-font)}
   html:root #readerToolbar .view-tab{padding:0 18px}
 }
 @media(max-width:340px){html:root .season-section{grid-template-columns:minmax(0,1fr)}}
+
+/* Display menu (languages shown, same size) */
+html:root .display-settings{position:relative;margin-left:8px;font:600 1rem var(--ui-font)}
+html:root .display-settings summary{list-style:none;cursor:pointer;padding:6px 14px;border:1px solid var(--line);border-radius:18px;background:var(--surf);color:var(--text)}
+html:root .display-settings summary::-webkit-details-marker{display:none}
+html:root .display-settings summary::after{content:" \25BE";color:var(--muted)}
+html:root .display-settings summary:hover{background:var(--surf-hover)}
+html:root .display-settings summary:focus-visible{outline:2px solid #b48640;outline-offset:2px}
+html:root .display-settings-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:230px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surf);color:var(--text);box-shadow:0 8px 24px #14263d30}
+html:root .display-settings fieldset{margin:0 0 10px;padding:0;border:0}
+html:root .display-settings legend{margin-bottom:6px;color:var(--muted);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+html:root .display-settings label{display:flex;align-items:center;gap:8px;padding:5px 0;font-weight:500;cursor:pointer}
+html:root .display-settings label[hidden]{display:none}
+html:root .display-settings input{width:18px;height:18px;accent-color:#b48640}
+html:root .display-settings input:disabled+*,html:root .display-settings input:disabled{cursor:not-allowed;opacity:.6}
+html:root .display-size-option{border-top:1px solid var(--line);padding-top:10px!important}
+html:root .same-language-size .word-cell-english,html:root .same-language-size .words-grid .word-row:not(.coptic-row),html:root .same-language-size .word-cell-arabic{font-size:1em}
+html:root .display-settings-panel{max-width:calc(100vw - 32px)}
+html[dir="rtl"]:root .display-settings-panel{right:auto;left:0}
