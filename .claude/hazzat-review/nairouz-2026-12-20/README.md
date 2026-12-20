@@ -10,7 +10,7 @@ Ready-to-paste lists; nothing was saved to staging or live. Same method and past
 | Aspasmos Watos (O Lord) (Liturgy) | 252 | 0 | 26 | 226 | 0 errors, 7 warnings, 190 review flags | `aspasmos-watos-o-lord` | FIRST PASS: no saved times. 26 marks placed by heard syllables, the rest estimated. Listen before using. |
 
 ## Skipped, with reason
-- **Verses of the Cymbals (Vespers & Matins) [draft]**: Hazzat text has too few Coptic syllables to align (English/Arabic text?) and too few saved times
+- **Verses of the Cymbals (Vespers & Matins) [draft]**: Hazzat text is English and no marks have times, so there are no Coptic syllables to align. Needs hand-tapping.
 
 ## Has Hazzat but no recording on the site, so skipped (3)
 - Introduction to the Doxologies (Vespers & Matins)

@@ -2,13 +2,11 @@
 
 Ready-to-paste lists; nothing was saved to staging or live. Same method and paste steps as the [Annual report](../annual-2026-12-20/README.md). Hymn → Edit hymn → Timing → **Paste timings** → *Hazzat pieces* → paste `<slug>.hazzat-paste.json` → Apply, listen, Complete.
 
-## Hazzat synced (0 hymns)
+## Hazzat synced (2 hymns)
 | Hymn | Marks | Kept hand-tapped | Placed by heard syllable | Estimated | Checker | Files (`<slug>.*`) | Note |
 |---|---|---|---|---|---|---|---|
-
-## Not reached yet (2)
-- Hymn of the Cross (Fai Etafenf) (6th Hour)
-- Hymn of the Cross (Fai Etafenf) (9th Hour)
+| Hymn of the Cross (Fai Etafenf) (6th Hour) | 196 | 0 | 31 | 165 | 0 errors, 0 warnings, 132 review flags | `hymn-of-the-cross-fai-etafenf-passion-pascha-week-covenant-thursday` | Same notation and recording as `passion-pascha-week-covenant-thursday/1st-hour/hymn-of-the-cross-fai-etafenf-passion-pascha-week-covenant-thursday`; its result copied. That result is a FIRST PASS: listen before using. (This copy had no times of its own.)  |
+| Hymn of the Cross (Fai Etafenf) (9th Hour) | 196 | 0 | 31 | 165 | 0 errors, 0 warnings, 132 review flags | `hymn-of-the-cross-fai-etafenf-passion-pascha-week-covenant-thursday` | Same notation and recording as `passion-pascha-week-covenant-thursday/1st-hour/hymn-of-the-cross-fai-etafenf-passion-pascha-week-covenant-thursday`; its result copied. That result is a FIRST PASS: listen before using. (This copy had no times of its own.)  |
 
 ## Has Hazzat but no recording on the site, so skipped (15)
 - The Hymn of the Censer (Tai Shouri) (6th Hour)

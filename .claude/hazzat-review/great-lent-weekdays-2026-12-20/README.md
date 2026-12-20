@@ -6,8 +6,8 @@ Ready-to-paste lists; nothing was saved to staging or live. Same method and past
 | Hymn | Marks | Kept hand-tapped | Placed by heard syllable | Estimated | Checker | Files (`<slug>.*`) | Note |
 |---|---|---|---|---|---|---|---|
 
-## Not reached yet (1)
-- Supplications (Eklenomen Tagonata) (Matins)
+## Skipped, with reason
+- **Supplications (Eklenomen Tagonata) (Matins)**: Coptic, but the Hazzat is almost all long melismas on a few syllables (Kyrie eleison), only 4 syllable chunks, and no times. Too little to align; needs hand-tapping.
 
 ## Has Hazzat but no recording on the site, so skipped (10)
 - Verses of the Cymbals (Matins)

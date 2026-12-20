@@ -2,13 +2,11 @@
 
 Ready-to-paste lists; nothing was saved to staging or live. Same method and paste steps as the [Annual report](../annual-2026-12-20/README.md). Hymn → Edit hymn → Timing → **Paste timings** → *Hazzat pieces* → paste `<slug>.hazzat-paste.json` → Apply, listen, Complete.
 
-## Hazzat synced (0 hymns)
+## Hazzat synced (2 hymns)
 | Hymn | Marks | Kept hand-tapped | Placed by heard syllable | Estimated | Checker | Files (`<slug>.*`) | Note |
 |---|---|---|---|---|---|---|---|
-
-## Not reached yet (2)
-- Blessed is He (Evlogimenos) (Procession)
-- Apetjeek Evol (Liturgy)
+| Blessed is He (Evlogimenos) (Procession) | 256 | 16 | 77 | 163 | 0 errors, 1 warnings, 127 review flags | `evlogimenos-the-lords-entry-into-jerusalem-palm-sunday` | FIRST PASS: only 22 saved times. 77 marks placed by heard syllables, the rest estimated. Listen before using. |
+| Apetjeek Evol (Liturgy) | 623 | 525 | 0 | 98 | 0 errors, 3 warnings, 90 review flags | `apetjeek-evol` | Same notation and recording as `annual/liturgy-of-the-word/apetjeek-evol`; its result copied.    |
 
 ## Has Hazzat but no recording on the site, so skipped (15)
 - O King of Peace (Epouro) (Procession)

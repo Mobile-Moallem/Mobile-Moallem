@@ -2,16 +2,14 @@
 
 Ready-to-paste lists; nothing was saved to staging or live. Same method and paste steps as the [Annual report](../annual-2026-12-20/README.md). Hymn → Edit hymn → Timing → **Paste timings** → *Hazzat pieces* → paste `<slug>.hazzat-paste.json` → Apply, listen, Complete.
 
-## Hazzat synced (0 hymns)
+## Hazzat synced (5 hymns)
 | Hymn | Marks | Kept hand-tapped | Placed by heard syllable | Estimated | Checker | Files (`<slug>.*`) | Note |
 |---|---|---|---|---|---|---|---|
-
-## Not reached yet (5)
-- Verses of the Cymbals (Vespers & Matins)
-- He Bowed Heaven (Afrek Etve) (Liturgy)
-- Aspasmos Adam (Liturgy)
-- Psalm 150 (Liturgy)
-- Communion Hymn: He Bowed Heaven (Afrek Etve) (Liturgy)
+| Verses of the Cymbals (Vespers & Matins) | 106 | 0 | 79 | 27 | 0 errors, 1 warnings, 22 review flags | `verses-of-cymbals-ascension` | FIRST PASS: no saved times. 79 marks placed by heard syllables, the rest estimated. Listen before using. |
+| He Bowed Heaven (Afrek Etve) (Liturgy) | 318 | 0 | 96 | 222 | 0 errors, 11 warnings, 185 review flags | `afrek-etve` | FIRST PASS: no saved times. 96 marks placed by heard syllables, the rest estimated. Listen before using. |
+| Aspasmos Adam (Liturgy) | 261 | 0 | 16 | 245 | 0 errors, 88 warnings, 218 review flags | `aspasmos-adam-ascension` | FIRST PASS: no saved times. 16 marks placed by heard syllables, the rest estimated. Listen before using. |
+| Psalm 150 (Liturgy) | 416 | 0 | 29 | 387 | 0 errors, 90 warnings, 348 review flags | `psalm-150-ascension` | FIRST PASS: no saved times. 29 marks placed by heard syllables, the rest estimated. Listen before using. |
+| Communion Hymn: He Bowed Heaven (Afrek Etve) (Liturgy) | 320 | 0 | 97 | 223 | 0 errors, 9 warnings, 190 review flags | `communion-hymn-afrek-etve` | FIRST PASS: no saved times. 97 marks placed by heard syllables, the rest estimated. Listen before using. |
 
 ## Has Hazzat but no recording on the site, so skipped (9)
 - Introduction to the Doxologies (Vespers & Matins)

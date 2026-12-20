@@ -2,13 +2,11 @@
 
 Ready-to-paste lists; nothing was saved to staging or live. Same method and paste steps as the [Annual report](../annual-2026-12-20/README.md). Hymn → Edit hymn → Timing → **Paste timings** → *Hazzat pieces* → paste `<slug>.hazzat-paste.json` → Apply, listen, Complete.
 
-## Hazzat synced (0 hymns)
+## Hazzat synced (2 hymns)
 | Hymn | Marks | Kept hand-tapped | Placed by heard syllable | Estimated | Checker | Files (`<slug>.*`) | Note |
 |---|---|---|---|---|---|---|---|
-
-## Not reached yet (2)
-- Introduction to Gospel Reading (Ke Ipertou) (Pascha Hours) [draft]
-- Conclusion to the Exposition (Pascha Hours)
+| Introduction to Gospel Reading (Ke Ipertou) (Pascha Hours) [draft] | 254 | 6 | 33 | 215 | 0 errors, 0 warnings, 189 review flags | `introduction-to-gospel-reading-ke-ipertou` | FIRST PASS: only 8 saved times. 33 marks placed by heard syllables, the rest estimated. Listen before using. |
+| Conclusion to the Exposition (Pascha Hours) | 82 | 0 | 34 | 48 | 0 errors, 0 warnings, 44 review flags | `conclusion-to-the-exposition` | FIRST PASS: no saved times. 34 marks placed by heard syllables, the rest estimated. Listen before using. |
 
 ## Has Hazzat but no recording on the site, so skipped (11)
 - We Look for the Resurrection (Pascha Hours)
