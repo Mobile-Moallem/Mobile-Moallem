@@ -1,0 +1,347 @@
+{
+"hymn": "nativity/liturgy-25/the-virginal-birth-pijenmici--sc359200646",
+"title": "The Virginal Birth (Pijenmici)",
+"recording_sha256": "f02b089823aeb8b8d6c810b703aea0ec6c825c2cea63877969009ccb228749cf",
+"recording_duration": 241.77,
+"recording_url": "https://soundcloud.com/nolanmityas/nativity-ayad-e-parthenos",
+"notation_source": "catalog; recording: SoundCloud Nativity.Ayad.E Parthenos & Pijenmeesi.اي بارثينوس وبي جين ميسي (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "z",
+"t": 171.1,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 1,
+"token": "zz",
+"t": 172.17,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 2,
+"token": "x",
+"t": 174.3,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 3,
+"token": "zz.",
+"t": 176.14,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 4,
+"token": "z",
+"t": 177.79,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 5,
+"token": "z",
+"t": 178.46,
+"source": "onset",
+"flag": null
+},
+{
+"i": 6,
+"token": "zz",
+"t": 179.15,
+"source": "onset",
+"flag": null
+},
+{
+"i": 7,
+"token": "x",
+"t": 180.57,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 8,
+"token": "x",
+"t": 182.03,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 9,
+"token": "z",
+"t": 183.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 10,
+"token": "z",
+"t": 184.38,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 11,
+"token": "x",
+"t": 185.44,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 12,
+"token": "zz",
+"t": 186.51,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 13,
+"token": "z",
+"t": 187.64,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 14,
+"token": "z",
+"t": 188.82,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 15,
+"token": "z",
+"t": 189.45,
+"source": "onset",
+"flag": null
+},
+{
+"i": 16,
+"token": "z",
+"t": 189.76,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 17,
+"token": "zz",
+"t": 190.4,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 18,
+"token": "x",
+"t": 192.69,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 19,
+"token": "c",
+"t": 193.84,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 20,
+"token": "z",
+"t": 194.98,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 21,
+"token": "x",
+"t": 196.01,
+"source": "onset",
+"flag": null
+},
+{
+"i": 22,
+"token": "zz",
+"t": 197.25,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 23,
+"token": "x",
+"t": 199.53,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 24,
+"token": "z",
+"t": 200.97,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 25,
+"token": "z",
+"t": 201.62,
+"source": "onset",
+"flag": null
+},
+{
+"i": 26,
+"token": "zz",
+"t": 202.25,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 27,
+"token": "x",
+"t": 203.75,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 28,
+"token": "x",
+"t": 205.05,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 29,
+"token": "x",
+"t": 206.29,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 30,
+"token": "x",
+"t": 207.99,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 31,
+"token": "z",
+"t": 209.5,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 32,
+"token": "z",
+"t": 210.26,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 33,
+"token": "c.",
+"t": 211.22,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 34,
+"token": "z",
+"t": 212.32,
+"source": "onset",
+"flag": null
+},
+{
+"i": 35,
+"token": "x",
+"t": 213.14,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 36,
+"token": "x",
+"t": 214.92,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 37,
+"token": "zz.",
+"t": 216.74,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 38,
+"token": "-v",
+"t": 219.76,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 39,
+"token": "v",
+"t": 222.78,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 40,
+"token": "cd.",
+"t": 224.29,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 41,
+"token": "zqw",
+"t": 227.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 42,
+"token": "zqw",
+"t": 229.14,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 43,
+"token": "zqe.",
+"t": 230.98,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 44,
+"token": "z",
+"t": 232.73,
+"source": "onset",
+"flag": null
+},
+{
+"i": 45,
+"token": "cd.",
+"t": 233.42,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 46,
+"token": "zz",
+"t": 235.55,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 47,
+"token": "cc",
+"t": 237.69,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+}
+],
+"recording_title": "Nativity.Ayad.E Parthenos & Pijenmeesi.اي بارثينوس وبي جين ميسي"
+}

@@ -1,0 +1,879 @@
+{
+"hymn": "kiahk/liturgy-25/praxis-response-4th-sunday--sc1379952988",
+"title": "Acts Response (4th Sunday)",
+"recording_sha256": "7cc6b61c871ad4f2d18ee34fc702c9619a374cf0f66c8d8b5f79c80500d596f5",
+"recording_duration": 141.6,
+"recording_url": "https://soundcloud.com/hoserof/praxis-response-for-the-forth",
+"notation_source": "catalog; recording: SoundCloud مرد الإبركسيس للأحد الرابع لشهر كيهك | Praxis Response for the Forth Sunday of Kiahk (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "zz",
+"t": 10.33,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 1,
+"token": "z",
+"t": 10.59,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 2,
+"token": "z",
+"t": 10.77,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 3,
+"token": "x",
+"t": 10.99,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 4,
+"token": "x",
+"t": 11.11,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 5,
+"token": "x",
+"t": 11.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 6,
+"token": "x",
+"t": 11.31,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 7,
+"token": "v.",
+"t": 11.45,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 8,
+"token": "v",
+"t": 17.88,
+"source": "onset",
+"flag": null
+},
+{
+"i": 9,
+"token": "x",
+"t": 24.3,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 10,
+"token": "cd.",
+"t": 30.73,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 11,
+"token": "x",
+"t": 43.58,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 12,
+"token": "x",
+"t": 50.01,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 13,
+"token": "cdd.",
+"t": 50.3,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 14,
+"token": "xx",
+"t": 51.16,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 15,
+"token": "zz",
+"t": 51.73,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 16,
+"token": "x",
+"t": 52.31,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 17,
+"token": "v",
+"t": 52.6,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 18,
+"token": ".",
+"t": 52.88,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 19,
+"token": "x",
+"t": 53.17,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 20,
+"token": "x",
+"t": 53.46,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 21,
+"token": "x",
+"t": 56.24,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 22,
+"token": "x.",
+"t": 56.47,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 23,
+"token": "x",
+"t": 56.7,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 24,
+"token": "c",
+"t": 56.93,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 25,
+"token": "z",
+"t": 57.16,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 26,
+"token": "x",
+"t": 57.39,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 27,
+"token": "x",
+"t": 57.62,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 28,
+"token": "zqw",
+"t": 58.44,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 29,
+"token": "cd",
+"t": 60.91,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 30,
+"token": "zz",
+"t": 62.55,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 31,
+"token": "z",
+"t": 63.77,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 32,
+"token": "z",
+"t": 64.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 33,
+"token": "x",
+"t": 64.83,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 34,
+"token": "x",
+"t": 65.95,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 35,
+"token": "x",
+"t": 67.07,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 36,
+"token": "x",
+"t": 68.27,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 37,
+"token": "v.",
+"t": 69.48,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 38,
+"token": "v",
+"t": 70.68,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 39,
+"token": "x",
+"t": 71.88,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 40,
+"token": "cd.",
+"t": 73.08,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 41,
+"token": "x",
+"t": 75.49,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 42,
+"token": "x",
+"t": 76.69,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 43,
+"token": "cdd.",
+"t": 77.89,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 44,
+"token": "xx",
+"t": 81.5,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 45,
+"token": "zz",
+"t": 83.91,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 46,
+"token": "x",
+"t": 86.31,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 47,
+"token": "v",
+"t": 87.51,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 48,
+"token": ".",
+"t": 88.72,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 49,
+"token": "x",
+"t": 89.92,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 50,
+"token": "x",
+"t": 90.23,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 51,
+"token": "x",
+"t": 90.53,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 52,
+"token": "x.",
+"t": 90.98,
+"source": "onset",
+"flag": null
+},
+{
+"i": 53,
+"token": "x",
+"t": 91.15,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 54,
+"token": "c",
+"t": 91.45,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 55,
+"token": "z",
+"t": 91.76,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 56,
+"token": "x",
+"t": 92.07,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 57,
+"token": "x",
+"t": 92.38,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 58,
+"token": "zqw",
+"t": 92.68,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 59,
+"token": "cd",
+"t": 93.6,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 60,
+"token": "zz",
+"t": 94.34,
+"source": "onset",
+"flag": null
+},
+{
+"i": 61,
+"token": "x",
+"t": 94.83,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 62,
+"token": "zz",
+"t": 95.14,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 63,
+"token": "x",
+"t": 95.75,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 64,
+"token": "zz",
+"t": 96.06,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 65,
+"token": "x",
+"t": 96.67,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 66,
+"token": "x",
+"t": 96.98,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 67,
+"token": "x",
+"t": 97.31,
+"source": "onset",
+"flag": null
+},
+{
+"i": 68,
+"token": "x",
+"t": 97.59,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 69,
+"token": "x",
+"t": 97.9,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 70,
+"token": "v.",
+"t": 98.21,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 71,
+"token": "v",
+"t": 98.51,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 72,
+"token": "x",
+"t": 98.77,
+"source": "onset",
+"flag": null
+},
+{
+"i": 73,
+"token": "cd.",
+"t": 99.13,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 74,
+"token": "x",
+"t": 99.74,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 75,
+"token": "x",
+"t": 100.18,
+"source": "onset",
+"flag": null
+},
+{
+"i": 76,
+"token": "cdd.",
+"t": 100.35,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 77,
+"token": "xx",
+"t": 101.27,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 78,
+"token": "zz",
+"t": 101.89,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 79,
+"token": "x",
+"t": 102.53,
+"source": "onset",
+"flag": null
+},
+{
+"i": 80,
+"token": "v.",
+"t": 102.81,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 81,
+"token": "x",
+"t": 103.08,
+"source": "onset",
+"flag": null
+},
+{
+"i": 82,
+"token": "x",
+"t": 103.5,
+"source": "onset",
+"flag": null
+},
+{
+"i": 83,
+"token": "x",
+"t": 103.73,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 84,
+"token": "x.",
+"t": 104.06,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 85,
+"token": "x",
+"t": 104.4,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 86,
+"token": "c",
+"t": 104.73,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 87,
+"token": "z",
+"t": 105.06,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 88,
+"token": "x",
+"t": 105.4,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 89,
+"token": "x",
+"t": 105.73,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 90,
+"token": "zqw",
+"t": 105.94,
+"source": "onset",
+"flag": null
+},
+{
+"i": 91,
+"token": "x",
+"t": 107.06,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 92,
+"token": "a",
+"t": 108.96,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 93,
+"token": "zz",
+"t": 112.61,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 94,
+"token": "z",
+"t": 119.91,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 95,
+"token": "z",
+"t": 120.29,
+"source": "onset",
+"flag": null
+},
+{
+"i": 96,
+"token": "zz",
+"t": 120.51,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 97,
+"token": "x",
+"t": 121.17,
+"source": "onset",
+"flag": null
+},
+{
+"i": 98,
+"token": "x",
+"t": 121.42,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 99,
+"token": "x",
+"t": 121.72,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 100,
+"token": "x",
+"t": 122.03,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 101,
+"token": "x",
+"t": 122.33,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 102,
+"token": "v.",
+"t": 122.63,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 103,
+"token": "v",
+"t": 123.12,
+"source": "onset",
+"flag": null
+},
+{
+"i": 104,
+"token": "x",
+"t": 123.27,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 105,
+"token": "cd.",
+"t": 123.54,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 106,
+"token": "x",
+"t": 124.05,
+"source": "onset",
+"flag": null
+},
+{
+"i": 107,
+"token": "x",
+"t": 124.44,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 108,
+"token": "cdd.",
+"t": 124.74,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 109,
+"token": "xx",
+"t": 125.65,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 110,
+"token": "zz",
+"t": 126.26,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 111,
+"token": "x",
+"t": 126.86,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 112,
+"token": "v.",
+"t": 127.57,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 113,
+"token": "x",
+"t": 128.29,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 114,
+"token": "x",
+"t": 129.0,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 115,
+"token": "x",
+"t": 129.24,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 116,
+"token": "x.",
+"t": 129.47,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 117,
+"token": "x",
+"t": 129.9,
+"source": "onset",
+"flag": null
+},
+{
+"i": 118,
+"token": "c",
+"t": 130.05,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 119,
+"token": "z",
+"t": 130.2,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 120,
+"token": "x",
+"t": 130.42,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 121,
+"token": "x",
+"t": 130.66,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 122,
+"token": "zz",
+"t": 131.16,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 123,
+"token": "cd",
+"t": 131.77,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+}
+],
+"recording_title": "مرد الإبركسيس للأحد الرابع لشهر كيهك | Praxis Response for the Forth Sunday of Kiahk"
+}

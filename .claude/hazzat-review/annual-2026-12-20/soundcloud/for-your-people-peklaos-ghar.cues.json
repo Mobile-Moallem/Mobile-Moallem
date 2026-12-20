@@ -1,0 +1,270 @@
+{
+"hymn": "annual/liturgy-of-st-gregory/for-your-people-peklaos-ghar--sc2178267213",
+"title": "For Your People (Peklaos Ghar)",
+"recording_sha256": "be61b334e900a04dea6ced54aba9e98b720b8b0a2b412944a2af3a01c399f0fc",
+"recording_duration": 671.82,
+"recording_url": "https://soundcloud.com/hoserof/mrdt-lqsmh-l-ltrf-fraction-responses-till-the-confession-36",
+"notation_source": "catalog; recording: SoundCloud مردات القسمه إلى الأعتراف | Fraction Responses till the Confession (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "zz",
+"t": 43.6,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 1,
+"token": "zz",
+"t": 44.2,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 2,
+"token": "c",
+"t": 44.29,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 3,
+"token": "z",
+"t": 45.51,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 4,
+"token": "c",
+"t": 45.81,
+"source": "onset",
+"flag": null
+},
+{
+"i": 5,
+"token": "z",
+"t": 46.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 6,
+"token": "x",
+"t": 46.35,
+"source": "onset",
+"flag": null
+},
+{
+"i": 7,
+"token": "x",
+"t": 46.65,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 8,
+"token": "zz",
+"t": 47.85,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 9,
+"token": "zz",
+"t": 147.63,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 10,
+"token": "zz",
+"t": 151.71,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 11,
+"token": "c",
+"t": 153.84,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 12,
+"token": "z",
+"t": 158.7,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 13,
+"token": "c",
+"t": 158.92,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 14,
+"token": "z",
+"t": 161.74,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 15,
+"token": "x",
+"t": 164.55,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 16,
+"token": "x",
+"t": 164.81,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 17,
+"token": "zz",
+"t": 166.53,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 18,
+"token": "zz",
+"t": 260.87,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 19,
+"token": "zz",
+"t": 261.55,
+"source": "onset",
+"flag": null
+},
+{
+"i": 20,
+"token": "v.",
+"t": 262.09,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 21,
+"token": "zc",
+"t": 262.21,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 22,
+"token": "x.",
+"t": 262.23,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 23,
+"token": "x",
+"t": 262.44,
+"source": "onset",
+"flag": null
+},
+{
+"i": 24,
+"token": "zzw",
+"t": 262.63,
+"source": "onset",
+"flag": null
+},
+{
+"i": 25,
+"token": "x.",
+"t": 262.82,
+"source": "onset",
+"flag": null
+},
+{
+"i": 26,
+"token": "+zzw",
+"t": 262.97,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 27,
+"token": "x",
+"t": 263.17,
+"source": "onset",
+"flag": null
+},
+{
+"i": 28,
+"token": "x.",
+"t": 263.37,
+"source": "onset",
+"flag": null
+},
+{
+"i": 29,
+"token": "x",
+"t": 263.49,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 30,
+"token": "x",
+"t": 263.61,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 31,
+"token": "zz.",
+"t": 263.93,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 32,
+"token": "zz",
+"t": 264.25,
+"source": "onset",
+"flag": null
+},
+{
+"i": 33,
+"token": "x.",
+"t": 264.85,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 34,
+"token": "zzw",
+"t": 265.22,
+"source": "onset",
+"flag": null
+},
+{
+"i": 35,
+"token": "x",
+"t": 266.15,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 36,
+"token": "cd",
+"t": 266.45,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+}
+],
+"recording_title": "مردات القسمه إلى الأعتراف | Fraction Responses till the Confession"
+}

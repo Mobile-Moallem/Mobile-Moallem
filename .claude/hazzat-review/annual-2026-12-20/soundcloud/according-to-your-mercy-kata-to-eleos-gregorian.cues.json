@@ -1,0 +1,396 @@
+{
+"hymn": "annual/liturgy-of-st-gregory/according-to-your-mercy-kata-to-eleos-gregorian--sc2178267273",
+"title": "According to Your Mercy (Kata to Eleos)",
+"recording_sha256": "6dc8b727f63de82592b5714b2ce578e105cc9efc283ef1c9db23471854c06b73",
+"recording_duration": 320.27,
+"recording_url": "https://soundcloud.com/hoserof/lhn-kttw-lkbyr-major-hymn-kata-to-29",
+"notation_source": "catalog; recording: SoundCloud لحن كاطاتو الكبير | Major Hymn Kata To (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "xx",
+"t": 4.96,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 1,
+"token": "cd",
+"t": 7.69,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 2,
+"token": "cd.",
+"t": 10.34,
+"source": "onset",
+"flag": null
+},
+{
+"i": 3,
+"token": "-vv.",
+"t": 13.24,
+"source": "onset",
+"flag": null
+},
+{
+"i": 4,
+"token": "-cc.",
+"t": 17.24,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 5,
+"token": "xx",
+"t": 21.34,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 6,
+"token": "x",
+"t": 24.21,
+"source": "onset",
+"flag": null
+},
+{
+"i": 7,
+"token": "w",
+"t": 25.51,
+"source": "onset",
+"flag": null
+},
+{
+"i": 8,
+"token": "ed.",
+"t": 26.77,
+"source": "onset",
+"flag": null
+},
+{
+"i": 9,
+"token": "zze",
+"t": 29.49,
+"source": "onset",
+"flag": null
+},
+{
+"i": 10,
+"token": "z",
+"t": 33.82,
+"source": "onset",
+"flag": null
+},
+{
+"i": 11,
+"token": "cd",
+"t": 34.99,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 12,
+"token": "cd",
+"t": 37.72,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 13,
+"token": "cd.",
+"t": 40.45,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 14,
+"token": "-vv.",
+"t": 43.18,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 15,
+"token": "-cc.",
+"t": 47.27,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 16,
+"token": "xx",
+"t": 51.19,
+"source": "onset",
+"flag": null
+},
+{
+"i": 17,
+"token": "x",
+"t": 54.1,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 18,
+"token": "w",
+"t": 55.46,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 19,
+"token": "ed.",
+"t": 56.83,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 20,
+"token": "zze",
+"t": 59.56,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 21,
+"token": "z",
+"t": 63.62,
+"source": "onset",
+"flag": null
+},
+{
+"i": 22,
+"token": "cd",
+"t": 65.02,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 23,
+"token": "cd.",
+"t": 67.75,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 24,
+"token": "+xx.",
+"t": 70.48,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 25,
+"token": "(x",
+"t": 74.57,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 26,
+"token": "+x",
+"t": 77.3,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 27,
+"token": "x.",
+"t": 80.11,
+"source": "onset",
+"flag": null
+},
+{
+"i": 28,
+"token": "x",
+"t": 81.4,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 29,
+"token": "+x",
+"t": 82.69,
+"source": "onset",
+"flag": null
+},
+{
+"i": 30,
+"token": "zzwazzedd.)2",
+"t": 85.49,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 31,
+"token": "zz",
+"t": 100.51,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 32,
+"token": "z",
+"t": 103.32,
+"source": "onset",
+"flag": null
+},
+{
+"i": 33,
+"token": "z",
+"t": 104.6,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 34,
+"token": "z",
+"t": 105.7,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 35,
+"token": "z",
+"t": 106.56,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 36,
+"token": "z",
+"t": 107.49,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 37,
+"token": "z",
+"t": 108.11,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 38,
+"token": "z",
+"t": 109.15,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 39,
+"token": "z",
+"t": 110.15,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 40,
+"token": "zz.",
+"t": 111.13,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 41,
+"token": "zz",
+"t": 112.77,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 42,
+"token": "z.",
+"t": 114.49,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 43,
+"token": "z",
+"t": 115.39,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 44,
+"token": "x",
+"t": 116.21,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 45,
+"token": "z",
+"t": 117.84,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 46,
+"token": "z",
+"t": 118.38,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 47,
+"token": "z",
+"t": 119.76,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 48,
+"token": "z",
+"t": 120.16,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 49,
+"token": "z",
+"t": 121.52,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 50,
+"token": "z",
+"t": 122.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 51,
+"token": "x",
+"t": 123.28,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 52,
+"token": "x.",
+"t": 124.64,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 53,
+"token": "x",
+"t": 126.0,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 54,
+"token": "zvf",
+"t": 127.36,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+}
+],
+"recording_title": "لحن كاطاتو الكبير | Major Hymn Kata To"
+}

@@ -1,0 +1,564 @@
+{
+"hymn": "annual/liturgy-of-the-word/procession-of-the-lamb-alleluia-fai-pe-piehoou-annual--sc2178267171",
+"title": "Procession of the Lamb (Alleluia Fai Pe Piehoou)",
+"recording_sha256": "e066bc5e2957625ad304c537c01e4e846728d0602d1c8d25b4124b730cc49811",
+"recording_duration": 97.27,
+"recording_url": "https://soundcloud.com/hoserof/lhn-llylwy-fy-byby-alleluia-fai-pe-pi-3",
+"notation_source": "catalog; recording: SoundCloud لحن الليلويا فاي بيبي | Alleluia Fai Pe Pi (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "z",
+"t": 12.67,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 1,
+"token": "zz",
+"t": 13.26,
+"source": "onset",
+"flag": null
+},
+{
+"i": 2,
+"token": "zz",
+"t": 14.45,
+"source": "onset",
+"flag": null
+},
+{
+"i": 3,
+"token": "zz",
+"t": 15.49,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 4,
+"token": "zz",
+"t": 16.62,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 5,
+"token": "x",
+"t": 17.75,
+"source": "onset",
+"flag": null
+},
+{
+"i": 6,
+"token": "zz.",
+"t": 18.5,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 7,
+"token": "z",
+"t": 19.92,
+"source": "onset",
+"flag": null
+},
+{
+"i": 8,
+"token": "z",
+"t": 20.38,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 9,
+"token": "c",
+"t": 21.54,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 10,
+"token": "z",
+"t": 22.7,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 11,
+"token": "zz",
+"t": 23.02,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 12,
+"token": "zz",
+"t": 23.98,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 13,
+"token": "zz",
+"t": 24.94,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 14,
+"token": "x",
+"t": 25.9,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 15,
+"token": "v.",
+"t": 27.24,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 16,
+"token": "v",
+"t": 28.6,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 17,
+"token": "x",
+"t": 29.96,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 18,
+"token": "x",
+"t": 31.32,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 19,
+"token": "A",
+"t": 32.69,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 20,
+"token": "A",
+"t": 34.1,
+"source": "onset",
+"flag": null
+},
+{
+"i": 21,
+"token": "z",
+"t": 35.41,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 22,
+"token": "zz",
+"t": 36.01,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 23,
+"token": "zz",
+"t": 36.81,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 24,
+"token": "zz",
+"t": 37.97,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 25,
+"token": "zz",
+"t": 38.98,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 26,
+"token": "zz",
+"t": 39.68,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 27,
+"token": "zz",
+"t": 40.73,
+"source": "onset",
+"flag": null
+},
+{
+"i": 28,
+"token": "x",
+"t": 41.74,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 29,
+"token": "zz",
+"t": 42.3,
+"source": "onset",
+"flag": null
+},
+{
+"i": 30,
+"token": "x",
+"t": 43.4,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 31,
+"token": "x",
+"t": 44.56,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 32,
+"token": "z",
+"t": 45.73,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 33,
+"token": "vf",
+"t": 46.91,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 34,
+"token": "z",
+"t": 49.4,
+"source": "onset",
+"flag": null
+},
+{
+"i": 35,
+"token": "z",
+"t": 50.43,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 36,
+"token": "x",
+"t": 50.94,
+"source": "onset",
+"flag": null
+},
+{
+"i": 37,
+"token": "zz",
+"t": 51.63,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 38,
+"token": "x",
+"t": 52.71,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 39,
+"token": "x",
+"t": 53.73,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 40,
+"token": "zz",
+"t": 53.97,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 41,
+"token": "z",
+"t": 55.25,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 42,
+"token": "z",
+"t": 55.72,
+"source": "onset",
+"flag": null
+},
+{
+"i": 43,
+"token": "x",
+"t": 56.59,
+"source": "onset",
+"flag": null
+},
+{
+"i": 44,
+"token": "zz",
+"t": 57.16,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 45,
+"token": "x",
+"t": 58.48,
+"source": "onset",
+"flag": null
+},
+{
+"i": 46,
+"token": "zz",
+"t": 59.07,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 47,
+"token": "x",
+"t": 60.35,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 48,
+"token": "x",
+"t": 61.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 49,
+"token": "z",
+"t": 61.92,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 50,
+"token": "vf",
+"t": 63.0,
+"source": "onset",
+"flag": null
+},
+{
+"i": 51,
+"token": "z",
+"t": 64.8,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 52,
+"token": "zz",
+"t": 65.76,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 53,
+"token": "z",
+"t": 66.74,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 54,
+"token": "z",
+"t": 67.38,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 55,
+"token": "x",
+"t": 68.02,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 56,
+"token": "z",
+"t": 68.66,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 57,
+"token": "z",
+"t": 68.94,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 58,
+"token": "zz",
+"t": 69.6,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 59,
+"token": "z",
+"t": 70.78,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 60,
+"token": "z",
+"t": 71.0,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 61,
+"token": "x",
+"t": 71.71,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 62,
+"token": "z",
+"t": 72.45,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 63,
+"token": "z",
+"t": 72.91,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 64,
+"token": "zz",
+"t": 73.15,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 65,
+"token": "x",
+"t": 73.95,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 66,
+"token": "xx",
+"t": 75.09,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 67,
+"token": "xx",
+"t": 76.67,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 68,
+"token": "zz.",
+"t": 78.01,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 69,
+"token": "zz",
+"t": 79.29,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 70,
+"token": "x",
+"t": 80.57,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 71,
+"token": "x.",
+"t": 81.21,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 72,
+"token": "zz",
+"t": 81.84,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 73,
+"token": "x.",
+"t": 83.12,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 74,
+"token": "cc",
+"t": 83.76,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 75,
+"token": "cd.",
+"t": 85.04,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 76,
+"token": "cc.",
+"t": 86.32,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 77,
+"token": "xx",
+"t": 87.6,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 78,
+"token": "zz",
+"t": 88.87,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+}
+],
+"recording_title": "لحن الليلويا فاي بيبي | Alleluia Fai Pe Pi"
+}

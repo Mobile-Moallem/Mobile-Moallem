@@ -1,0 +1,2545 @@
+{
+"hymn": "annual/liturgy-of-st-basil/aspasmos-adam-rejoice-o-mary--sc2178267210",
+"title": "Aspasmos Adam (Rejoice O Mary)",
+"recording_sha256": "da9d7f78094c807a55bde3bfc42772dfe4a776592f8b5d2ad59b4b548036913b",
+"recording_duration": 1232.79,
+"recording_url": "https://soundcloud.com/hoserof/lsbzmws-ldm-lwl-first-aspazmos-adam-20",
+"notation_source": "catalog; recording: SoundCloud الأسبزموس الأدام الأول | First Aspazmos Adam (site backup 2026-10-15, draft not visible publicly)",
+"marks": [
+{
+"i": 0,
+"token": "z",
+"t": 8.63,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 1,
+"token": "x",
+"t": 9.87,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+},
+{
+"i": 2,
+"token": "x",
+"t": 11.11,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 3,
+"token": "xx.",
+"t": 12.57,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 4,
+"token": "v.",
+"t": 15.5,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 5,
+"token": "x",
+"t": 16.97,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 6,
+"token": "x",
+"t": 18.43,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 7,
+"token": "x",
+"t": 19.9,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 8,
+"token": "x",
+"t": 21.36,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 9,
+"token": "xx.",
+"t": 22.62,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 10,
+"token": "bg.",
+"t": 25.07,
+"source": "onset",
+"flag": null
+},
+{
+"i": 11,
+"token": "x",
+"t": 27.54,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 12,
+"token": "zz",
+"t": 28.77,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 13,
+"token": "x",
+"t": 31.23,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 14,
+"token": "zz.",
+"t": 32.29,
+"source": "onset",
+"flag": null
+},
+{
+"i": 15,
+"token": "cd",
+"t": 34.93,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 16,
+"token": "x",
+"t": 37.39,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 17,
+"token": "cd.",
+"t": 38.62,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 18,
+"token": "x",
+"t": 41.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 19,
+"token": "x",
+"t": 42.48,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 20,
+"token": "zz.",
+"t": 43.86,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 21,
+"token": "c",
+"t": 46.38,
+"source": "onset",
+"flag": null
+},
+{
+"i": 22,
+"token": "cd.",
+"t": 47.69,
+"source": "onset",
+"flag": null
+},
+{
+"i": 23,
+"token": "x",
+"t": 50.38,
+"source": "onset",
+"flag": null
+},
+{
+"i": 24,
+"token": "x",
+"t": 51.7,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 25,
+"token": "x",
+"t": 53.01,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 26,
+"token": "zz.",
+"t": 54.65,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 27,
+"token": "x",
+"t": 56.27,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 28,
+"token": "zz",
+"t": 57.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 29,
+"token": "x",
+"t": 58.68,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 30,
+"token": "bg",
+"t": 60.16,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 31,
+"token": ".",
+"t": 62.71,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 32,
+"token": "x",
+"t": 63.98,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 33,
+"token": "zz.",
+"t": 65.07,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 34,
+"token": "cd",
+"t": 67.36,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 35,
+"token": "x",
+"t": 69.65,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 36,
+"token": "cd",
+"t": 70.85,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 37,
+"token": ".",
+"t": 72.66,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 38,
+"token": "x",
+"t": 73.57,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 39,
+"token": "x",
+"t": 75.02,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 40,
+"token": "xx",
+"t": 75.96,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 41,
+"token": "x",
+"t": 78.64,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 42,
+"token": "x",
+"t": 80.05,
+"source": "onset",
+"flag": null
+},
+{
+"i": 43,
+"token": "c.",
+"t": 81.32,
+"source": "onset",
+"flag": null
+},
+{
+"i": 44,
+"token": "xs",
+"t": 82.49,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 45,
+"token": "x",
+"t": 85.05,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 46,
+"token": "A",
+"t": 86.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 47,
+"token": "A",
+"t": 87.51,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 48,
+"token": "z",
+"t": 88.71,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 49,
+"token": "x",
+"t": 89.56,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 50,
+"token": "x",
+"t": 90.41,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 51,
+"token": "xx.",
+"t": 92.21,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 52,
+"token": "v.",
+"t": 95.15,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 53,
+"token": "x",
+"t": 96.61,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 54,
+"token": "x",
+"t": 98.08,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 55,
+"token": "x",
+"t": 99.55,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 56,
+"token": "x",
+"t": 101.02,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 57,
+"token": "xx.",
+"t": 102.4,
+"source": "onset",
+"flag": null
+},
+{
+"i": 58,
+"token": "bg.",
+"t": 105.34,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 59,
+"token": "cd",
+"t": 108.21,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 60,
+"token": "x",
+"t": 111.09,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 61,
+"token": "zz.",
+"t": 112.53,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 62,
+"token": "x",
+"t": 115.36,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 63,
+"token": "zz",
+"t": 116.78,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 64,
+"token": "x",
+"t": 120.44,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 65,
+"token": "cd.",
+"t": 121.54,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 66,
+"token": "x",
+"t": 122.18,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 67,
+"token": "x",
+"t": 122.5,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 68,
+"token": "zz.",
+"t": 122.82,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 69,
+"token": "c",
+"t": 125.55,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 70,
+"token": "cd.",
+"t": 126.92,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 71,
+"token": "x",
+"t": 129.81,
+"source": "onset",
+"flag": null
+},
+{
+"i": 72,
+"token": "x",
+"t": 131.02,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 73,
+"token": "x",
+"t": 132.39,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 74,
+"token": "zz",
+"t": 134.03,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 75,
+"token": "cd.",
+"t": 135.96,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 76,
+"token": "x",
+"t": 137.89,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 77,
+"token": "bg",
+"t": 138.86,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 78,
+"token": "x",
+"t": 143.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 79,
+"token": "zz.",
+"t": 144.66,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 80,
+"token": "cd",
+"t": 146.66,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 81,
+"token": "x",
+"t": 148.67,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 82,
+"token": "cd.",
+"t": 149.91,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 83,
+"token": "x",
+"t": 152.52,
+"source": "onset",
+"flag": null
+},
+{
+"i": 84,
+"token": "x",
+"t": 153.59,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 85,
+"token": "zz.",
+"t": 154.81,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 86,
+"token": "xx",
+"t": 156.56,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 87,
+"token": "x",
+"t": 158.3,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 88,
+"token": "c.",
+"t": 160.16,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 89,
+"token": "xs",
+"t": 161.37,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 90,
+"token": "x",
+"t": 163.78,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 91,
+"token": "A",
+"t": 165.09,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 92,
+"token": "A",
+"t": 166.08,
+"source": "onset",
+"flag": null
+},
+{
+"i": 93,
+"token": "+",
+"t": 167.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 94,
+"token": "z",
+"t": 169.11,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 95,
+"token": "x",
+"t": 170.04,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 96,
+"token": "x",
+"t": 170.97,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 97,
+"token": "zz",
+"t": 171.93,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 98,
+"token": "z",
+"t": 173.39,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 99,
+"token": "z",
+"t": 173.73,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 100,
+"token": "xx.",
+"t": 174.61,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 101,
+"token": "v.",
+"t": 177.39,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 102,
+"token": "x",
+"t": 178.78,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 103,
+"token": "x",
+"t": 180.16,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 104,
+"token": "x",
+"t": 181.55,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 105,
+"token": "x",
+"t": 182.94,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 106,
+"token": "xx.",
+"t": 184.48,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 107,
+"token": "bg.",
+"t": 187.61,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 108,
+"token": "x",
+"t": 190.94,
+"source": "onset",
+"flag": null
+},
+{
+"i": 109,
+"token": "zz",
+"t": 192.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 110,
+"token": "x",
+"t": 193.51,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 111,
+"token": "zz.",
+"t": 194.81,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 112,
+"token": "cd",
+"t": 196.59,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 113,
+"token": "x",
+"t": 198.38,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 114,
+"token": "cd",
+"t": 199.62,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 115,
+"token": ".",
+"t": 201.71,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 116,
+"token": "x",
+"t": 202.56,
+"source": "onset",
+"flag": null
+},
+{
+"i": 117,
+"token": "x",
+"t": 203.8,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 118,
+"token": "zz.",
+"t": 205.23,
+"source": "onset",
+"flag": null
+},
+{
+"i": 119,
+"token": "c",
+"t": 207.63,
+"source": "onset",
+"flag": null
+},
+{
+"i": 120,
+"token": "cd.",
+"t": 209.0,
+"source": "onset",
+"flag": null
+},
+{
+"i": 121,
+"token": "x",
+"t": 211.51,
+"source": "onset",
+"flag": null
+},
+{
+"i": 122,
+"token": "x",
+"t": 212.76,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 123,
+"token": "x",
+"t": 213.9,
+"source": "onset",
+"flag": null
+},
+{
+"i": 124,
+"token": "zxa",
+"t": 215.32,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 125,
+"token": "z",
+"t": 217.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 126,
+"token": "zz",
+"t": 217.96,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 127,
+"token": "x",
+"t": 218.96,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 128,
+"token": "x",
+"t": 220.56,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 129,
+"token": "za",
+"t": 221.21,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 130,
+"token": "z",
+"t": 222.52,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 131,
+"token": "zz.",
+"t": 222.82,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 132,
+"token": "x",
+"t": 224.42,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 133,
+"token": "zz.",
+"t": 225.33,
+"source": "onset",
+"flag": null
+},
+{
+"i": 134,
+"token": "cd",
+"t": 227.21,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 135,
+"token": "x",
+"t": 229.07,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 136,
+"token": "xa",
+"t": 230.85,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 137,
+"token": "z",
+"t": 232.11,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 138,
+"token": "z",
+"t": 232.63,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 139,
+"token": "x",
+"t": 233.03,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 140,
+"token": "z",
+"t": 234.25,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 141,
+"token": "z",
+"t": 234.96,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 142,
+"token": "x",
+"t": 235.68,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 143,
+"token": "x",
+"t": 237.14,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 144,
+"token": "x",
+"t": 238.02,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 145,
+"token": "x",
+"t": 240.44,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 146,
+"token": "c.",
+"t": 242.86,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 147,
+"token": "xs",
+"t": 243.47,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 148,
+"token": "x",
+"t": 244.68,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 149,
+"token": "A",
+"t": 245.93,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 150,
+"token": "A",
+"t": 246.72,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 151,
+"token": "z",
+"t": 247.51,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 152,
+"token": "x",
+"t": 249.05,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 153,
+"token": "z",
+"t": 250.55,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 154,
+"token": "z",
+"t": 251.05,
+"source": "onset",
+"flag": null
+},
+{
+"i": 155,
+"token": "xx",
+"t": 251.35,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 156,
+"token": "v.",
+"t": 254.31,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 157,
+"token": "x",
+"t": 255.8,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 158,
+"token": "x",
+"t": 257.28,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 159,
+"token": "x",
+"t": 258.76,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 160,
+"token": "x",
+"t": 260.24,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 161,
+"token": "xx.",
+"t": 261.52,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 162,
+"token": "b.",
+"t": 264.64,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 163,
+"token": "x",
+"t": 266.2,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 164,
+"token": "zz",
+"t": 267.75,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 165,
+"token": "x",
+"t": 270.87,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 166,
+"token": "zz.",
+"t": 272.43,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 167,
+"token": "cd",
+"t": 274.64,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 168,
+"token": "x",
+"t": 276.85,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 169,
+"token": "cd.",
+"t": 277.95,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 170,
+"token": "x",
+"t": 280.26,
+"source": "onset",
+"flag": null
+},
+{
+"i": 171,
+"token": "x",
+"t": 281.26,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 172,
+"token": "zz.",
+"t": 282.58,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 173,
+"token": "c",
+"t": 285.22,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 174,
+"token": "cd.",
+"t": 286.72,
+"source": "onset",
+"flag": null
+},
+{
+"i": 175,
+"token": "x",
+"t": 289.25,
+"source": "onset",
+"flag": null
+},
+{
+"i": 176,
+"token": "x",
+"t": 290.7,
+"source": "onset",
+"flag": null
+},
+{
+"i": 177,
+"token": "x",
+"t": 291.83,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 178,
+"token": "zz.",
+"t": 293.15,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 179,
+"token": "x",
+"t": 295.17,
+"source": "onset",
+"flag": null
+},
+{
+"i": 180,
+"token": "xx",
+"t": 295.83,
+"source": "onset",
+"flag": null
+},
+{
+"i": 181,
+"token": "b",
+"t": 297.86,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 182,
+"token": "x",
+"t": 301.84,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 183,
+"token": "z.",
+"t": 303.38,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 184,
+"token": "cd",
+"t": 304.7,
+"source": "onset",
+"flag": null
+},
+{
+"i": 185,
+"token": "x",
+"t": 307.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 186,
+"token": "c",
+"t": 308.57,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 187,
+"token": "a",
+"t": 310.43,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 188,
+"token": "z",
+"t": 310.55,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 189,
+"token": "x",
+"t": 310.79,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 190,
+"token": "x",
+"t": 312.37,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 191,
+"token": "zz.",
+"t": 313.65,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 192,
+"token": "x",
+"t": 315.5,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 193,
+"token": "x",
+"t": 316.43,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 194,
+"token": "x",
+"t": 317.36,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 195,
+"token": "c.",
+"t": 318.34,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 196,
+"token": "xs",
+"t": 319.9,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 197,
+"token": "x",
+"t": 323.02,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 198,
+"token": "A",
+"t": 323.76,
+"source": "onset",
+"flag": null
+},
+{
+"i": 199,
+"token": "A",
+"t": 324.51,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 200,
+"token": "z+",
+"t": 325.25,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 201,
+"token": "z",
+"t": 325.47,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 202,
+"token": "z",
+"t": 325.62,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 203,
+"token": "zz",
+"t": 325.77,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 204,
+"token": "+nh.",
+"t": 325.92,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 205,
+"token": "b.",
+"t": 326.29,
+"source": "onset",
+"flag": null
+},
+{
+"i": 206,
+"token": "x",
+"t": 326.44,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 207,
+"token": "cd.",
+"t": 326.59,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 208,
+"token": "x",
+"t": 326.74,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 209,
+"token": "x",
+"t": 327.08,
+"source": "onset",
+"flag": null
+},
+{
+"i": 210,
+"token": "zz",
+"t": 327.23,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 211,
+"token": "v.",
+"t": 327.35,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 212,
+"token": "x",
+"t": 327.47,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 213,
+"token": "x",
+"t": 327.59,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 214,
+"token": "x",
+"t": 327.71,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 215,
+"token": "x",
+"t": 328.04,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 216,
+"token": "xx.",
+"t": 328.37,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 217,
+"token": "b.",
+"t": 339.95,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 218,
+"token": "cd",
+"t": 345.75,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 219,
+"token": "z",
+"t": 357.33,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 220,
+"token": "z",
+"t": 363.12,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 221,
+"token": "zz.",
+"t": 364.12,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 222,
+"token": "cd",
+"t": 365.95,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 223,
+"token": "x",
+"t": 367.89,
+"source": "onset",
+"flag": null
+},
+{
+"i": 224,
+"token": "ca",
+"t": 368.7,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 225,
+"token": "z",
+"t": 370.53,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 226,
+"token": "x",
+"t": 371.45,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 227,
+"token": "z",
+"t": 372.65,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 228,
+"token": "z",
+"t": 373.92,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 229,
+"token": "zz.",
+"t": 375.18,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 230,
+"token": "c",
+"t": 377.71,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 231,
+"token": "cd.",
+"t": 378.98,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 232,
+"token": "x",
+"t": 381.53,
+"source": "onset",
+"flag": null
+},
+{
+"i": 233,
+"token": "x",
+"t": 382.77,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 234,
+"token": "x",
+"t": 384.04,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 235,
+"token": "zz",
+"t": 385.33,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 236,
+"token": "x",
+"t": 387.21,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 237,
+"token": "zz",
+"t": 388.15,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 238,
+"token": "zz",
+"t": 389.49,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 239,
+"token": "v",
+"t": 390.21,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 240,
+"token": "zz",
+"t": 393.41,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 241,
+"token": "x",
+"t": 394.72,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 242,
+"token": "zz",
+"t": 395.66,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 243,
+"token": "x",
+"t": 397.36,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 244,
+"token": "x",
+"t": 398.7,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 245,
+"token": "x",
+"t": 400.02,
+"source": "onset",
+"flag": null
+},
+{
+"i": 246,
+"token": "cd",
+"t": 401.43,
+"source": "onset",
+"flag": null
+},
+{
+"i": 247,
+"token": "x",
+"t": 404.02,
+"source": "onset",
+"flag": null
+},
+{
+"i": 248,
+"token": "x",
+"t": 405.32,
+"source": "onset",
+"flag": null
+},
+{
+"i": 249,
+"token": "xx",
+"t": 406.6,
+"source": "onset",
+"flag": null
+},
+{
+"i": 250,
+"token": "x",
+"t": 409.0,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 251,
+"token": "x",
+"t": 410.29,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 252,
+"token": "c.",
+"t": 411.25,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 253,
+"token": "xs",
+"t": 412.59,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 254,
+"token": "x",
+"t": 415.32,
+"source": "onset",
+"flag": null
+},
+{
+"i": 255,
+"token": "A",
+"t": 416.62,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 256,
+"token": "A",
+"t": 417.96,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 257,
+"token": "z",
+"t": 419.3,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 258,
+"token": "z",
+"t": 419.7,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 259,
+"token": "+x",
+"t": 420.58,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 260,
+"token": "x",
+"t": 422.04,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 261,
+"token": "zz",
+"t": 423.14,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 262,
+"token": "z",
+"t": 424.1,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 263,
+"token": "z",
+"t": 425.55,
+"source": "onset",
+"flag": null
+},
+{
+"i": 264,
+"token": "xx",
+"t": 427.22,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 265,
+"token": "v.",
+"t": 430.33,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 266,
+"token": "x",
+"t": 431.89,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 267,
+"token": "x",
+"t": 433.45,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 268,
+"token": "x",
+"t": 435.0,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 269,
+"token": "x",
+"t": 436.5,
+"source": "onset",
+"flag": null
+},
+{
+"i": 270,
+"token": "xx.",
+"t": 438.12,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 271,
+"token": "b.",
+"t": 441.11,
+"source": "onset",
+"flag": null
+},
+{
+"i": 272,
+"token": "cd",
+"t": 442.79,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 273,
+"token": "x",
+"t": 445.91,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 274,
+"token": "zz",
+"t": 447.19,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 275,
+"token": "x",
+"t": 448.13,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 276,
+"token": "zz",
+"t": 450.19,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 277,
+"token": "x",
+"t": 451.01,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 278,
+"token": "cd",
+"t": 451.5,
+"source": "onset",
+"flag": null
+},
+{
+"i": 279,
+"token": "z",
+"t": 452.55,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 280,
+"token": "x",
+"t": 455.04,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 281,
+"token": "x",
+"t": 456.24,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 282,
+"token": "zz.",
+"t": 457.54,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 283,
+"token": "c",
+"t": 458.15,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 284,
+"token": "cd.",
+"t": 458.45,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 285,
+"token": "x",
+"t": 459.05,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 286,
+"token": "x",
+"t": 459.36,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 287,
+"token": "x",
+"t": 459.66,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 288,
+"token": "xx",
+"t": 467.63,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 289,
+"token": "zz",
+"t": 468.09,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 290,
+"token": "zz",
+"t": 471.75,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 291,
+"token": "x",
+"t": 473.11,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 292,
+"token": "x",
+"t": 473.97,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 293,
+"token": "zz",
+"t": 475.06,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 294,
+"token": "x",
+"t": 477.09,
+"source": "onset",
+"flag": null
+},
+{
+"i": 295,
+"token": "zz",
+"t": 478.34,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 296,
+"token": "z",
+"t": 479.16,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 297,
+"token": "z",
+"t": 480.18,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 298,
+"token": "zz",
+"t": 480.6,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 299,
+"token": "x",
+"t": 482.28,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 300,
+"token": "v",
+"t": 483.44,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 301,
+"token": ".",
+"t": 485.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 302,
+"token": "x",
+"t": 486.01,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 303,
+"token": "x",
+"t": 487.31,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 304,
+"token": "x",
+"t": 488.29,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 305,
+"token": "x",
+"t": 489.73,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 306,
+"token": "x",
+"t": 491.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 307,
+"token": "x",
+"t": 492.25,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 308,
+"token": "c.",
+"t": 493.79,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 309,
+"token": "xs",
+"t": 495.07,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 310,
+"token": "x",
+"t": 497.62,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 311,
+"token": "A",
+"t": 499.16,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 312,
+"token": "A",
+"t": 499.99,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 313,
+"token": "z",
+"t": 500.82,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 314,
+"token": "x",
+"t": 503.3,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 315,
+"token": "x",
+"t": 504.75,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 316,
+"token": "xx",
+"t": 505.47,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 317,
+"token": "v.",
+"t": 508.55,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 318,
+"token": "x",
+"t": 510.09,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 319,
+"token": "z",
+"t": 511.63,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 320,
+"token": "z",
+"t": 513.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 321,
+"token": "x",
+"t": 513.47,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 322,
+"token": "x",
+"t": 515.08,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 323,
+"token": "xx.",
+"t": 516.78,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 324,
+"token": "b.",
+"t": 520.16,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 325,
+"token": "cd",
+"t": 521.86,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 326,
+"token": "x",
+"t": 525.25,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 327,
+"token": "zz.",
+"t": 526.59,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 328,
+"token": "x",
+"t": 528.43,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 329,
+"token": "zz",
+"t": 529.35,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 330,
+"token": "x",
+"t": 531.11,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 331,
+"token": "cd.",
+"t": 531.99,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 332,
+"token": "x",
+"t": 533.75,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 333,
+"token": "x",
+"t": 534.64,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 334,
+"token": "zz.",
+"t": 535.52,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 335,
+"token": "c",
+"t": 538.44,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 336,
+"token": "cd.",
+"t": 539.9,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 337,
+"token": "x",
+"t": 542.81,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 338,
+"token": "x",
+"t": 544.27,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 339,
+"token": "x",
+"t": 545.73,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 340,
+"token": "xx",
+"t": 547.19,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 341,
+"token": "zz",
+"t": 549.45,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 342,
+"token": "zz",
+"t": 551.94,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 343,
+"token": "v",
+"t": 554.43,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 344,
+"token": "zz",
+"t": 554.86,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 345,
+"token": "x",
+"t": 556.54,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 346,
+"token": "zz.",
+"t": 557.38,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 347,
+"token": "x",
+"t": 559.01,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 348,
+"token": "x",
+"t": 559.82,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 349,
+"token": "x",
+"t": 560.92,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 350,
+"token": "cd",
+"t": 562.32,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 351,
+"token": "x",
+"t": 564.36,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 352,
+"token": "x",
+"t": 566.29,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 353,
+"token": "x",
+"t": 567.29,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 354,
+"token": "x",
+"t": 568.35,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 355,
+"token": "x",
+"t": 570.17,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 356,
+"token": "x",
+"t": 571.07,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 357,
+"token": "c.",
+"t": 572.59,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 358,
+"token": "xs",
+"t": 573.81,
+"source": "interp",
+"flag": "no syllable or onset heard; spaced by note count"
+},
+{
+"i": 359,
+"token": "x",
+"t": 576.26,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 360,
+"token": "A",
+"t": 577.8,
+"source": "syllable",
+"flag": null
+},
+{
+"i": 361,
+"token": "A",
+"t": 579.04,
+"source": "extrapolated",
+"flag": "outside the saved/heard range; estimated from tempo"
+}
+],
+"recording_title": "الأسبزموس الأدام الأول | First Aspazmos Adam"
+}
