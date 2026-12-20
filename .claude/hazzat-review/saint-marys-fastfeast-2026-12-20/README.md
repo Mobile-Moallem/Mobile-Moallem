@@ -41,3 +41,6 @@ Ready-to-paste lists; nothing was saved to staging or live. Same method and past
 - O King of Peace (Epouro) (Veneration)
 - O Angel (Veneration)
 - 4th Canticle (Midnight Psalmody)
+
+## Coptic words
+**Arise O Children of the Light (Ten Theno)**: 92%, same as Annual; new alignment scored the same, so kept. Lobsh 1, 3rd Canticle and 4th Canticle are the same as Annual/Kiahk (see those reports).

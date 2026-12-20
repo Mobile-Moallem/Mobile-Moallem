@@ -27,3 +27,6 @@ Ready-to-paste lists; nothing was saved to staging or live. Same method and past
 - Psalm Response (Liturgy)
 - Gospel Response (Liturgy) [draft]
 - End of Service Hymn (Liturgy)
+
+## Coptic words
+Checked against the Coptic recording: **Watos Psali** (506 words, 91% heard right at the start) and **Adam Psali** (373 words, 78%). New alignment scored the same, so the saved timings are kept; no paste list.

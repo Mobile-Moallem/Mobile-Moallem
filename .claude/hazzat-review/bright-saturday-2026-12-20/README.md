@@ -43,3 +43,6 @@ Ready-to-paste lists; nothing was saved to staging or live. Same method and past
 - Watos Psali for Bright Saturday (Matins)
 - Another Psali for Bright Saturday (Matins)
 - Gospel Response (Liturgy)
+
+## Coptic words
+1st Canticle, Lobsh 1, 3rd Canticle and Psali Batos have the same text and Coptic recording as Annual; see the Annual report (the Annual paste lists for 3rd Canticle and Psali Batos apply here too).
