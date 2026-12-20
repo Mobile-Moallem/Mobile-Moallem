@@ -101,6 +101,27 @@ let alignmentBounds = null;
 let sectionSelection = null;
 let repeatPass = null;
 let readerScale = 1;
+// Reader display choices, kept on this device: languages to hide in the Words view, and whether
+// English and Arabic are drawn as large as the Coptic.
+const DISPLAY_LANGUAGES = ["coptic", "english", "arabic"];
+const displayPrefs = (() => {
+  let hidden = [], sameSize = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem("mobile-moallem-display") || "{}");
+    if (Array.isArray(saved.hidden)) hidden = saved.hidden.filter(language => DISPLAY_LANGUAGES.includes(language));
+    if (typeof saved.sameSize === "boolean") sameSize = saved.sameSize;
+  } catch {}
+  return { hidden: new Set(hidden), sameSize };
+})();
+function saveDisplayPrefs() {
+  try { localStorage.setItem("mobile-moallem-display", JSON.stringify({ hidden: [...displayPrefs.hidden], sameSize: displayPrefs.sameSize })); } catch {}
+}
+// The languages the Words view shows, from those the hymn has. Never empty: if every one is turned off,
+// all are shown, so a hymn can't open blank.
+function shownLanguages(available) {
+  const shown = available.filter(language => !displayPrefs.hidden.has(language));
+  return shown.length ? shown : available;
+}
 let routeSequence = 0;
 let canEdit = false;
 let editingLibrary = false;
@@ -1265,7 +1286,20 @@ function renderReader() {
   $("hazzatTab").setAttribute("aria-selected", String(view === "hazzat"));
   if (textLanguage === "english" && !englishText.trim()) textLanguage = "coptic";
   if (textLanguage === "coptic" && !copticText.trim()) textLanguage = "english";
-  $("textLanguageWrap").hidden = view !== "words" || !englishText.trim() || !copticText.trim();
+  // Arabic comes from the library text, paragraph by paragraph; show it only while it still lines up.
+  const arabicLines = catalogText(h, "arabic").split("\n");
+  const lineCount = Math.max(englishText.split("\n").length, copticText.split("\n").length);
+  const hasArabic = arabicLines.length === lineCount && arabicLines.some(line => line.trim());
+  const availableLanguages = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+  const visibleLanguages = shownLanguages(availableLanguages);
+  // The language that plays along must be one that is shown.
+  if (!visibleLanguages.includes(textLanguage)) {
+    const other = textLanguage === "coptic" ? "english" : "coptic";
+    if (visibleLanguages.includes(other)) textLanguage = other;
+  }
+  renderDisplaySettings(view === "words" ? availableLanguages : []);
+  content.classList.toggle("same-language-size", displayPrefs.sameSize);
+  $("textLanguageWrap").hidden = view !== "words" || !visibleLanguages.includes("english") || !visibleLanguages.includes("coptic");
   $("englishLanguageBtn").hidden = !englishText.trim();
   $("copticLanguageBtn").hidden = !copticText.trim();
   $("englishLanguageBtn").disabled = !englishText.trim();
@@ -1315,11 +1349,7 @@ function renderReader() {
     const englishLines = englishText.split("\n");
     const copticLines = copticText.split("\n");
     const choice = textLanguage;
-    // Arabic comes from the library text, paragraph by paragraph; show it only while it still lines up.
-    const arabicLines = catalogText(h, "arabic").split("\n");
-    const lineCount = Math.max(englishLines.length, copticLines.length);
-    const hasArabic = arabicLines.length === lineCount && arabicLines.some(line => line.trim());
-    const columns = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+    const columns = visibleLanguages;
     const columnTemplate = columns.map(column => column === "coptic" ? "minmax(0,1.25fr)" : "minmax(0,1fr)").join(" ");
     block.style.setProperty("--word-columns", columnTemplate);
     const head = document.createElement("div");
@@ -2070,6 +2100,38 @@ async function start() {
     }).catch(() => {});
   } catch { $("seasonNav").textContent = "The hymn library could not load."; }
 }
+// The Display menu: a checkbox per language the open hymn has, and the same-size switch.
+function renderDisplaySettings(available) {
+  const menu = $("displaySettings");
+  menu.hidden = !available.length;
+  if (!available.length) { menu.open = false; return; }
+  const shown = shownLanguages(available);
+  for (const language of DISPLAY_LANGUAGES) {
+    const box = $("show" + language[0].toUpperCase() + language.slice(1));
+    box.closest("label").hidden = !available.includes(language);
+    box.checked = shown.includes(language);
+    // Keep at least one language: the last one shown can't be turned off.
+    box.disabled = available.length < 2 || (shown.length === 1 && box.checked);
+  }
+  $("sameLanguageSize").checked = displayPrefs.sameSize;
+  $("sameLanguageSize").closest("label").hidden = available.length < 2;
+}
+for (const language of DISPLAY_LANGUAGES) $("show" + language[0].toUpperCase() + language.slice(1)).addEventListener("change", event => {
+  if (event.target.checked) displayPrefs.hidden.delete(language);
+  else displayPrefs.hidden.add(language);
+  saveDisplayPrefs();
+  if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment();
+  renderReader();
+});
+$("sameLanguageSize").addEventListener("change", event => {
+  displayPrefs.sameSize = event.target.checked;
+  saveDisplayPrefs();
+  $("readerContent").classList.toggle("same-language-size", displayPrefs.sameSize);
+});
+document.addEventListener("click", event => {
+  const menu = $("displaySettings");
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
+});
 function changeReaderScale(amount) {
   readerScale = Math.max(0.75, Math.min(2, Math.round((readerScale + amount) * 8) / 8));
   $("readerContent").style.setProperty("--reader-scale", String(readerScale));
