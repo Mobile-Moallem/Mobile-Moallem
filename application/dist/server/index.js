@@ -239,8 +239,7 @@ async function listLibrary(request, env) {
       WHERE n.owner_email = ? ORDER BY n.updated_at DESC`).bind(EDITOR_EMAIL).all()).results || [];
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
   const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order FROM hymn_library_presentation").all()).results || [];
-  const seasonRows = (await env.DB.prepare("SELECT season_id,icon_key FROM season_presentation WHERE icon_key IS NOT NULL").all()).results || [];
-  const seasonIcons = Object.fromEntries(seasonRows.filter(row => seasonIconKey(row.icon_key)).map(row => [row.season_id, "/api/media/" + row.icon_key]));
+  const seasonIcons = Object.fromEntries(Object.entries(await seasonIconKeys(env)).map(([seasonId, icon]) => [seasonId, "/api/media/" + icon.key]));
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
@@ -264,13 +263,37 @@ async function listLibrary(request, env) {
 const seasonIconKey = value => typeof value === "string" && /^season-icons\/[a-f0-9-]{36}$/u.test(value) ? value : null;
 const SEASON_ICON_TYPES = new Set(["image/webp", "image/png", "image/jpeg"]);
 
+// Staging and mobilemoallem.com can both bind one SEASON_ICONS bucket. The icons and the list of which
+// season uses which icon (season-icons/manifest.json) then live there, so one upload shows on both sites.
+// A site without that binding keeps its icons in its own BUCKET and season_presentation table, and
+// icons saved that way still show until the season gets a shared icon.
+const SEASON_ICON_MANIFEST = "season-icons/manifest.json";
+
+async function sharedSeasonIconKeys(env) {
+  if (!env.SEASON_ICONS) return {};
+  const object = await env.SEASON_ICONS.get(SEASON_ICON_MANIFEST);
+  let data = {};
+  try { data = object?.body ? JSON.parse(await new Response(object.body).text()) : {}; } catch { data = {}; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+  return Object.fromEntries(Object.entries(data).filter(([seasonId, key]) => validNodeId(seasonId) && seasonIconKey(key)));
+}
+
+// Every season's icon: { seasonId: { key, shared } }.
+async function seasonIconKeys(env) {
+  await ensureLibrarySchema(env.DB);
+  const rows = (await env.DB.prepare("SELECT season_id,icon_key FROM season_presentation WHERE icon_key IS NOT NULL").all()).results || [];
+  const icons = Object.fromEntries(rows.filter(row => validNodeId(row.season_id) && seasonIconKey(row.icon_key)).map(row => [row.season_id, { key: row.icon_key, shared: false }]));
+  for (const [seasonId, key] of Object.entries(await sharedSeasonIconKeys(env))) icons[seasonId] = { key, shared: true };
+  return icons;
+}
+
 async function updateSeasonIcon(request, env) {
   if (!isEditor(request)) return json({ error: "Only an editor can change season icons." }, 403);
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   const seasonId = new URL(request.url).searchParams.get("season") || "";
   if (!validNodeId(seasonId)) return json({ error: "Invalid season." }, 400);
   await ensureLibrarySchema(env.DB);
-  const previous = await env.DB.prepare("SELECT icon_key FROM season_presentation WHERE season_id = ?").bind(seasonId).first();
+  const shared = Boolean(env.SEASON_ICONS), bucket = env.SEASON_ICONS || env.BUCKET;
   let key = null;
   if (request.method === "PUT") {
     const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -280,21 +303,33 @@ async function updateSeasonIcon(request, env) {
     if (bytes.byteLength < 1) return json({ error: "The icon file is empty." }, 400);
     if (bytes.byteLength > 2_000_000) return json({ error: "Choose an icon smaller than 2 MB." }, 413);
     key = "season-icons/" + crypto.randomUUID();
-    await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
+    await bucket.put(key, bytes, { httpMetadata: { contentType: type } });
   }
+  const local = await env.DB.prepare("SELECT icon_key FROM season_presentation WHERE season_id = ?").bind(seasonId).first();
+  let sharedOld = null;
+  if (shared) {
+    const keys = await sharedSeasonIconKeys(env);
+    sharedOld = keys[seasonId] || null;
+    if (key) keys[seasonId] = key; else delete keys[seasonId];
+    await env.SEASON_ICONS.put(SEASON_ICON_MANIFEST, JSON.stringify(keys), { httpMetadata: { contentType: "application/json" } });
+  }
+  // With a shared bucket this site's own icon is cleared, so the shared one (or none) shows on both sites.
   await env.DB.prepare(`INSERT INTO season_presentation (season_id,icon_key,updated_at) VALUES (?,?,?)
-    ON CONFLICT(season_id) DO UPDATE SET icon_key = excluded.icon_key, updated_at = excluded.updated_at`).bind(seasonId, key, Date.now()).run();
-  const old = seasonIconKey(previous?.icon_key);
-  if (old && old !== key) { try { await env.BUCKET.delete(old); } catch (error) { console.error("Could not delete an old season icon", error); } }
+    ON CONFLICT(season_id) DO UPDATE SET icon_key = excluded.icon_key, updated_at = excluded.updated_at`).bind(seasonId, shared ? null : key, Date.now()).run();
+  const remove = async (store, old) => {
+    if (!seasonIconKey(old) || old === key) return;
+    try { await store.delete(old); } catch (error) { console.error("Could not delete an old season icon", error); }
+  };
+  if (shared) await remove(env.SEASON_ICONS, sharedOld);
+  await remove(env.BUCKET, local?.icon_key);
   return json({ seasonId, icon: key ? "/api/media/" + key : null });
 }
 
 async function serveSeasonIcon(request, env, key) {
   if (!seasonIconKey(key)) return new Response("Not found", { status: 404 });
-  await ensureLibrarySchema(env.DB);
-  const row = await env.DB.prepare("SELECT season_id FROM season_presentation WHERE icon_key = ? LIMIT 1").bind(key).first();
-  if (!row) return new Response("Not found", { status: 404 });
-  const object = await env.BUCKET.get(key);
+  const icon = Object.values(await seasonIconKeys(env)).find(item => item.key === key);
+  if (!icon) return new Response("Not found", { status: 404 });
+  const object = await (icon.shared ? env.SEASON_ICONS : env.BUCKET).get(key);
   if (!object?.body) return new Response("Not found", { status: 404 });
   const headers = new Headers();
   object.writeHttpMetadata(headers);

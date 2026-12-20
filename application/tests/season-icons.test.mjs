@@ -4,22 +4,25 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import app from '../dist/server/index.js';
 
-function fixture(){
+function memoryBucket(){
+  const objects=new Map();
+  return {objects,
+    async put(key,body,options={}){const bytes=typeof body==='string'?new TextEncoder().encode(body):new Uint8Array(body);objects.set(key,{bytes,type:options.httpMetadata?.contentType});},
+    async get(key){const item=objects.get(key);if(!item)return null;return {body:new Blob([item.bytes]).stream(),size:item.bytes.length,httpEtag:'"e"',writeHttpMetadata(headers){if(item.type)headers.set('content-type',item.type);}};},
+    async delete(key){objects.delete(key);}
+  };
+}
+function fixture(shared){
   const db=new DatabaseSync(':memory:');
   const directory=new URL('../drizzle/',import.meta.url);
   for(const file of readdirSync(directory).filter(f=>f.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(file,directory),'utf8'));
   const wrap=(sql,values=[])=>({bind(...args){return wrap(sql,args)},async first(){return db.prepare(sql).get(...values)||null},async all(){return {results:db.prepare(sql).all(...values)}},async run(){return db.prepare(sql).run(...values)}});
-  const objects=new Map();
-  const BUCKET={
-    async put(key,body,options={}){objects.set(key,{bytes:new Uint8Array(body),type:options.httpMetadata?.contentType});},
-    async get(key){const item=objects.get(key);if(!item)return null;return {body:new Blob([item.bytes]).stream(),size:item.bytes.length,httpEtag:'"e"',writeHttpMetadata(headers){if(item.type)headers.set('content-type',item.type);}};},
-    async delete(key){objects.delete(key);}
-  };
-  const env={BUCKET,DB:{prepare:wrap,async batch(stmts){for(const s of stmts)await s.run();}},ASSETS:{fetch:()=>new Response('asset')}};
+  const BUCKET=memoryBucket(),objects=BUCKET.objects;
+  const env={BUCKET,...(shared?{SEASON_ICONS:shared}:{}),DB:{prepare:wrap,async batch(stmts){for(const s of stmts)await s.run();}},ASSETS:{fetch:()=>new Response('asset')}};
   const editor={'oai-authenticated-user-email':'mikezaki174@gmail.com',origin:'https://test.local'};
   const call=(path,init={})=>app.fetch(new Request('https://test.local'+path,init),env);
   const upload=(season,bytes,type='image/webp',headers=editor)=>call('/api/library/season-icon?season='+season+'&name=Kiahk',{method:'PUT',headers:{...headers,'content-type':type},body:bytes});
-  return {db,objects,call,upload,editor};
+  return {db,objects,call,upload,editor,env};
 }
 const png=new Uint8Array([137,80,78,71,13,10,26,10,1,2,3]);
 
@@ -63,4 +66,37 @@ test('season icon uploads are limited to editors, safe image types and small fil
   assert.equal((await f.upload('kiahk',new Uint8Array(0))).status,400);
   assert.equal(f.objects.size,0);
   assert.equal((await f.call('/api/media/season-icons/00000000-0000-0000-0000-000000000000')).status,404);
+});
+
+test('a shared SEASON_ICONS bucket shows one upload on both staging and the live site',async()=>{
+  const shared=memoryBucket();
+  const staging=fixture(shared),live=fixture(shared);
+  // An icon the live site saved on its own before the bucket was shared still shows.
+  assert.deepEqual((await (await live.call('/api/library')).json()).seasonIcons,{});
+  live.env.SEASON_ICONS=undefined;
+  const liveOwn=(await (await live.upload('annual',png,'image/png')).json()).icon;
+  live.env.SEASON_ICONS=shared;
+  assert.equal((await (await live.call('/api/library')).json()).seasonIcons.annual,liveOwn);
+  assert.equal((await live.call(liveOwn)).status,200);
+
+  const icon=(await (await staging.upload('annual',png)).json()).icon;
+  for(const site of [staging,live]){
+    assert.equal((await (await site.call('/api/library')).json()).seasonIcons.annual,icon);
+    const served=await site.call(icon);
+    assert.equal(served.status,200);
+    assert.equal(served.headers.get('content-type'),'image/webp');
+  }
+  assert.equal(staging.objects.size,0,'shared icons are not stored in a site\'s own media');
+  assert.equal(shared.objects.has('season-icons/manifest.json'),true);
+
+  // Changing it on the live site replaces the shared icon and clears the live site's own older one.
+  const next=(await (await live.upload('annual',png,'image/png')).json()).icon;
+  assert.equal(live.objects.size,0);
+  assert.equal((await live.call(liveOwn)).status,404);
+  assert.equal((await staging.call(icon)).status,404);
+  assert.equal((await (await staging.call('/api/library')).json()).seasonIcons.annual,next);
+
+  assert.equal((await live.call('/api/library/season-icon?season=annual',{method:'DELETE',headers:live.editor})).status,200);
+  for(const site of [staging,live]) assert.equal((await (await site.call('/api/library')).json()).seasonIcons.annual,undefined);
+  assert.deepEqual([...shared.objects.keys()],['season-icons/manifest.json']);
 });

@@ -29,10 +29,16 @@
     {
       "binding": "BUCKET",
       "bucket_name": "mobile-moallem-staging-media"
+    },
+    // Season icons only, shared with production so one upload shows on both sites.
+    {
+      "binding": "SEASON_ICONS",
+      "bucket_name": "mobile-moallem-season-icons"
     }
   ],
   // PR PREVIEWS. Non-main branches build with `npx wrangler preview`, which needs this block.
   // Previews share the STAGING database and media (never production), so treat them like staging.
+  // Previews get no SEASON_ICONS binding, so a preview can never change the icons on mobilemoallem.com.
   "previews": {
     "vars": {
       "ACCESS_TEAM_DOMAIN": "https://weathered-frog-a300.cloudflareaccess.com",
@@ -78,6 +84,11 @@
         {
           "binding": "BUCKET",
           "bucket_name": "mobile-moallem-media-production"
+        },
+        // The one bucket production shares with staging: season icons only (see SEASON_ICONS above).
+        {
+          "binding": "SEASON_ICONS",
+          "bucket_name": "mobile-moallem-season-icons"
         }
       ]
     }

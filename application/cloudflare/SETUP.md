@@ -2,7 +2,7 @@
 
 This configuration is prepared but not deployed or verified in an owner-controlled Cloudflare account.
 
-1. Create separate staging and production D1 databases and private R2 buckets in the church's account. Never reuse production storage bindings in staging.
+1. Create separate staging and production D1 databases and private R2 buckets in the church's account. Never reuse production storage bindings in staging. The one exception is the season-icon bucket `mobile-moallem-season-icons` (binding `SEASON_ICONS`), which both Workers share on purpose so an icon uploaded on either site shows on both. It holds only season icons and `season-icons/manifest.json`. Create it before deploying a version whose `wrangler.jsonc` binds it.
 2. Fill in wrangler.jsonc with the D1 ID, bucket name and your custom domain route. The configuration disables workers.dev; attach a staging custom domain before deploying.
 3. Import the verified full-database.sql into an EMPTY database. Do not run original migrations on top of that dump. Keep the SQL migration files for schema history and future changes.
 4. Upload each backup media object under its original key. Preserve HTTP and custom metadata from objects.json. Sidecar JSON files are metadata, not extra bucket objects. Keep the bucket private: the Worker controls public/private media access.
