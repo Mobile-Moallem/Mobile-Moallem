@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const source=readFileSync(new URL('../dist/client/site.js',import.meta.url),'utf8');
+const html=readFileSync(new URL('../dist/client/index.html',import.meta.url),'utf8');
+const start=source.indexOf('const DISPLAY_LANGUAGES');
+const load=saved=>{const store={'mobile-moallem-display':saved};const c={localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}}};
+  runInNewContext(source.slice(start,source.indexOf('\nlet routeSequence',start))+';this.displayPrefs=displayPrefs;this.shownLanguages=shownLanguages;this.saveDisplayPrefs=saveDisplayPrefs;',c);return {c,store};};
+test('all languages show and are the same size by default',()=>{const {c}=load(undefined);assert.deepEqual([...c.shownLanguages(['coptic','english','arabic'])],['coptic','english','arabic']);assert.equal(c.displayPrefs.sameSize,true);});
+test('a language turned off stays off on this device',()=>{const {c,store}=load(undefined);c.displayPrefs.hidden.add('english');c.displayPrefs.sameSize=false;c.saveDisplayPrefs();
+  const again=load(store['mobile-moallem-display']).c;assert.deepEqual([...again.shownLanguages(['coptic','english','arabic'])],['coptic','arabic']);assert.equal(again.displayPrefs.sameSize,false);});
+test('a hymn never opens blank: if every language it has is off, all are shown',()=>{const {c}=load(JSON.stringify({hidden:['coptic','english']}));assert.deepEqual([...c.shownLanguages(['coptic','english'])],['coptic','english']);assert.deepEqual([...c.shownLanguages(['coptic','english','arabic'])],['arabic']);});
+test('a broken saved setting falls back to the defaults',()=>{const {c}=load('{not json');assert.equal(c.displayPrefs.hidden.size,0);assert.equal(c.displayPrefs.sameSize,true);});
+test('the Display menu has a switch for each language and for same size',()=>{for(const id of ['displaySettings','showCoptic','showEnglish','showArabic','sameLanguageSize'])assert.match(html,new RegExp('id="'+id+'"'));});
