@@ -15,7 +15,10 @@
   },
   "vars": {
     "ACCESS_TEAM_DOMAIN": "https://weathered-frog-a300.cloudflareaccess.com",
-    "ACCESS_AUD": "c59445e64ef30f28944e95b83bcee468dfe312a274ae40d72eb01009d427cc07"
+    "ACCESS_AUD": "c59445e64ef30f28944e95b83bcee468dfe312a274ae40d72eb01009d427cc07",
+    // Two-step sign-in (see cloudflare/SETUP.md "Two-step sign-in"). Set "true" once every editor has added a way.
+    "SITE_ENVIRONMENT": "staging",
+    "REQUIRE_2FA": "false"
   },
   "d1_databases": [
     {
@@ -36,7 +39,9 @@
   "previews": {
     "vars": {
       "ACCESS_TEAM_DOMAIN": "https://weathered-frog-a300.cloudflareaccess.com",
-      "ACCESS_AUD": "c59445e64ef30f28944e95b83bcee468dfe312a274ae40d72eb01009d427cc07"
+      "ACCESS_AUD": "c59445e64ef30f28944e95b83bcee468dfe312a274ae40d72eb01009d427cc07",
+      "SITE_ENVIRONMENT": "preview",
+      "REQUIRE_2FA": "false"
     },
     "d1_databases": [
       {
@@ -64,7 +69,9 @@
       ],
       "vars": {
         "ACCESS_TEAM_DOMAIN": "https://weathered-frog-a300.cloudflareaccess.com",
-        "ACCESS_AUD": "4503b8a54726b56b138885cf2ecbc388a181eb2646b95b327083f82edb08de9a"
+        "ACCESS_AUD": "4503b8a54726b56b138885cf2ecbc388a181eb2646b95b327083f82edb08de9a",
+        "SITE_ENVIRONMENT": "production",
+        "REQUIRE_2FA": "false"
       },
       "d1_databases": [
         {
