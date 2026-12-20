@@ -1,0 +1,25 @@
+# Jonah's Fast: Hazzat + Coptic word sync report (2026-12-20)
+
+Nothing to sync: no hymn in this season has both Hazzat notation and a recording on the site.
+
+## Has Hazzat but no recording (8)
+- Verses of the Cymbals (Matins)
+- Supplications (Eklenomen Tagonata) (Matins)
+- His Foundations (Nefsenti) (Liturgy)
+- The Hymn of the Censer (Entho te Tee Shouri) (Liturgy)
+- Acts Response (Share Efnouti) (Liturgy)
+- Psalm 150 Intro (Liturgy)
+- Blessed be the Father (Je Efesmarouwt) (Liturgy)
+- Hymn for Communion (Liturgy)
+
+## No Hazzat notation (10)
+- Doxology (Matins)
+- Monday Gospel Response (Matins)
+- Tuesday Gospel Response (Matins)
+- Wednesday Gospel Response (Matins)
+- Alleluia I Shall Go In (Liturgy)
+- Monday Gospel Response (Liturgy)
+- Tuesday Gospel Response (Liturgy)
+- Wednesday Gospel Response (Liturgy)
+- Psalm 150 Refrain (Liturgy)
+- Concluding Hymn (Liturgy)

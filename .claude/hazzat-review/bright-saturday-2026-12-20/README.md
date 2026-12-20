@@ -1,0 +1,47 @@
+# Bright Saturday: Hazzat + Coptic word sync report (2026-12-20)
+
+Ready-to-paste lists; nothing was saved to staging or live. Same method and paste steps as the [Annual report](../annual-2026-12-20/README.md). Hymn → Edit hymn → Timing → **Paste timings** → *Hazzat pieces* → paste `<slug>.hazzat-paste.json` → Apply, listen, Complete.
+
+## Hazzat synced (0 hymns)
+| Hymn | Marks | Kept hand-tapped | Placed by heard syllable | Estimated | Checker | Files (`<slug>.*`) | Note |
+|---|---|---|---|---|---|---|---|
+
+## Not reached yet (9)
+- Explanation (Lobsh) of the 1st Canticle (Khen Oushot) (Praises)
+- 3rd Canticle (Praises)
+- Tenen (Praises)
+- We Follow You (Tenoueh Ensok) (Praises)
+- The Hymn of Blessing (Ten Ouosht) (Revelation)
+- Chapter 7 Responses - The Tribes (Revelation)
+- Acts Response (Liturgy)
+- Aspasmos Adam (Liturgy)
+- My God My God (Panouti Panouti) (Liturgy)
+
+## Has Hazzat but no recording on the site, so skipped (11)
+- Psalm 151 (Praises)
+- Explanation (Lobsh) of the 2nd Canticle (Praises)
+- The Pauline Epistle (Ethve Tianastasees) (Matins)
+- My Lord (Matins)
+- Trisagion (Agios) (Matins)
+- Introduction to the Book of Revelation (Ere Piesmou) (Revelation)
+- Chapter 2 & 3 Responses - He Who Has an Ear (Revelation)
+- Chapter 19 Responses - Alleluia (Revelation)
+- Chapter 21 Responses - The Foundations (Revelation)
+- My Lord (Liturgy)
+- Trisagion (Agios) (Liturgy)
+
+## No Hazzat notation (14)
+- 1st Canticle (Praises)
+- Greek Psali Batos for the Three Saintly Children (Arepsalin) (Praises)
+- Morning Doxology (Matins)
+- Morning Doxology: For Saint Mary (Matins)
+- Morning Doxology: Also for Saint Mary (Matins)
+- Morning Doxology: For the Angels (Matins)
+- Morning Doxology: For the Apostles (Matins)
+- Morning Doxology: For the Martyrs (Matins)
+- Morning Doxology: For the Saints (Matins)
+- Morning Doxology: For the Patriarchs and Prophets (Matins)
+- Conclusion of the Adam Theotokias (Matins)
+- Watos Psali for Bright Saturday (Matins)
+- Another Psali for Bright Saturday (Matins)
+- Gospel Response (Liturgy)
