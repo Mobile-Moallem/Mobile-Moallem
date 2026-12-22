@@ -247,9 +247,24 @@
         await renderPending(data.copiesToLive ? "Update numbers saved, and the live site now shows this list." : "Update numbers saved.", true);
       } catch (error) { status.textContent = error.message; save.disabled = false; }
     });
+    // Past updates made on the live site before editing was locked: only looked up when asked.
+    const rescue = el("button", { className: "button button-outline", type: "button", text: "Find past updates on the live site" });
+    rescue.hidden = !data.copiesToLive;
+    rescue.addEventListener("click", async () => {
+      rescue.disabled = true; status.textContent = "Looking at the live site's Update Log…";
+      try {
+        const found = (await getJson("/api/updates/live-only")).updates;
+        if (!found.length) { status.textContent = "The live site has no updates that staging is missing."; rescue.disabled = false; return; }
+        const list = found.map(update => "• " + formatDate(update.approvedAt) + " (" + (update.notes.length === 1 ? "1 change" : update.notes.length + " changes") + "): " + (update.notes[0] || "")).join("\n");
+        if (!window.confirm("Copy " + (found.length === 1 ? "this past update" : "these " + found.length + " past updates") + " from the live site to staging, then number every update in date order?\n\n" + list)) { status.textContent = ""; rescue.disabled = false; return; }
+        await postJson("/api/updates/import-live", { ids: found.map(update => update.id) });
+        pendingState = null;
+        await renderPending(found.length === 1 ? "1 past update copied to staging and numbered by date." : found.length + " past updates copied to staging and numbered by date.", true);
+      } catch (error) { status.textContent = error.message; rescue.disabled = false; }
+    });
     box.replaceChildren(
       el("p", { className: "update-numbers-help", text: "Updates count up in date order: 1.0, 1.1, 1.2… Tick Major on an update to make it the next whole number (for example 2.0). The live site's Update Log is always a copy of this list." }),
-      rows, el("div", { className: "update-numbers-actions" }, save), status);
+      rows, el("div", { className: "update-numbers-actions" }, rescue, save), status);
   }
 
   // Update Log popup: every published update as a row that unrolls to show its notes.

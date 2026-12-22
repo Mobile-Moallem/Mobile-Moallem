@@ -198,3 +198,23 @@ test("staging's Update Log is the only one: renumbered in date order and copied 
   for(const [path,body] of [['/api/updates/pending',{action:'add',summary:'x'}],['/api/updates/approve',{entryIds:['a'],bump:'minor'}],['/api/updates/renumber',{order:[],majors:[]}]])
     assert.equal((await livePost(path,body)).status,403,path);
 });
+
+test("a past update that only the live site has can be copied to staging once, and becomes 1.0 by date",async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,init),e);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined};
+  await call('/api/updates',{},liveEnv);await call('/api/updates');
+  const add=(db,id,major,minor,at)=>db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_at) VALUES (?,?,?,?,?)").run(id,major,minor,JSON.stringify(['note '+id]),at);
+  add(live.db,'nov',2,0,100);
+  for(const [id,minor,at] of [['d0',0,200],['d1',1,300],['d2',2,400]]){add(staging.db,id,1,minor,at);add(live.db,id,1,minor,at);}
+  const found=await (await call('/api/updates/live-only',{headers:editor})).json();
+  assert.deepEqual(found.updates.map(u=>[u.id,u.version]),[['nov','2.0']]);
+  assert.equal((await post('/api/updates/import-live',{ids:['d0']})).status,409,'only live-only updates');
+  const r=await post('/api/updates/import-live',{ids:['nov']});
+  assert.equal(r.status,200);assert.equal((await r.json()).latest,'1.3');
+  for(const e of [env,liveEnv]) assert.deepEqual((await (await call('/api/updates',{},e)).json()).updates.map(u=>[u.version,u.notes[0]]),[['1.3','note d2'],['1.2','note d1'],['1.1','note d0'],['1.0','note nov']]);
+  assert.deepEqual((await (await call('/api/updates/live-only',{headers:editor})).json()).updates,[]);
+  assert.equal((await (await call('/api/updates/pending',{headers:editor})).json()).nextVersion.minor,'1.4');
+});

@@ -423,5 +423,5 @@ html:root .update-numbers-version s{color:var(--muted)}
 html:root .update-numbers-meta{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html:root .update-numbers-major{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
 html:root .update-numbers-major input{width:20px;height:20px}
-html:root .update-numbers-actions{display:flex;justify-content:flex-end}
+html:root .update-numbers-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 @media (max-width:640px){html:root .update-numbers-row{grid-template-columns:1fr auto}html:root .update-numbers-meta{grid-column:1/-1;grid-row:2;white-space:normal}}

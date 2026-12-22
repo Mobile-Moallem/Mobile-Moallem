@@ -240,6 +240,14 @@ export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTa
       nextVersion: { minor: version(next.minor), major: version(next.major) }
     });
   }
+  // One-time rescue of past updates that only the live site has (made there before editing was
+  // locked). Read only when an editor asks; they are copied to staging and then copied back.
+  if (url.pathname === "/api/updates/live-only" && request.method === "GET") {
+    if (!liveDb) return json({ updates: [] });
+    const have = new Set((await allUpdates(db)).map(row => row.id));
+    const rows = (await allUpdates(liveDb)).filter(row => !have.has(row.id)).sort((a, b) => a.approved_at - b.approved_at);
+    return json({ updates: rows.map(row => ({ id: row.id, version: version(row), approvedAt: row.approved_at, notes: JSON.parse(row.notes_json || "[]") })) });
+  }
   if (url.pathname === "/api/updates/history" && request.method === "GET") {
     const items = await stagingHistory(db);
     const numbered = numberHistory(items, keptMajors(items));
@@ -275,6 +283,31 @@ export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTa
       return json({ saved: true });
     }
     return json({ error: "Unknown change." }, 400);
+  }
+  if (url.pathname === "/api/updates/import-live" && request.method === "POST") {
+    if (!liveDb) return json({ error: "There is no live site to copy from here." }, 400);
+    const staged = await allUpdates(db), have = new Set(staged.map(row => row.id));
+    const wanted = Array.isArray(body.ids) ? body.ids : null;
+    if (!wanted || !wanted.length || wanted.length > 500 || !wanted.every(id => typeof id === "string")) return json({ error: "Choose the updates to copy." }, 400);
+    const found = (await allUpdates(liveDb)).filter(row => wanted.includes(row.id) && !have.has(row.id));
+    if (found.length !== new Set(wanted).size) return json({ error: "The live site's updates changed meanwhile. Reload and try again." }, 409);
+    // Number everything in date order; updates staging already marked major keep their jump.
+    const items = [...staged, ...found].map(row => ({ id: row.id, row })).sort((a, b) => a.row.approved_at - b.row.approved_at || a.id.localeCompare(b.id));
+    const majors = keptMajors(items.filter(item => have.has(item.id)));
+    const numbered = numberHistory(items, majors);
+    await ensureBackupTable(db);
+    await db.prepare("INSERT INTO site_updates_backup (id,rows_json,email,created_at) VALUES (?,?,?,?)").bind(crypto.randomUUID(), JSON.stringify({ staging: staged, imported: found }), editorEmail(request), now).run();
+    await db.batch([
+      db.prepare("DELETE FROM site_updates"),
+      ...numbered.map(({ row, next }) => db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_by,approved_at) VALUES (?,?,?,?,?,?)")
+        .bind(row.id, next.major, next.minor, row.notes_json, row.approved_by ?? null, row.approved_at))
+    ]);
+    try { await mirrorToLive(db, liveDb); }
+    catch (error) {
+      console.error("Update log: could not copy the list to the live site", error);
+      return json({ imported: found.length, liveCopied: false, error: "Copied to staging, but the live site could not be updated. Save the numbers to try again." }, 502);
+    }
+    return json({ imported: found.length, liveCopied: true, latest: numbered.length ? version(numbered.at(-1).next) : null });
   }
   if (url.pathname === "/api/updates/renumber" && request.method === "POST") {
     const items = await stagingHistory(db);
