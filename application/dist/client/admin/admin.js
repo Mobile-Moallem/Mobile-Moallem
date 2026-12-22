@@ -115,6 +115,7 @@
     try { state = await api("status"); }
     catch (error) { render(h("section", { class: "card narrow center" }, h("h1", {}, "Can't reach the site"), h("p", {}, error.message), h("button", { class: "button", type: "button", onclick: load }, "Try again"))); return; }
     showEnvironment(state.environment);
+    document.getElementById("barSignOut").hidden = !state.signedIn;
     const path = location.pathname.replace(/\/+$/, "");
     if (!state.signedIn) return render(signInView());
     if (!state.editor) return render(deniedView());

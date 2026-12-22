@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=mm1" sizes="180x180">
   <link rel="preload" href="/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/admin/admin.css?v=1">
+  <link rel="stylesheet" href="/admin/admin.css?v=2">
   <script src="/theme.js?v=2" defer></script>
   <script src="/admin/qrcode.js?v=1.4.4" defer></script>
-  <script src="/admin/admin.js?v=1" defer></script>
+  <script src="/admin/admin.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#app">Skip to content</a>
@@ -28,6 +28,10 @@
     <div class="bar-actions">
       <span id="envBadge" class="env-badge" hidden></span>
       <button id="themeToggle" class="ghost-button" type="button" aria-pressed="false">Dark Mode</button>
+      <a id="barSignOut" class="ghost-button bar-signout" href="/signout" title="Sign out" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+        <span>Sign out</span>
+      </a>
     </div>
   </header>
 
