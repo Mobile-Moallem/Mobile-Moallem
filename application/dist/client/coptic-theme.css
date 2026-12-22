@@ -334,3 +334,26 @@ html:root .edition{display:none}
   html:root .language-toggle{padding:0 10px;font-size:.92rem}
 }
 @media (max-width:340px){html:root .topbar .brand>span:not(.beta-badge){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}}
+
+/* Push to live site: the list of draft changes, each with its own checkbox. */
+html:root .season-publish-dialog{width:min(560px,calc(100vw - 24px))}
+html:root .season-change-list{margin:14px 0 6px;border:1px solid var(--line);border-radius:14px;background:var(--bg,transparent)}
+html:root .season-change-list>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;cursor:pointer;font:600 1.04rem var(--ui-font);color:var(--text);list-style:none}
+html:root .season-change-list>summary::-webkit-details-marker{display:none}
+html:root .season-change-list>summary::after{content:"";margin-inline-start:auto;width:9px;height:9px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+html:root .season-change-list[open]>summary::after{transform:rotate(-135deg) translateY(-3px)}
+html:root .season-change-list>summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:14px}
+html:root .season-change-all{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);color:var(--muted);font:600 .92rem var(--ui-font);cursor:pointer}
+html:root .season-change-items{max-height:min(46vh,360px);overflow:auto;margin:0;padding:0 8px 8px;list-style:none}
+html:root .season-change{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px;border-radius:10px;cursor:pointer}
+html:root .season-change:hover{background:var(--slot)}
+html:root .season-change input,html:root .season-change-all input{flex:none;width:20px;height:20px;accent-color:var(--gold)}
+html:root .season-change-text{display:grid;gap:2px;min-width:0}
+html:root .season-change-text strong{font:600 1.02rem/1.3 var(--ui-font);color:var(--text)}
+html:root .season-change-text small{color:var(--muted);font:500 .9rem/1.35 var(--ui-font);overflow-wrap:anywhere}
+html:root .season-change-icons{display:flex;align-items:center;gap:6px;margin-inline-start:auto;flex:none;color:var(--muted)}
+html:root .season-change-icon{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;overflow:hidden;background:var(--slot);font-size:.9rem}
+html:root .season-change-icon img{width:100%;height:100%;object-fit:cover}
+html:root .season-change-icon.before{opacity:.6}
+html:root .season-publish-error{margin:8px 0 0;color:#b3261e;font:500 .95rem var(--ui-font)}
+html[data-theme="dark"] .season-publish-error{color:#f2b8b5}

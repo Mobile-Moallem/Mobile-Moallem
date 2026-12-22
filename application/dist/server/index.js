@@ -401,7 +401,41 @@ async function updateSeasonOrder(request, env) {
   return json({ seasonOrder: ids });
 }
 
-// Push to live site (or, with action "discard", throw the draft away).
+// Each difference between the draft and the live copy, as one change that can be pushed on its own:
+// "icon:<season>", "lock:<season>" or "order".
+function seasonChanges(draft, live) {
+  const changes = [];
+  const seasons = kind => [...new Set([...Object.keys(draft[kind]), ...Object.keys(live[kind])])].sort();
+  for (const seasonId of seasons("icons")) {
+    const before = live.icons[seasonId] ?? null, after = draft.icons[seasonId] ?? null;
+    if (before !== after) changes.push({ id: "icon:" + seasonId, kind: "icon", seasonId, before: before && "/api/media/" + before, after: after && "/api/media/" + after });
+  }
+  for (const seasonId of seasons("locks")) {
+    const before = live.locks[seasonId] ?? null, after = draft.locks[seasonId] ?? null;
+    if (before !== after) changes.push({ id: "lock:" + seasonId, kind: "lock", seasonId, before, after });
+  }
+  if (JSON.stringify(draft.order) !== JSON.stringify(live.order)) changes.push({ id: "order", kind: "order", before: live.order, after: draft.order });
+  return changes;
+}
+// Copy the chosen changes from one copy onto another.
+function withChanges(target, source, ids) {
+  const next = cleanSettings(JSON.parse(JSON.stringify(target)));
+  for (const id of ids) {
+    if (id === "order") { next.order = [...source.order]; continue; }
+    const [kind, seasonId] = id.split(":"), key = kind === "icon" ? "icons" : "locks";
+    if (seasonId in source[key]) next[key][seasonId] = source[key][seasonId]; else delete next[key][seasonId];
+  }
+  return next;
+}
+
+async function listSeasonChanges(request, env) {
+  if (!isEditor(request)) return json({ error: "Only an editor can change seasons." }, 403);
+  if (!seasonEditingOn(env)) return json({ changes: [] });
+  return json({ changes: seasonChanges(await seasonSettings(env, "draft"), await seasonSettings(env, "live")) });
+}
+
+// Push to live site (or, with action "discard", throw draft changes away). "changes" picks which
+// changes, by id; without it every change goes. Changes left out stay in the draft.
 async function publishSeasons(request, env) {
   const refused = seasonEditGuard(request, env);
   if (refused) return refused;
@@ -409,15 +443,22 @@ async function publishSeasons(request, env) {
   try { body = await request.json(); } catch {}
   const store = settingsStore(env);
   const draft = await seasonSettings(env, "draft"), live = await seasonSettings(env, "live");
-  if (body?.action === "discard") {
-    await store.put(SEASON_DRAFT, live);
-    await removeUnusedIcons(env, Object.values(draft.icons));
-    return json({ published: false, discarded: true });
+  const available = seasonChanges(draft, live).map(change => change.id);
+  let ids = available;
+  if (body?.changes !== undefined) {
+    if (!Array.isArray(body.changes) || !body.changes.length || body.changes.length > 1100 || !body.changes.every(id => typeof id === "string")) return json({ error: "Choose at least one change." }, 400);
+    if (!body.changes.every(id => available.includes(id))) return json({ error: "The draft changed. Open the list again and choose what to push." }, 409);
+    ids = [...new Set(body.changes)];
   }
-  await store.put(SEASON_LIVE, draft);
+  if (body?.action === "discard") {
+    await store.put(SEASON_DRAFT, withChanges(draft, live, ids));
+    await removeUnusedIcons(env, Object.values(draft.icons));
+    return json({ published: false, discarded: true, remaining: available.length - ids.length });
+  }
+  await store.put(SEASON_LIVE, withChanges(live, draft, ids));
   await store.put(SEASON_DRAFT, draft);
   await removeUnusedIcons(env, Object.values(live.icons));
-  return json({ published: true });
+  return json({ published: true, pushed: ids.length, remaining: available.length - ids.length });
 }
 
 async function serveSeasonIcon(request, env, key) {
@@ -962,6 +1003,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library/hymn-state" && request.method === "POST") return await updateHymnLibraryState(request, env);
       if (url.pathname === "/api/library/season-icon" && ["PUT", "DELETE"].includes(request.method)) return await updateSeasonIcon(request, env);
       if (url.pathname === "/api/library/season-publish" && request.method === "POST") return await publishSeasons(request, env);
+      if (url.pathname === "/api/library/season-changes" && request.method === "GET") return await listSeasonChanges(request, env);
       if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");

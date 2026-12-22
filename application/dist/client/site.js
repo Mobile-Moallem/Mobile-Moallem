@@ -959,22 +959,89 @@ async function saveSeasonIcon(season, file) {
     renderSeasons();
   }
 }
-// "Push to live site" or keep the draft: asked when an editor presses Done with unpushed changes.
+// "Push to live site": lists every change in the draft with a checkbox, so the editor picks what
+// goes live. Unticked changes stay in the draft. Resolves to the chosen change ids, or null.
+const seasonName = id => allSeasons().find(season => season.id === id)?.name || id;
+function describeSeasonChange(change) {
+  const name = seasonName(change.seasonId);
+  if (change.kind === "icon") return { title: !change.after ? "Remove the icon from " + name : change.before ? "Change the icon of " + name : "Add an icon to " + name };
+  if (change.kind === "lock") {
+    const locked = change.after === null ? !DEFAULT_PUBLIC_SEASONS.has(change.seasonId) : change.after;
+    return { title: locked ? "Lock " + name : "Unlock " + name, detail: locked ? "Shows Coming Soon! on the live site" : "Open to everyone on the live site" };
+  }
+  const names = change.after.slice(0, 4).map(seasonName).join(", ") + (change.after.length > 4 ? "…" : "");
+  return { title: "New season order", detail: names };
+}
+function seasonChangeItem(change) {
+  const item = document.createElement("li");
+  const label = document.createElement("label");
+  label.className = "season-change";
+  const box = document.createElement("input");
+  box.type = "checkbox"; box.checked = true; box.value = change.id;
+  const text = document.createElement("span");
+  text.className = "season-change-text";
+  const { title, detail } = describeSeasonChange(change);
+  const strong = document.createElement("strong"); strong.textContent = title; text.append(strong);
+  if (detail) { const small = document.createElement("small"); small.textContent = detail; text.append(small); }
+  label.append(box, text);
+  if (change.kind === "icon") {
+    const preview = document.createElement("span");
+    preview.className = "season-change-icons";
+    preview.setAttribute("aria-hidden", "true");
+    for (const [src, cls] of [[change.before, "before"], [change.after, "after"]]) {
+      if (!src && cls === "before" && !change.after) continue;
+      if (cls === "after" && change.before) preview.append(Object.assign(document.createElement("span"), { className: "season-change-arrow", textContent: "→" }));
+      const slot = document.createElement("span");
+      slot.className = "season-change-icon " + cls;
+      if (src) slot.append(Object.assign(document.createElement("img"), { src, alt: "" }));
+      else slot.textContent = "—";
+      if (src || cls === "after") preview.append(slot);
+    }
+    label.append(preview);
+  }
+  item.append(label);
+  return item;
+}
 function askPushSeasons() {
   const dialog = $("seasonPublishDialog"), opener = document.activeElement;
+  const items = $("seasonChangeItems"), all = $("seasonChangeAll"), push = $("seasonPublishLive"), error = $("seasonPublishError");
+  items.replaceChildren(); error.hidden = true; all.checked = true; all.indeterminate = false;
+  $("seasonChangeList").open = true;
+  $("seasonChangeSummary").textContent = "Loading changes…";
+  push.disabled = true; push.textContent = "Push to live site";
   dialog.hidden = false;
-  $("seasonPublishLive").focus();
+  $("seasonPublishDraft").focus();
+  const boxes = () => [...items.querySelectorAll("input[type=checkbox]")];
+  const update = () => {
+    const list = boxes(), chosen = list.filter(box => box.checked).length;
+    $("seasonChangeSummary").textContent = list.length ? chosen + " of " + list.length + " changes selected" : "No changes to push";
+    all.checked = list.length > 0 && chosen === list.length;
+    all.indeterminate = chosen > 0 && chosen < list.length;
+    all.disabled = !list.length;
+    push.disabled = chosen === 0;
+    push.textContent = chosen === 1 ? "Push 1 change to live site" : chosen > 1 ? "Push " + chosen + " changes to live site" : "Push to live site";
+  };
+  fetch("/api/library/season-changes").then(async response => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The changes could not be loaded. Try again.");
+    items.replaceChildren(...data.changes.map(seasonChangeItem));
+    if (!data.changes.length) customLibrary.seasonDraftChanged = false;
+    update();
+    push.focus();
+  }).catch(err => { $("seasonChangeSummary").textContent = "No changes to push"; error.textContent = err.message; error.hidden = false; });
   return new Promise(resolve => {
     const controller = new AbortController(), on = (element, type, handler) => element.addEventListener(type, handler, { signal: controller.signal });
     const finish = value => { controller.abort(); dialog.hidden = true; opener?.focus?.({ preventScroll: true }); resolve(value); };
-    on($("seasonPublishLive"), "click", () => finish("push"));
-    on($("seasonPublishDraft"), "click", () => finish("draft"));
-    on($("seasonPublishClose"), "click", () => finish("draft"));
-    on(dialog, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); finish("draft"); } });
-    on(dialog, "click", event => { if (event.target === dialog) finish("draft"); });
+    on(items, "change", update);
+    on(all, "change", () => { for (const box of boxes()) box.checked = all.checked; update(); });
+    on(push, "click", () => { const ids = boxes().filter(box => box.checked).map(box => box.value); if (ids.length) finish(ids); });
+    on($("seasonPublishDraft"), "click", () => finish(null));
+    on($("seasonPublishClose"), "click", () => finish(null));
+    on(dialog, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); finish(null); } });
+    on(dialog, "click", event => { if (event.target === dialog) finish(null); });
   });
 }
-async function publishSeasons(action) {
+async function publishSeasons(action, changes) {
   if (seasonLockBusy || seasonIconBusy || !seasonEditingAllowed()) return;
   if (action === "discard" && !confirm("Throw away the season changes that aren't on the live site? The seasons go back to how the live site shows them.")) return;
   const status = $("seasonIconStatus");
@@ -982,9 +1049,11 @@ async function publishSeasons(action) {
   status.textContent = action === "discard" ? "Discarding draft…" : "Pushing to the live site…";
   renderSeasons();
   try {
-    await seasonRequest("/api/library/season-publish", { action });
-    customLibrary.seasonDraftChanged = false;
-    status.textContent = action === "discard" ? "Draft discarded." : "Season changes are now on the live site.";
+    const data = await seasonRequest("/api/library/season-publish", changes ? { action, changes } : { action });
+    customLibrary.seasonDraftChanged = Boolean(data.remaining);
+    if (action === "discard") status.textContent = "Draft discarded.";
+    else if (data.remaining) status.textContent = (data.pushed === 1 ? "1 change is" : data.pushed + " changes are") + " now on the live site. " + (data.remaining === 1 ? "1 change stays" : data.remaining + " changes stay") + " in the draft.";
+    else status.textContent = "Season changes are now on the live site.";
     if (action === "discard") await refreshLibraryState(true);
   } catch (error) {
     status.textContent = error?.message || "The change could not be saved. Try again.";
@@ -993,15 +1062,20 @@ async function publishSeasons(action) {
     renderSeasons();
   }
 }
+async function offerPushSeasons() {
+  const ids = await askPushSeasons();
+  if (ids) await publishSeasons("publish", ids);
+  else if (customLibrary.seasonDraftChanged) $("seasonIconStatus").textContent = "Saved as a draft. It isn't on the live site yet.";
+  else renderSeasons();
+}
 $("editSeasonIconsBtn").addEventListener("click", async () => {
   if (!seasonEditingAllowed() || seasonIconBusy || seasonLockBusy) return;
   if (!editingSeasonIcons) { editingSeasonIcons = true; $("seasonIconStatus").textContent = ""; renderSeasons(); return; }
   editingSeasonIcons = false;
   renderSeasons();
-  if (customLibrary.seasonDraftChanged && await askPushSeasons() === "push") await publishSeasons("publish");
-  else if (customLibrary.seasonDraftChanged) $("seasonIconStatus").textContent = "Saved as a draft. It isn't on the live site yet.";
+  if (customLibrary.seasonDraftChanged) await offerPushSeasons();
 });
-$("seasonDraftPush").addEventListener("click", () => { void publishSeasons("publish"); });
+$("seasonDraftPush").addEventListener("click", () => { if (!seasonLockBusy && !seasonIconBusy) void offerPushSeasons(); });
 $("seasonDraftDiscard").addEventListener("click", () => { void publishSeasons("discard"); });
 $("seasonIconInput").addEventListener("change", event => {
   const file = event.target.files?.[0], season = seasonIconTarget;

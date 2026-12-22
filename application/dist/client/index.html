@@ -30,14 +30,14 @@
   <link rel="stylesheet" href="./mobile.css?v=2">
   <script src="./theme.js?v=3" defer></script>
   <script src="./topbar.js?v=1" defer></script>
-  <script src="./language.js?v=16" defer></script>
+  <script src="./language.js?v=17" defer></script>
   <script src="./updates.js?v=4" defer></script>
-  <script src="./site.js?v=99" defer></script>
+  <script src="./site.js?v=100" defer></script>
   <script src="./search.js?v=2" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
-  <link rel="stylesheet" href="./coptic-theme.css?v=5">
+  <link rel="stylesheet" href="./coptic-theme.css?v=6">
   <script src="./paste-timings.js?v=1" defer></script>
 </head>
 <body>
@@ -242,7 +242,13 @@
   <div id="seasonPublishDialog" class="dialog-backdrop" hidden>
     <section class="dialog season-publish-dialog" role="dialog" aria-modal="true" aria-labelledby="seasonPublishTitle" aria-describedby="seasonPublishText">
       <div class="dialog-head"><div><p class="eyebrow">Your changes are saved</p><h2 id="seasonPublishTitle">Push to the live site?</h2></div><button id="seasonPublishClose" class="icon-button" type="button" aria-label="Close">×</button></div>
-      <p id="seasonPublishText">Your season changes are saved as a draft on staging. Push them to mobilemoallem.com now, or keep the draft and keep working on it later.</p>
+      <p id="seasonPublishText">Choose which changes go to mobilemoallem.com. Anything you leave unticked stays in the draft, so you can keep working on it.</p>
+      <details id="seasonChangeList" class="season-change-list" open>
+        <summary><span id="seasonChangeSummary">Loading changes…</span></summary>
+        <label class="season-change-all"><input id="seasonChangeAll" type="checkbox"> <span>Select all</span></label>
+        <ul id="seasonChangeItems" class="season-change-items"></ul>
+      </details>
+      <p id="seasonPublishError" class="season-publish-error" role="alert" hidden></p>
       <div class="dialog-actions"><button id="seasonPublishDraft" class="button button-outline" type="button">Keep as draft</button><button id="seasonPublishLive" class="button button-gold" type="button">Push to live site</button></div>
     </section>
   </div>

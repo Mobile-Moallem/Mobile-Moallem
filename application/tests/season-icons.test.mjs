@@ -135,3 +135,41 @@ test('editors lock and unlock seasons; the library reports the choice to everyon
   const log=f.db.prepare("SELECT target_id,summary FROM change_log WHERE kind='season-lock' ORDER BY target_id").all().map(row=>row.target_id+': '+row.summary);
   assert.deepEqual(log,['kiahk: Opened the season Kiahk to everyone','nayrouz: Opened the season Nayrouz to everyone']);
 });
+
+test('editors choose which draft changes go to the live site; the rest stay in the draft',async()=>{
+  const shared=memoryBucket();
+  const staging=fixture(shared),live=fixture(shared);
+  staging.env.SITE_ENVIRONMENT='staging';live.env.SITE_ENVIRONMENT='production';
+  const post=(site,path,body)=>site.call(path,{method:'POST',headers:{...site.editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const library=async site=>(await site.call('/api/library',{headers:site.editor})).json();
+  const changes=async()=>(await (await staging.call('/api/library/season-changes',{headers:staging.editor})).json()).changes;
+  assert.equal((await staging.call('/api/library/season-changes')).status,403,'only editors see the list');
+  assert.deepEqual(await changes(),[]);
+
+  const icon=(await (await staging.upload('kiahk',png)).json()).icon;
+  await post(staging,'/api/library/season-lock',{seasonId:'nairouz',locked:false});
+  await post(staging,'/api/library/season-lock',{seasonId:'cross',locked:true});
+  await post(staging,'/api/library/season-order',{seasonIds:['kiahk','annual']});
+  let list=await changes();
+  assert.deepEqual(list.map(c=>c.id),['icon:kiahk','lock:cross','lock:nairouz','order']);
+  assert.deepEqual(list[0],{id:'icon:kiahk',kind:'icon',seasonId:'kiahk',before:null,after:icon});
+  assert.deepEqual(list[2],{id:'lock:nairouz',kind:'lock',seasonId:'nairouz',before:null,after:false});
+
+  assert.equal((await post(staging,'/api/library/season-publish',{changes:[]})).status,400);
+  assert.equal((await post(staging,'/api/library/season-publish',{changes:['lock:annual']})).status,409,'a change that is not in the draft is refused');
+  const pushed=await post(staging,'/api/library/season-publish',{changes:['icon:kiahk','lock:nairouz']});
+  assert.deepEqual(await pushed.json(),{published:true,pushed:2,remaining:2});
+  const shown=await library(live);
+  assert.equal(shown.seasonIcons.kiahk,icon);assert.deepEqual(shown.seasonLocks,{nairouz:false});assert.deepEqual(shown.seasonOrder,[]);
+  const draft=await library(staging);
+  assert.equal(draft.seasonLocks.cross,true);assert.deepEqual(draft.seasonOrder,['kiahk','annual']);assert.equal(draft.seasonDraftChanged,true);
+  assert.deepEqual((await changes()).map(c=>c.id),['lock:cross','order']);
+
+  // Discarding one change puts it back to the live value and keeps the other.
+  assert.equal((await post(staging,'/api/library/season-publish',{action:'discard',changes:['lock:cross']})).status,200);
+  assert.deepEqual((await changes()).map(c=>c.id),['order']);
+  assert.equal((await library(staging)).seasonLocks.cross,undefined);
+  assert.equal((await post(staging,'/api/library/season-publish',{})).status,200);
+  assert.deepEqual((await library(live)).seasonOrder,['kiahk','annual']);
+  assert.deepEqual(await changes(),[]);
+});
