@@ -23,3 +23,39 @@ Official references:
 ## Recording restore helper
 
 Run `python3 ../migration/upload-r2.py` to validate local backup objects without network access. For a real upload, install boto3, set `R2_ENDPOINT_URL`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` privately in your environment, then run `python3 ../migration/upload-r2.py --upload`. Use bucket-scoped credentials for a NEW EMPTY staging bucket. The helper refuses a nonempty destination, preserves metadata and downloads every uploaded object to compare its hash. It does not modify the original Site.
+
+## Two-step sign-in for editors
+
+Editors sign in at `/admin` (or the **Security** link in the top bar). Step 1 is Cloudflare Access, as above. Step 2 is one of the editor's own ways, added on the Security page at `/admin/security`:
+
+| Way | Needs setup? |
+| --- | --- |
+| Passkey (Face ID, Touch ID, Windows Hello, phone, security key) | No |
+| Authenticator app on a phone (6-digit codes) | No |
+| Email code | Yes: a `send_email` binding named `EMAIL` and `MFA_EMAIL_FROM` |
+| Text message code | Yes: Twilio secrets |
+
+The first way an editor adds also makes 10 single-use recovery codes. Once an editor has a way, the Worker only gives them editor rights with a confirmed two-step session (12 hours, `__Host-mm_2fa` cookie, stored hashed in D1). Signing out ends it on the server. Staging and live use separate databases, so each editor adds their ways on each site. Passkeys are tied to the site's host name.
+
+Settings (`wrangler.jsonc` vars unless noted):
+
+- `REQUIRE_2FA`: `"false"` lets each editor opt in. Set `"true"` once everyone has added a way; editors without one are then sent to the Security page and can't edit until they add one.
+- `SITE_ENVIRONMENT`: `staging`, `preview` or `production`. Shows the Staging/Live banner. `LIVE_SITE_URL` and `STAGING_SITE_URL` override the links.
+- `MFA_ENCRYPTION_KEY` (secret, optional, recommended): 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts authenticator-app secrets in D1. Set it before anyone adds an authenticator app; if it is removed later, those apps stop working.
+- Cloudflare Turnstile (optional): `TURNSTILE_SITE_KEY` (var) and `TURNSTILE_SECRET_KEY` (secret). When both are set, a mostly invisible Cloudflare check runs before any email or text code is sent.
+- Email codes: enable Email Routing on the zone, verify each editor's address as a destination (or use Cloudflare Email Service), add `"send_email": [{ "name": "EMAIL" }]` and set `MFA_EMAIL_FROM` to an address on your domain.
+- Text codes: secrets `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`. Text messages are the weakest way; prefer passkeys.
+
+Set secrets with `npx wrangler secret put NAME` (add `--env production` for live).
+
+Limits: at most 5 codes sent and 10 wrong tries per editor per 15 minutes; each sent code lasts 10 minutes and allows 5 tries. The Security page lists recent sign-ins and failures (kept 90 days).
+
+Locked out with no recovery codes? An owner can clear that editor's ways from the database. They then sign in with Cloudflare alone and add new ways:
+
+```
+npx wrangler d1 execute mobile-moallem-staging --remote --command "DELETE FROM admin_mfa_factors WHERE email = 'editor@example.com'"
+```
+
+Use `mobile-moallem-production --env production` for live. The tables are created automatically on first use; `drizzle/0007_admin_two_step.sql` records them.
+
+Local preview: two-step sign-in works at `http://localhost:PORT/admin` after the local password sign-in. Email and text codes are printed in the terminal. Use `localhost`, not `127.0.0.1`, for passkeys.

@@ -1,4 +1,5 @@
 import app from '../dist/server/index.js';
+import {handleAdminApi,editorGate,endSession,clearSessionCookie,defaultDeps} from './mfa.mjs';
 const cache=new Map();
 const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const parse=s=>JSON.parse(new TextDecoder().decode(decode(s)));
@@ -44,22 +45,61 @@ export async function authenticatedRequest(request,env,fetchKeys=fetch){
  if(claims)headers.set('oai-authenticated-user-email',claims.email.toLowerCase());
  return {request:new Request(request,{headers}),claims};
 }
+// Is this email on the app's editor allowlist? Asks the app itself so the list lives in one place.
+async function isEditorEmail(email,url,env,ctx){
+ const response=await app.fetch(new Request(new URL('/api/session',url),{headers:{'oai-authenticated-user-email':email}}),env,ctx);
+ try{return Boolean((await response.json()).canEdit);}catch{return false;}
+}
+// Security headers for the admin pages (the login and the Security settings).
+const TURNSTILE='https://challenges.cloudflare.com';
+const adminHeaders={
+ 'content-security-policy':`default-src 'self'; script-src 'self' ${TURNSTILE}; frame-src ${TURNSTILE}; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+ 'x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'no-referrer','cache-control':'no-store',
+ 'permissions-policy':'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(), microphone=(), geolocation=()',
+ 'cross-origin-opener-policy':'same-origin'
+};
+async function adminPage(request,env,url){
+ // Every /admin path is the same page; it picks its view from the path. Files like /admin/admin.js pass through.
+ const file=/\.[a-z0-9]+$/i.test(url.pathname);
+ const response=await env.ASSETS.fetch(file?request:new Request(new URL('/admin/',url),{method:'GET'}));
+ if(response.status>=300&&response.status<400)return response;
+ const out=new Response(response.body,response);
+ for(const [k,v] of Object.entries(adminHeaders))if(!file||k!=='content-security-policy')out.headers.set(k,v);
+ if(file)out.headers.set('cache-control','no-cache');
+ return out;
+}
 export default {
- async fetch(request,env,ctx){
+ async fetch(request,env,ctx,deps=defaultDeps){
   const url=new URL(request.url);
   // Old ChatGPT-era links keep working by forwarding to the clean paths.
   if(url.pathname==='/signin-with-chatgpt')return Response.redirect(new URL('/signin',url).href,302);
   if(url.pathname==='/signout-with-chatgpt')return Response.redirect(new URL('/signout',url).href,302);
-  if(url.pathname==='/signout')return Response.redirect(new URL('/cdn-cgi/access/logout',url).href,303);
+  if(url.pathname==='/signout'){
+   try{await endSession(env,request);}catch(error){console.error('Could not end 2-step session',error);}
+   return new Response(null,{status:303,headers:{location:new URL('/cdn-cgi/access/logout',url).href,'set-cookie':clearSessionCookie(),'cache-control':'no-store'}});
+  }
+  if(url.pathname==='/admin'||url.pathname.startsWith('/admin/'))return adminPage(request,env,url);
   if(url.pathname==='/signin'){
    try{config(env);}catch{return new Response('Team sign-in is not configured. Ask the site owner to complete the Cloudflare Access setup.',{status:503});}
    const auth=await authenticatedRequest(request,env);
    if(!auth.claims)return new Response('Team sign-in requires the Cloudflare Access policy for this path.',{status:403});
-   const session=await app.fetch(new Request(new URL('/api/session',url),{headers:auth.request.headers}),env,ctx);
-   if(!(await session.json()).canEdit)return new Response('This account is not an approved Mobile Moallem editor.',{status:403});
-   return new Response(null,{status:303,headers:{location:'/#/projects','cache-control':'no-store'}});
+   const email=auth.claims.email.toLowerCase();
+   if(!await isEditorEmail(email,url,env,ctx))return new Response(null,{status:303,headers:{location:'/admin/?denied=1','cache-control':'no-store'}});
+   // Step 2: editors with a passkey, authenticator, phone or email code confirm it before editing.
+   const gate=await editorGate(env,email,request);
+   const location=gate.allowed?'/#/projects':gate.enrolled?'/admin/verify':'/admin/security?setup=1';
+   return new Response(null,{status:303,headers:{location,'cache-control':'no-store'}});
   }
   const auth=await authenticatedRequest(request,env);
+  if(url.pathname.startsWith('/api/admin/')){
+   return handleAdminApi(auth.request,env,{claims:auth.claims,deps,isEditor:email=>isEditorEmail(email,url,env,ctx)});
+  }
+  // Editors who use 2-step sign-in only get editor rights with a confirmed 2-step session.
+  const email=auth.request.headers.get('oai-authenticated-user-email');
+  if(email&&url.pathname.startsWith('/api/')&&!(await editorGate(env,email,request)).allowed){
+   const headers=new Headers(auth.request.headers);headers.delete('oai-authenticated-user-email');
+   return app.fetch(new Request(auth.request,{headers}),env,ctx);
+  }
   return app.fetch(auth.request,env,ctx);
  }
 };

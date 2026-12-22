@@ -2195,6 +2195,7 @@ async function start() {
     canEdit = Boolean(sessionData?.canEdit) || Boolean(projectsResponse?.ok);
     $("projectsLink").hidden = !canEdit;
     $("signOutLink").hidden = !canEdit;
+    $("securityLink").hidden = !canEdit;
     $("libraryTools").hidden = !canEdit;
     $("timingBtn").hidden = !canEdit;
     globalThis.UpdateLog?.init(canEdit);
