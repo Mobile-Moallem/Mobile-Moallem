@@ -1943,6 +1943,7 @@ function showScreen(name) {
   $("hymnsView").hidden = name !== "hymns";
   $("projectsView").hidden = name !== "projects";
   $("updatesView").hidden = name !== "updates";
+  $("syncView").hidden = name !== "sync";
   $("readerView").hidden = name !== "reader";
   if (name !== "reader") {
     hidePlayer();
@@ -1975,6 +1976,12 @@ async function route() {
     if (!canEdit) { location.hash = "#/seasons"; return; }
     showScreen("projects");
     await loadProjects();
+    return;
+  }
+  if (path === "sync") {
+    if (!canEdit || !customLibrary.liveSync) { location.hash = "#/seasons"; return; }
+    showScreen("sync");
+    await globalThis.LiveSync?.show();
     return;
   }
   if (path === "updates" || path === "updates/pending") {
@@ -2452,6 +2459,7 @@ async function start() {
     $("signOutLink").hidden = !canEdit;
     $("securityLink").hidden = !canEdit;
     $("accountMenu").hidden = !canEdit;
+    $("syncLink").hidden = !(canEdit && customLibrary.liveSync);
     $("libraryTools").hidden = !canEdit;
     $("timingBtn").hidden = !canEdit;
     globalThis.UpdateLog?.init(canEdit);

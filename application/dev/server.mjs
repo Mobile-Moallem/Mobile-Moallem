@@ -16,6 +16,10 @@ const migrations=[];
 for(const name of (await fs.readdir(path.join(root,'drizzle'))).filter(x=>x.endsWith('.sql')).sort())migrations.push([name,await fs.readFile(path.join(root,'drizzle',name),'utf8')]);
 const DB=database(path.join(state,'mobile-moallem.sqlite'),migrations);
 const BUCKET=bucket(path.join(state,'media'));
+// LOCAL_LIVE_DIR: a second data folder that stands in for the live site, to try Staging vs live locally.
+const liveState=process.env.LOCAL_LIVE_DIR ? path.resolve(process.env.LOCAL_LIVE_DIR) : null;
+if(liveState)await fs.mkdir(liveState,{recursive:true});
+const liveCopy=liveState ? {LIVE_DB:database(path.join(liveState,'mobile-moallem.sqlite'),migrations),LIVE_MEDIA:bucket(path.join(liveState,'media'))} : {};
 const port=Number(process.env.PORT||8787);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
 const origin='http://127.0.0.1:'+port,localhostOrigin='http://localhost:'+port;
@@ -83,7 +87,7 @@ async function route(request) {
   const headers=new Headers(request.headers);
   for(const key of [...headers.keys()])if(key.startsWith('oai-authenticated-'))headers.delete(key);
   if(signedIn(request)&&(await editorGate(localEnv,LOCAL_EDITOR,request)).allowed)headers.set('oai-authenticated-user-email',LOCAL_EDITOR);
-  return app.fetch(new Request(request,{headers}),{DB,BUCKET,ASSETS});
+  return app.fetch(new Request(request,{headers}),{DB,BUCKET,ASSETS,...liveCopy});
 }
 const server=http.createServer(async(req,res)=>{
   try {

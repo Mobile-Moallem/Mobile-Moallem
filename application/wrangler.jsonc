@@ -18,7 +18,7 @@
     "ACCESS_AUD": "c59445e64ef30f28944e95b83bcee468dfe312a274ae40d72eb01009d427cc07",
     // Two-step sign-in (see cloudflare/SETUP.md "Two-step sign-in"). Set "true" once every editor has added a way.
     "SITE_ENVIRONMENT": "staging",
-    "REQUIRE_2FA": "false"
+    "REQUIRE_2FA": "true"
   },
   "d1_databases": [
     {
@@ -26,6 +26,13 @@
       "database_name": "mobile-moallem-staging",
       "database_id": "07f41135-03e3-4f36-b346-f67b73e7e830",
       "migrations_dir": "drizzle"
+    },
+    {
+      // Staging only: the live site's database, for Staging vs live (and later Push to live site).
+      // Previews and production don't get it.
+      "binding": "LIVE_DB",
+      "database_name": "mobile-moallem-production",
+      "database_id": "5843fc53-7c0c-4d8c-b5d9-da6e3898c3d6"
     }
   ],
   "r2_buckets": [
@@ -37,11 +44,16 @@
     {
       "binding": "SEASON_ICONS",
       "bucket_name": "mobile-moallem-season-icons"
+    },
+    {
+      // Staging only: the live site's recordings and scores.
+      "binding": "LIVE_MEDIA",
+      "bucket_name": "mobile-moallem-media-production"
     }
   ],
   // PR PREVIEWS. Non-main branches build with `npx wrangler preview`, which needs this block.
   // Previews share the STAGING database and media (never production), so treat them like staging.
-  // Previews get no SEASON_ICONS binding, so a preview can never change the icons on mobilemoallem.com.
+  // Previews get no SEASON_ICONS, LIVE_DB or LIVE_MEDIA binding, so a preview can never touch mobilemoallem.com.
   "previews": {
     "vars": {
       "ACCESS_TEAM_DOMAIN": "https://weathered-frog-a300.cloudflareaccess.com",

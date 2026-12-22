@@ -30,14 +30,15 @@
   <link rel="stylesheet" href="./mobile.css?v=2">
   <script src="./theme.js?v=3" defer></script>
   <script src="./topbar.js?v=1" defer></script>
-  <script src="./language.js?v=17" defer></script>
+  <script src="./sync.js?v=1" defer></script>
+  <script src="./language.js?v=18" defer></script>
   <script src="./updates.js?v=4" defer></script>
-  <script src="./site.js?v=100" defer></script>
+  <script src="./site.js?v=101" defer></script>
   <script src="./search.js?v=2" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
-  <link rel="stylesheet" href="./coptic-theme.css?v=6">
+  <link rel="stylesheet" href="./coptic-theme.css?v=7">
   <script src="./paste-timings.js?v=1" defer></script>
 </head>
 <body>
@@ -53,6 +54,7 @@
           <button id="accountMenuBtn" class="account-button" type="button" aria-expanded="false" aria-controls="accountMenuList" aria-label="Editor account"><span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="account-name">Editor</span><svg class="account-chevron" aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div id="accountMenuList" class="account-menu-list">
             <p class="account-menu-label">Editor</p>
+            <a id="syncLink" class="account-item" href="#/sync" hidden>Staging vs live</a>
             <a id="securityLink" class="account-item" href="/admin/security" hidden>Security</a>
             <a id="signOutLink" class="account-item account-signout" href="/signout" hidden>Sign out</a>
           </div>
@@ -90,6 +92,14 @@
           <button id="projectReportsBtn" class="button button-outline" type="button" hidden>See all reports</button>
         </div>
         <div id="projectList" class="hymn-grid"></div>
+      </section>
+
+      <section id="syncView" class="screen catalog-screen" aria-labelledby="syncTitle" hidden>
+        <a class="back-link" href="#/seasons">← All seasons</a>
+        <div class="catalog-heading"><div><p class="eyebrow">Editor workspace</p><h1 id="syncTitle">Staging vs live</h1><p>Every hymn, category and season that isn't the same on staging and on mobilemoallem.com. This page only compares: nothing is copied.</p></div><button id="syncRefresh" class="button button-outline" type="button">Compare again</button></div>
+        <div id="syncFilters" class="sync-filters" role="group" aria-label="Show"></div>
+        <p id="syncStatus" class="sync-status" role="status"></p>
+        <ul id="syncList" class="sync-list"></ul>
       </section>
 
       <section id="updatesView" class="screen catalog-screen" aria-labelledby="updatesTitle" hidden>
