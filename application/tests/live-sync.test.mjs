@@ -242,3 +242,29 @@ test('past updates can be edited, merged and deleted on staging; numbers follow 
   const livePost=await call('/api/updates/manage',{method:'POST',headers:{...editor,'content-type':'application/json',origin:'https://test.local'},body:JSON.stringify({action:'delete',ids:['d']})},liveEnv);
   assert.equal(livePost.status,403,'the live site cannot change its Update Log');
 });
+
+test('pushing a hymn in a new season takes the season and category along, and the live site shows the season to visitors',async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,init),e);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined};
+  await call('/api/library',{headers:editor});await call('/api/library',{headers:editor},liveEnv);
+  const node=(id,type,name,season,category)=>staging.db.prepare("INSERT INTO library_nodes (node_id,node_type,name,season_id,category_id,owner_email,status,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(id,type,name,season,category,'mikailzaki48@gmail.com',type==='hymn'?'complete':'draft',100);
+  node('thomas-sunday','season','Thomas Sunday',null,null);
+  node('thomas-sunday/liturgy','category','Liturgy','thomas-sunday',null);
+  node('thomas-sunday/liturgy/hymn','hymn','Thomas Hymn','thomas-sunday','thomas-sunday/liturgy');
+  project(staging.db,'thomas-sunday/liturgy/hymn',{season:'thomas-sunday',service:'liturgy',owner_email:'mikailzaki48@gmail.com'});
+  // Only the hymn is ticked; its season and category come with it.
+  const pushed=await post('/api/sync/push',{items:[{kind:'hymn',id:'thomas-sunday/liturgy/hymn',areas:['Whole hymn']}]});
+  assert.equal(pushed.status,200,await pushed.clone().text());
+  assert.equal((await pushed.json()).items,3);
+  const shown=await (await call('/api/library',{},liveEnv)).json();
+  assert.deepEqual(shown.seasons.map(s=>s.name),['Thomas Sunday']);
+  assert.deepEqual(shown.categories.map(c=>c.name),['Liturgy']);
+  assert.deepEqual(shown.hymns.map(h=>h.name),['Thomas Hymn']);
+  // A new season with no finished hymns yet still shows on the live site (as Coming Soon! until unlocked).
+  node('apostles-feast','season',"Apostles' Feast",null,null);
+  assert.equal((await post('/api/sync/push',{items:[{kind:'season',id:'apostles-feast',areas:['Added to the library']}]})).status,200);
+  assert.deepEqual((await (await call('/api/library',{},liveEnv)).json()).seasons.map(s=>s.name).sort(),["Apostles' Feast",'Thomas Sunday']);
+});

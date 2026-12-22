@@ -252,10 +252,10 @@ async function listLibrary(request, env) {
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
-  const visibleSeasons = new Set(visibleHymns.map(row => row.season_id));
   const visibleCategories = new Set(visibleHymns.map(row => row.category_id));
   return json({
-    seasons: rows.filter(row => row.node_type === "season" && (editor || visibleSeasons.has(row.node_id))).map(row => ({ id: row.node_id, name: row.name, custom: true, status: row.status })),
+    // Every season added to the library shows (a locked one as Coming Soon!), even before its hymns are complete.
+    seasons: rows.filter(row => row.node_type === "season").map(row => ({ id: row.node_id, name: row.name, custom: true, status: row.status })),
     categories: rows.filter(row => row.node_type === "category" && (editor || visibleCategories.has(row.node_id))).map(row => ({ id: row.node_id, season: row.season_id, name: row.name, custom: true, status: row.status })),
     hymnState,
     seasonIcons,

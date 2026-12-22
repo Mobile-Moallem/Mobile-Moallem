@@ -268,6 +268,24 @@ export async function copyBetweenSites(env, direction, choices, email) {
   const sites = direction === "bring-back"
     ? { from: env.LIVE_DB, to: env.DB, fromMedia: env.LIVE_MEDIA, toMedia: env.BUCKET }
     : { from: env.DB, to: env.LIVE_DB, fromMedia: env.BUCKET, toMedia: env.LIVE_MEDIA };
+  // A hymn or category needs its season (and a hymn its category) on the other site too, or it has
+  // nowhere to show. Missing ones the editor added are copied along, first, whole.
+  const missing = direction === "bring-back" ? "live-only" : "staging-only";
+  const planned = new Set(plan.map(({ item }) => item.kind + ":" + item.id));
+  const parents = [];
+  for (const { item } of [...plan]) {
+    if (item.kind === "season") continue;
+    const node = await sites.from.prepare("SELECT season_id, category_id FROM library_nodes WHERE node_id = ?").bind(item.id).first().catch(() => null);
+    const wanted = [["season", node?.season_id || item.season], ...(item.kind === "hymn" ? [["category", node?.category_id]] : [])];
+    for (const [kind, id] of wanted) {
+      const parent = id && byKey.get(kind + ":" + id);
+      if (!parent || parent.state !== missing || planned.has(kind + ":" + id)) continue;
+      planned.add(kind + ":" + id);
+      parents.push({ item: parent, areas: new Set(parent.areas) });
+    }
+  }
+  parents.sort((a, b) => (a.item.kind === "season" ? 0 : 1) - (b.item.kind === "season" ? 0 : 1));
+  plan.unshift(...parents);
   await historyTable(env.DB);
   const batch = crypto.randomUUID(), now = Date.now();
   let files = 0;
