@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import app from '../dist/server/index.js';
 import {database,bucket} from './storage.mjs';
+import {handleAdminApi,editorGate,endSession,clearSessionCookie,defaultDeps} from '../cloudflare/mfa.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const state=process.env.LOCAL_DATA_DIR ? path.resolve(process.env.LOCAL_DATA_DIR) : path.join(root,'.local');
@@ -17,7 +18,7 @@ const DB=database(path.join(state,'mobile-moallem.sqlite'),migrations);
 const BUCKET=bucket(path.join(state,'media'));
 const port=Number(process.env.PORT||8787);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
-const origin='http://127.0.0.1:'+port;
+const origin='http://127.0.0.1:'+port,localhostOrigin='http://localhost:'+port;
 const password=process.env.LOCAL_EDITOR_PASSWORD||'';
 if(password&&password.length<16)throw new Error('LOCAL_EDITOR_PASSWORD must have at least 16 characters');
 const signingKey=randomBytes(32);
@@ -40,41 +41,60 @@ const ASSETS={async fetch(request){
   const url=new URL(request.url),client=path.join(root,'dist/client');
   let name;try{name=decodeURIComponent(url.pathname);}catch{return new Response('Bad path',{status:400});}
   if(name.includes('\\'))return new Response('Not found',{status:404});
-  const file=path.resolve(client,'.'+(name==='/'?'/index.html':name));
+  const file=path.resolve(client,'.'+(name.endsWith('/')?name+'index.html':name));
   if(!file.startsWith(client+path.sep))return new Response('Not found',{status:404});
   try{const bytes=await fs.readFile(file);return new Response(request.method==='HEAD'?null:bytes,{headers:{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'}});}catch{return new Response('Not found',{status:404});}
 }};
+// Two-step sign-in works locally too. Email and text codes are printed here instead of being sent.
+const LOCAL_EDITOR='mikailzaki48@gmail.com';
+const localEnv={DB,SITE_ENVIRONMENT:'local',REQUIRE_2FA:process.env.REQUIRE_2FA||'',EMAIL:{},MFA_EMAIL_FROM:'codes@example.test',TWILIO_ACCOUNT_SID:'local',TWILIO_AUTH_TOKEN:'local',TWILIO_FROM_NUMBER:'+15550000000'};
+const localDeps={...defaultDeps,sendEmail:async(env,to,subject,text)=>console.log(`[local email to ${to}] ${text}`),sendSms:async(env,to,text)=>console.log(`[local text to ${to}] ${text}`),verifyTurnstile:async()=>true};
+async function adminPage(request,url){
+  if(/\.[a-z0-9]+$/i.test(url.pathname))return ASSETS.fetch(request);
+  return ASSETS.fetch(new Request(new URL('/admin/',url)));
+}
 async function route(request) {
   const url=new URL(request.url);
-  if(url.origin!==origin)return new Response('Invalid host',{status:400});
+  // localhost is also accepted because passkeys need a host name, not an IP address.
+  if(url.origin!==origin&&url.origin!==localhostOrigin)return new Response('Invalid host',{status:400});
   if(url.pathname==='/signin'||url.pathname==='/signin-with-chatgpt') {
     if(!password)return html('<h1>Local editor disabled</h1><p>Set LOCAL_EDITOR_PASSWORD in .env.local to preview editor access. Use / for the reader.</p>');
     if(request.method==='GET')return signInPage(false);
     if(request.method!=='POST')return new Response('Method not allowed',{status:405});
-    if(request.headers.get('origin')!==origin)return new Response('Forbidden',{status:403});
+    if(request.headers.get('origin')!==url.origin)return new Response('Forbidden',{status:403});
     const now=Date.now(),recent=failures.get('local')||[];
     const tries=recent.filter(t=>now-t<60_000);failures.set('local',tries);
     if(tries.length>=5)return new Response('Try again in a minute.',{status:429});
     const form=await request.formData();
     if(!equal(String(form.get('password')||''),password)){tries.push(now);return signInPage(true);}
     failures.delete('local');
-    return new Response(null,{status:303,headers:{location:'/#/projects','set-cookie':'mm_local='+sessionToken()+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800','cache-control':'no-store'}});
+    const gate=await editorGate(localEnv,LOCAL_EDITOR,request);
+    return new Response(null,{status:303,headers:{location:gate.allowed?'/#/projects':gate.enrolled?'/admin/verify':'/admin/security?setup=1','set-cookie':'mm_local='+sessionToken()+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800','cache-control':'no-store'}});
   }
-  if(url.pathname==='/signout'||url.pathname==='/signout-with-chatgpt')return new Response(null,{status:303,headers:{location:'/', 'set-cookie':'mm_local=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0','cache-control':'no-store'}});
+  if(url.pathname==='/signout'||url.pathname==='/signout-with-chatgpt'){
+    await endSession(localEnv,request);
+    const response=new Response(null,{status:303,headers:{location:'/','cache-control':'no-store'}});
+    response.headers.append('set-cookie','mm_local=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+    response.headers.append('set-cookie',clearSessionCookie());
+    return response;
+  }
+  if(url.pathname==='/admin'||url.pathname.startsWith('/admin/'))return adminPage(request,url);
+  if(url.pathname.startsWith('/api/admin/'))return handleAdminApi(request,localEnv,{claims:signedIn(request)?{email:LOCAL_EDITOR}:null,isEditor:async email=>email===LOCAL_EDITOR,deps:localDeps});
   const headers=new Headers(request.headers);
   for(const key of [...headers.keys()])if(key.startsWith('oai-authenticated-'))headers.delete(key);
-  if(signedIn(request))headers.set('oai-authenticated-user-email','mikailzaki48@gmail.com');
+  if(signedIn(request)&&(await editorGate(localEnv,LOCAL_EDITOR,request)).allowed)headers.set('oai-authenticated-user-email',LOCAL_EDITOR);
   return app.fetch(new Request(request,{headers}),{DB,BUCKET,ASSETS});
 }
 const server=http.createServer(async(req,res)=>{
   try {
-    if(req.headers.host!=='127.0.0.1:'+port){res.writeHead(400);res.end('Invalid host');return;}
+    if(req.headers.host!=='127.0.0.1:'+port&&req.headers.host!=='localhost:'+port){res.writeHead(400);res.end('Invalid host');return;}
     const method=req.method||'GET',headers=new Headers();
     for(const [key,value] of Object.entries(req.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(', '):value);
     const input={method,headers};
     if(!['GET','HEAD'].includes(method)){input.body=Readable.toWeb(req);input.duplex='half';}
-    const response=await route(new Request(origin+req.url,input));
-    res.writeHead(response.status,Object.fromEntries(response.headers));
+    const response=await route(new Request('http://'+req.headers.host+req.url,input));
+    const out=Object.fromEntries(response.headers);const cookies=response.headers.getSetCookie();if(cookies.length)out['set-cookie']=cookies;
+    res.writeHead(response.status,out);
     if(response.body)Readable.fromWeb(response.body).pipe(res);else res.end();
   }catch(error){console.error(error);if(!res.headersSent)res.writeHead(500);res.end('Local preview error');}
 });

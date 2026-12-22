@@ -7,7 +7,13 @@
   "configuredSitesVariablesAfterCleanup": [],
   "standaloneCloudflareVariables": [
     "ACCESS_TEAM_DOMAIN",
-    "ACCESS_AUD"
+    "ACCESS_AUD",
+    "SITE_ENVIRONMENT",
+    "REQUIRE_2FA",
+    "LIVE_SITE_URL",
+    "STAGING_SITE_URL",
+    "MFA_EMAIL_FROM",
+    "TURNSTILE_SITE_KEY"
   ],
   "localPreviewVariables": [
     "LOCAL_EDITOR_PASSWORD",
@@ -21,5 +27,16 @@
     "R2_SECRET_ACCESS_KEY"
   ],
   "removedTemporarySecret": "MOBILE_MOALLEM_EXPORT_KEY",
-  "valuesIncluded": false
+  "valuesIncluded": false,
+  "optionalTwoStepSecrets": [
+    "MFA_ENCRYPTION_KEY",
+    "TURNSTILE_SECRET_KEY",
+    "TWILIO_ACCOUNT_SID",
+    "TWILIO_AUTH_TOKEN",
+    "TWILIO_FROM_NUMBER",
+    "TWILIO_MESSAGING_SERVICE_SID"
+  ],
+  "optionalTwoStepBindings": [
+    "EMAIL (send_email)"
+  ]
 }
