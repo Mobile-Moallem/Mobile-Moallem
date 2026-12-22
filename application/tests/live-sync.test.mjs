@@ -6,7 +6,7 @@ import app from '../dist/server/index.js';
 
 function memoryBucket(){
   const objects=new Map();
-  return {objects,async put(key,body){objects.set(key,body);},async head(key){return objects.has(key)?{key}:null;},async get(){return null;},async delete(key){objects.delete(key);}};
+  return {objects,async put(key,body,options){objects.set(key,{body:typeof body==='string'?body:await new Response(body).text(),options});},async head(key){return objects.has(key)?{key}:null;},async get(key){const o=objects.get(key);return o?{body:new Blob([o.body]).stream(),httpMetadata:o.options?.httpMetadata}:null;},async delete(key){objects.delete(key);}};
 }
 function database(){
   const db=new DatabaseSync(':memory:');
@@ -59,4 +59,45 @@ test('staging lists the hymns that differ from the live site, and which side cha
     assert.deepEqual(await (await call('/api/sync/compare',editor,other)).json(),{available:false,differences:[],counts:{}});
     assert.equal((await (await call('/api/library',editor,other)).json()).liveSync,false);
   }
+});
+
+test('editors bring chosen parts of live-site work back to staging, and can undo it',async()=>{
+  const staging=database(),live=database();
+  const BUCKET=memoryBucket(),LIVE_MEDIA=memoryBucket();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET,LIVE_MEDIA,SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={})=>app.fetch(new Request('https://test.local'+path,init),env);
+  const post=(path,body,headers=editor)=>call(path,{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify(body)});
+  await call('/api/library',{headers:editor});await app.fetch(new Request('https://test.local/api/library',{headers:editor}),{...env,DB:live.binding});
+  // Live fixed the words and the Coptic recording; staging has newer Hazzat timings of its own.
+  project(staging.db,'canticle',{text_content:'old',coptic_recording_key:null,hazzat_timings_json:'[5,6]',updated_at:1000});
+  project(live.db,'canticle',{text_content:'fixed',coptic_recording_key:'recordings/live.mp3',coptic_recording_url:'/api/media/recordings/live.mp3',hazzat_timings_json:'[5]',updated_at:2000});
+  await LIVE_MEDIA.put('recordings/live.mp3','audio',{httpMetadata:{contentType:'audio/mpeg'}});
+  project(live.db,'live-made',{text_content:'new hymn',updated_at:3000});
+  project(staging.db,'staging-work',{text_content:'mine',updated_at:9000});project(live.db,'staging-work',{text_content:'theirs',updated_at:10});
+
+  const report=await (await call('/api/sync/compare',{headers:editor})).json();
+  const canticle=report.differences.find(d=>d.id==='canticle');
+  assert.deepEqual(canticle.areas,['English words','Hazzat timings','Coptic recording']);assert.equal(canticle.season,'annual');
+
+  assert.equal((await post('/api/sync/bring-back',{items:[{id:'canticle',kind:'hymn',areas:['English words']}]},{'content-type':'application/json'})).status,403);
+  assert.equal((await post('/api/sync/bring-back',{items:[{id:'staging-work',kind:'hymn',areas:['English words']}]})).status,409,'newer staging work is never overwritten');
+  assert.equal((await post('/api/sync/bring-back',{items:[{id:'canticle',kind:'hymn',areas:['Coptic words']}]})).status,409);
+  const done=await post('/api/sync/bring-back',{items:[{id:'canticle',kind:'hymn',areas:['English words','Coptic recording']},{id:'live-made',kind:'hymn',areas:['Whole hymn']}]});
+  assert.equal(done.status,200);
+  const {batch,items,files}=await done.json();assert.equal(items,2);assert.equal(files,1);
+  const row=staging.db.prepare("SELECT * FROM hymn_projects WHERE hymn_id='canticle'").get();
+  assert.equal(row.text_content,'fixed');assert.equal(row.coptic_recording_key,'recordings/live.mp3');
+  assert.equal(row.hazzat_timings_json,'[5,6]','parts that were not chosen keep staging\'s version');
+  assert.equal(BUCKET.objects.get('recordings/live.mp3').body,'audio');
+  assert.equal(staging.db.prepare("SELECT text_content FROM hymn_projects WHERE hymn_id='live-made'").get().text_content,'new hymn');
+  const after=await (await call('/api/sync/compare',{headers:editor})).json();
+  assert.deepEqual(after.differences.find(d=>d.id==='canticle').areas,['Hazzat timings']);
+  assert.equal(after.differences.find(d=>d.id==='canticle').state,'staging-newer');
+  assert.equal(after.differences.find(d=>d.id==='live-made'),undefined);
+
+  assert.equal((await post('/api/sync/undo',{batch})).status,200);
+  assert.equal(staging.db.prepare("SELECT text_content FROM hymn_projects WHERE hymn_id='canticle'").get().text_content,'old');
+  assert.equal(staging.db.prepare("SELECT 1 FROM hymn_projects WHERE hymn_id='live-made'").get(),undefined);
+  assert.equal((await post('/api/sync/undo',{batch})).status,404,'a batch is undone once');
+  assert.equal(live.db.prepare("SELECT text_content FROM hymn_projects WHERE hymn_id='canticle'").get().text_content,'fixed','the live site is never changed');
 });

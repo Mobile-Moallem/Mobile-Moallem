@@ -1954,7 +1954,10 @@ function showScreen(name) {
   }
   window.scrollTo(0, 0);
 }
+// Address changes before the library has loaded are handled once it has (load calls route itself).
+let routeReady = false;
 async function route() {
+  if (!routeReady) return;
   const sequence = ++routeSequence;
   editingLibrary = false;
   $("libraryEditStatus").textContent = "";
@@ -2464,6 +2467,7 @@ async function start() {
     $("timingBtn").hidden = !canEdit;
     globalThis.UpdateLog?.init(canEdit);
     renderSeasons();
+    routeReady = true;
     await route();
     void fetch("/api/completed").then(response => response.ok ? response.json() : null).then(data => {
       if (!data) return;

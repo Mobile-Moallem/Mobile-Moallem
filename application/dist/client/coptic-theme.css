@@ -379,3 +379,15 @@ html[data-theme="dark"] .sync-live-only .sync-state,html[data-theme="dark"] .syn
 html:root .sync-areas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px;padding:0;list-style:none}
 html:root .sync-areas li{padding:2px 10px;border-radius:8px;background:var(--slot);color:var(--text);font:500 .9rem/1.6 var(--ui-font)}
 html:root .sync-meta,html:root .sync-hint{margin:2px 0 0;color:var(--muted);font:500 .9rem/1.4 var(--ui-font)}
+
+html:root .sync-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}
+html:root .sync-toolbar .sync-status{margin:0}
+html:root .sync-result{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 14px;padding:12px 16px;border:1px dashed var(--gold);border-radius:12px;background:var(--surf);color:var(--text);font:600 1rem var(--ui-font)}
+html:root .sync-result[hidden]{display:none}
+html:root .sync-bring-back{margin-top:10px}
+html:root .sync-bring-panel{display:grid;gap:4px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--slot)}
+html:root .sync-bring-panel legend{padding:0 4px;color:var(--text);font:600 .98rem var(--ui-font)}
+html:root .sync-bring-area{display:flex;align-items:center;gap:10px;min-height:40px;color:var(--text);font:500 1rem var(--ui-font);cursor:pointer}
+html:root .sync-bring-area input{width:20px;height:20px;accent-color:var(--gold)}
+html:root .sync-bring-note{margin:4px 0;color:var(--muted);font:500 .9rem var(--ui-font)}
+html:root .sync-bring-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}

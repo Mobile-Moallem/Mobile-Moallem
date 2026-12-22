@@ -30,15 +30,15 @@
   <link rel="stylesheet" href="./mobile.css?v=2">
   <script src="./theme.js?v=3" defer></script>
   <script src="./topbar.js?v=1" defer></script>
-  <script src="./sync.js?v=1" defer></script>
-  <script src="./language.js?v=18" defer></script>
+  <script src="./sync.js?v=2" defer></script>
+  <script src="./language.js?v=19" defer></script>
   <script src="./updates.js?v=4" defer></script>
-  <script src="./site.js?v=101" defer></script>
+  <script src="./site.js?v=102" defer></script>
   <script src="./search.js?v=2" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
-  <link rel="stylesheet" href="./coptic-theme.css?v=7">
+  <link rel="stylesheet" href="./coptic-theme.css?v=8">
   <script src="./paste-timings.js?v=1" defer></script>
 </head>
 <body>
@@ -96,9 +96,10 @@
 
       <section id="syncView" class="screen catalog-screen" aria-labelledby="syncTitle" hidden>
         <a class="back-link" href="#/seasons">← All seasons</a>
-        <div class="catalog-heading"><div><p class="eyebrow">Editor workspace</p><h1 id="syncTitle">Staging vs live</h1><p>Every hymn, category and season that isn't the same on staging and on mobilemoallem.com. This page only compares: nothing is copied.</p></div><button id="syncRefresh" class="button button-outline" type="button">Compare again</button></div>
+        <div class="catalog-heading"><div><p class="eyebrow">Editor workspace</p><h1 id="syncTitle">Staging vs live</h1><p>Every hymn, category and season that isn't the same on staging and on mobilemoallem.com. Work that is newer on the live site can be brought back to staging, part by part. Nothing here changes the live site.</p></div><button id="syncRefresh" class="button button-outline" type="button">Compare again</button></div>
         <div id="syncFilters" class="sync-filters" role="group" aria-label="Show"></div>
-        <p id="syncStatus" class="sync-status" role="status"></p>
+        <div class="sync-toolbar"><p id="syncStatus" class="sync-status" role="status"></p><button id="syncBringAll" class="button button-gold" type="button" hidden>Bring back all</button></div>
+        <p id="syncResult" class="sync-result" role="status" hidden></p>
         <ul id="syncList" class="sync-list"></ul>
       </section>
 

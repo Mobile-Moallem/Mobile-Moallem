@@ -2,7 +2,7 @@ import { sectionConfig, validateAlignment, catalogSource } from './alignment-pub
 import { errorReports } from './error-reports.js';
 import { referenceAlignment } from './reference-alignment.js';
 import { beforeChange, afterChange, updatesApi } from './change-log.js';
-import { compareSitesResponse, liveSyncAvailable } from './live-sync.js';
+import { compareSitesResponse, copyResponse, liveSyncAvailable } from './live-sync.js';
 const EDITOR_EMAIL = "mikailzaki48@gmail.com";
 const EDITOR_EMAILS = new Set([EDITOR_EMAIL, "mikezaki174@gmail.com", "jghali514@gmail.com", "davidzaki654@gmail.com", "chrisaawad@gmail.com", "gmmh2006@gmail.com"]);
 const EDITOR_ACCOUNT_ID = "60371ed2-84d3-452f-adf4-74c24c065784";
@@ -1007,6 +1007,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library/season-publish" && request.method === "POST") return await publishSeasons(request, env);
       if (url.pathname === "/api/library/season-changes" && request.method === "GET") return await listSeasonChanges(request, env);
       if (url.pathname === "/api/sync/compare" && request.method === "GET") return await compareSitesResponse(request, env, { isEditor, json });
+      if ((url.pathname === "/api/sync/bring-back" || url.pathname === "/api/sync/undo") && request.method === "POST") return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
       if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");
