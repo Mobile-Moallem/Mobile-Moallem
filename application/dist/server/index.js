@@ -261,6 +261,8 @@ async function listLibrary(request, env) {
     seasonIcons,
     seasonLocks: seasonView.locks,
     seasonOrder: seasonView.order,
+    seasonNames: seasonView.names,
+    seasonDeleted: seasonView.deleted,
     liveSync: editor && liveSyncAvailable(env),
     editingHere: !liveLocked(env),
     seasonEditing,
@@ -316,10 +318,12 @@ function cleanSettings(value) {
   const map = (item, check) => item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).filter(([seasonId, v]) => validNodeId(seasonId) && check(v))) : {};
   const order = Array.isArray(object.order) && object.order.length <= 500 && object.order.every(validNodeId) && new Set(object.order).size === object.order.length ? object.order : [];
-  return { icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order };
+  const names = Object.fromEntries(Object.entries(map(object.names, v => typeof v === "string")).map(([id, v]) => [id, seasonTitle(v)]).filter(([, v]) => v));
+  return { icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true) };
 }
+const seasonTitle = value => typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
 const sameSettings = (a, b) => {
-  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order });
+  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort() });
   return canonical(a) === canonical(b);
 };
 
@@ -394,6 +398,31 @@ async function updateSeasonLock(request, env) {
   return json({ seasonId, locked: body.locked });
 }
 
+// A season's title as everyone sees it; an empty name goes back to its original title.
+async function updateSeasonName(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid season change." }, 400); }
+  const seasonId = body?.seasonId;
+  if (!validNodeId(seasonId) || (body.name !== null && typeof body.name !== "string")) return json({ error: "Invalid season change." }, 400);
+  const name = seasonTitle(body.name);
+  await saveDraft(env, draft => { if (name) draft.names[seasonId] = name; else delete draft.names[seasonId]; });
+  return json({ seasonId, name: name || null });
+}
+
+// Deleting hides the season (and its hymns) everywhere; nothing in it is erased, so it can be restored.
+async function updateSeasonDeleted(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid season change." }, 400); }
+  const seasonId = body?.seasonId;
+  if (!validNodeId(seasonId) || typeof body.deleted !== "boolean") return json({ error: "Invalid season change." }, 400);
+  await saveDraft(env, draft => { if (body.deleted) draft.deleted[seasonId] = true; else delete draft.deleted[seasonId]; });
+  return json({ seasonId, deleted: body.deleted });
+}
+
 async function updateSeasonOrder(request, env) {
   const refused = seasonEditGuard(request, env);
   if (refused) return refused;
@@ -418,6 +447,14 @@ function seasonChanges(draft, live) {
     const before = live.locks[seasonId] ?? null, after = draft.locks[seasonId] ?? null;
     if (before !== after) changes.push({ id: "lock:" + seasonId, kind: "lock", seasonId, before, after });
   }
+  for (const seasonId of seasons("names")) {
+    const before = live.names[seasonId] ?? null, after = draft.names[seasonId] ?? null;
+    if (before !== after) changes.push({ id: "name:" + seasonId, kind: "name", seasonId, before, after });
+  }
+  for (const seasonId of seasons("deleted")) {
+    const before = Boolean(live.deleted[seasonId]), after = Boolean(draft.deleted[seasonId]);
+    if (before !== after) changes.push({ id: "delete:" + seasonId, kind: "delete", seasonId, before, after });
+  }
   if (JSON.stringify(draft.order) !== JSON.stringify(live.order)) changes.push({ id: "order", kind: "order", before: live.order, after: draft.order });
   return changes;
 }
@@ -426,7 +463,7 @@ function withChanges(target, source, ids) {
   const next = cleanSettings(JSON.parse(JSON.stringify(target)));
   for (const id of ids) {
     if (id === "order") { next.order = [...source.order]; continue; }
-    const [kind, seasonId] = id.split(":"), key = kind === "icon" ? "icons" : "locks";
+    const [kind, seasonId] = id.split(":"), key = { icon: "icons", lock: "locks", name: "names", delete: "deleted" }[kind];
     if (seasonId in source[key]) next[key][seasonId] = source[key][seasonId]; else delete next[key][seasonId];
   }
   return next;
@@ -1016,6 +1053,8 @@ async function handleApi(request, env) {
       if (["/api/sync/bring-back", "/api/sync/push", "/api/sync/undo"].includes(url.pathname) && request.method === "POST") return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
       if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
+      if (url.pathname === "/api/library/season-name" && request.method === "POST") return await updateSeasonName(request, env);
+      if (url.pathname === "/api/library/season-delete" && request.method === "POST") return await updateSeasonDeleted(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");
       if (url.pathname === "/api/library/category" && request.method === "POST") return await createLibraryNode(request, env, "category");
       if (url.pathname === "/api/library/hymn" && request.method === "POST") return await createLibraryNode(request, env, "hymn");

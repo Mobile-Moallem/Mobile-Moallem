@@ -30,7 +30,7 @@
     for (const h of lib.hymns || []) hymns.set(h.id, { id: h.id, name: h.name, season: h.season, category: categoryName.get(h.season + "/" + h.category) || h.category });
     const out = [];
     for (const h of hymns.values()) {
-      if (!visible(h.id) || state[h.id]?.removed) continue;
+      if (!visible(h.id) || state[h.id]?.removed || !seasonName.has(h.season)) continue;
       out.push({ ...h, name: state[h.id]?.title || h.name, seasonName: seasonName.get(h.season) || h.season });
     }
     return { hymns: out, categoryName, seasonName, visible };

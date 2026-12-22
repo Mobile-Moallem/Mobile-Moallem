@@ -122,14 +122,16 @@ function loadSeasonAsset(id) {
   }
   return seasonAssetCache.get(id);
 }
-function allSeasons() {
-  const seen = new Set();
+// Every season with its edited title; deleted seasons are left out unless asked for.
+function allSeasons({ deleted = false } = {}) {
+  const seen = new Set(), names = customLibrary.seasonNames || {}, gone = customLibrary.seasonDeleted || {};
   return [...seasonIndex, ...(customLibrary.seasons || [])].filter(season => {
-    if (seen.has(season.id)) return false;
+    if (seen.has(season.id) || (!deleted && gone[season.id])) return false;
     seen.add(season.id);
     return true;
-  });
+  }).map(season => names[season.id] ? { ...season, name: names[season.id], originalName: season.name } : season);
 }
+const originalSeasonName = id => [...seasonIndex, ...(customLibrary.seasons || [])].find(season => season.id === id)?.name || id;
 function customCategoriesForSeason(seasonId) { return (customLibrary.categories || []).filter(category => category.season === seasonId); }
 function customHymnsForSeason(seasonId) { return (customLibrary.hymns || []).filter(hymn => hymn.season === seasonId); }
 function applyCustomProject(hymn) {
@@ -659,11 +661,11 @@ function seasonIsPublic(seasonId) {
   return typeof locked === "boolean" ? !locked : DEFAULT_PUBLIC_SEASONS.has(seasonId);
 }
 // Saved order first; seasons not in it (new ones) follow, open seasons before locked ones.
-function orderedSeasons() {
+function orderedSeasons(options) {
   const order = customLibrary.seasonOrder || [];
   const position = new Map(order.map((id, index) => [id, index]));
   const fallback = season => (seasonIsPublic(season.id) ? 0 : 1000) + (season.id === "annual" ? 0 : season.id === "kiahk" ? 1 : 2);
-  return allSeasons().map((season, index) => ({ season, index })).sort((a, b) => {
+  return allSeasons(options).map((season, index) => ({ season, index })).sort((a, b) => {
     const pa = position.has(a.season.id) ? position.get(a.season.id) : 10000 + fallback(a.season);
     const pb = position.has(b.season.id) ? position.get(b.season.id) : 10000 + fallback(b.season);
     return pa - pb || a.index - b.index;
@@ -698,8 +700,124 @@ function saveSeasonLock(season, locked) {
     customLibrary.seasonLocks = { ...(customLibrary.seasonLocks || {}), [season.id]: data.locked };
   });
 }
+// A deleted season while editing: greyed out, with Restore.
+function deletedSeasonCard(season) {
+  const card = document.createElement("div");
+  card.className = "season-card season-card-editing season-card-deleted";
+  card.dataset.deletedSeasonId = season.id;
+  const icon = customLibrary.seasonIcons?.[season.id];
+  const name = document.createElement("strong");
+  name.textContent = season.name;
+  const note = document.createElement("span");
+  note.textContent = "Deleted";
+  const restore = document.createElement("button");
+  restore.type = "button";
+  restore.className = "button button-gold";
+  restore.textContent = "Restore";
+  restore.setAttribute("aria-label", "Restore " + season.name);
+  restore.disabled = seasonIconBusy || seasonLockBusy;
+  restore.addEventListener("click", () => { void saveSeasonDeleted(season, false); });
+  const actions = document.createElement("div");
+  actions.className = "season-icon-actions";
+  actions.append(restore);
+  card.append(seasonIconSlot(icon ? { ...season, icon } : season), name, note, actions);
+  return card;
+}
+async function saveSeasonDeleted(season, deleted) {
+  await seasonChange(deleted ? season.name + " deleted in the draft." : season.name + " restored in the draft.", async () => {
+    const data = await seasonRequest("/api/library/season-delete", { seasonId: season.id, deleted });
+    const next = { ...(customLibrary.seasonDeleted || {}) };
+    if (data.deleted) next[season.id] = true; else delete next[season.id];
+    customLibrary.seasonDeleted = next;
+  });
+  if (!deleted) $("seasonNav").querySelector(`[data-season-id="${CSS.escape(season.id)}"] .season-drag-handle`)?.focus({ preventScroll: true });
+}
+// Rename in place: the title becomes a text box with Save and Cancel (and "Use original title" once renamed).
+function editSeasonName(season, card, name) {
+  if (seasonLockBusy || seasonIconBusy || card.querySelector(".season-name-form")) return;
+  const original = originalSeasonName(season.id);
+  const form = document.createElement("form");
+  form.className = "season-name-form";
+  const label = document.createElement("label");
+  label.textContent = "Season title";
+  const input = document.createElement("input");
+  input.type = "text"; input.required = true; input.maxLength = 80; input.value = season.name;
+  label.append(input);
+  const save = document.createElement("button");
+  save.type = "submit"; save.className = "button button-gold"; save.textContent = "Save";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.className = "button button-outline"; cancel.textContent = "Cancel";
+  const buttons = document.createElement("div");
+  buttons.className = "season-name-buttons";
+  buttons.append(cancel, save);
+  if (season.name !== original) {
+    const reset = document.createElement("button");
+    reset.type = "button"; reset.className = "button button-outline"; reset.textContent = "Use original title";
+    reset.title = original;
+    reset.addEventListener("click", () => { void commit(null); });
+    buttons.prepend(reset);
+  }
+  const close = () => { form.remove(); name.hidden = false; card.draggable = true; card.querySelector(".season-rename-button")?.focus(); };
+  async function commit(value) {
+    if (value !== null && value.trim() === season.name) { close(); return; }
+    await seasonChange("Title saved in the draft.", async () => {
+      const data = await seasonRequest("/api/library/season-name", { seasonId: season.id, name: value });
+      const next = { ...(customLibrary.seasonNames || {}) };
+      if (data.name && data.name !== original) next[season.id] = data.name; else delete next[season.id];
+      customLibrary.seasonNames = next;
+    });
+    $("seasonNav").querySelector(`[data-season-id="${CSS.escape(season.id)}"] .season-drag-handle`)?.focus({ preventScroll: true });
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!input.value.trim()) { input.focus(); return; }
+    void commit(input.value === original ? null : input.value);
+  });
+  cancel.addEventListener("click", close);
+  input.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); close(); } });
+  form.append(label, buttons);
+  card.draggable = false;
+  name.hidden = true;
+  name.after(form);
+  input.focus(); input.select();
+}
+// Touch: hold a card still for a moment, then drag it onto another card. A quick swipe still scrolls.
+function bindHoldCardDrag(card, grid, move, busy) {
+  let timer = null, start = null, targetId = null, dragging = false;
+  const clear = () => {
+    clearTimeout(timer); timer = null; start = null; targetId = null; dragging = false;
+    card.classList.remove("dragging");
+    grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target"));
+  };
+  card.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" || busy() || event.target.closest("button:not(.season-drag-handle), input, a, .season-name-form")) return;
+    start = [event.clientX, event.clientY];
+    const fromHandle = Boolean(event.target.closest(".season-drag-handle"));
+    const pointerId = event.pointerId;
+    timer = setTimeout(() => {
+      dragging = true;
+      card.classList.add("dragging");
+      try { card.setPointerCapture(pointerId); } catch {}
+      if (!fromHandle) navigator.vibrate?.(15);
+    }, fromHandle ? 0 : 350);
+  });
+  card.addEventListener("pointermove", event => {
+    if (!start) return;
+    if (!dragging) { if (Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 10) clear(); return; }
+    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".season-card[data-season-id]");
+    targetId = over && grid.contains(over) && over !== card ? over.dataset.seasonId : null;
+    grid.querySelectorAll(".season-card").forEach(other => other.classList.toggle("drop-target", other === over && Boolean(targetId)));
+    if (event.clientY < 70) window.scrollBy(0, -18);
+    else if (event.clientY > innerHeight - 70) window.scrollBy(0, 18);
+  });
+  // Once dragging, the finger moves the card instead of scrolling the page.
+  card.addEventListener("touchmove", event => { if (dragging) event.preventDefault(); }, { passive: false });
+  card.addEventListener("contextmenu", event => { if (start || dragging) event.preventDefault(); });
+  card.addEventListener("pointerup", () => { const target = dragging ? targetId : null; clear(); if (target) void move(target); });
+  card.addEventListener("pointercancel", clear);
+}
 async function moveSeasonCard(draggedId, targetId) {
-  const ids = orderedSeasons().map(season => season.id), from = ids.indexOf(draggedId), to = ids.indexOf(targetId);
+  const ids = orderedSeasons({ deleted: true }).map(season => season.id), from = ids.indexOf(draggedId), to = ids.indexOf(targetId);
   if (from < 0 || to < 0 || from === to) return;
   ids.splice(to, 0, ids.splice(from, 1)[0]);
   await seasonChange("Order saved in the draft.", async () => {
@@ -716,10 +834,11 @@ function renderSeasonDraftBar() {
 function renderSeasons() {
   const nav = $("seasonNav");
   nav.replaceChildren();
-  const seasons = orderedSeasons();
-  $("seasonCount").textContent = seasons.length + " seasons";
   const query = $("seasonSearch").value.trim().toLocaleLowerCase();
   const editing = seasonEditingAllowed() && editingSeasonIcons;
+  const gone = customLibrary.seasonDeleted || {};
+  const seasons = orderedSeasons({ deleted: editing });
+  $("seasonCount").textContent = seasons.filter(season => !gone[season.id]).length + " seasons";
   const editButton = $("editSeasonIconsBtn");
   editButton.hidden = !seasonEditingAllowed();
   editButton.disabled = seasonIconBusy || seasonLockBusy;
@@ -734,7 +853,11 @@ function renderSeasons() {
   readyGrid.className = "season-section season-ready-grid";
   const upcomingGrid = document.createElement("div");
   upcomingGrid.className = "season-section season-upcoming-grid";
-  const visible = seasons.filter(s => s.name.toLocaleLowerCase().includes(query));
+  const deletedGrid = document.createElement("div");
+  deletedGrid.className = "season-section season-deleted-grid";
+  const matches = seasons.filter(s => s.name.toLocaleLowerCase().includes(query));
+  for (const season of matches.filter(s => gone[s.id])) deletedGrid.append(deletedSeasonCard(season));
+  const visible = matches.filter(s => !gone[s.id]);
   for (let season of visible) {
     const available = seasonIsPublic(season.id);
     const accessible = available || canEdit;
@@ -747,6 +870,7 @@ function renderSeasons() {
     if (link) card.href = "#/season/" + season.id;
     else if (!editing) card.setAttribute("aria-disabled", "true");
     const name = document.createElement("strong");
+    name.className = "season-name";
     name.textContent = season.name;
     const detail = document.createElement("span");
     const completeCount = [...completedProjects].filter(id => id.startsWith(season.id + "/")).length;
@@ -775,13 +899,18 @@ function renderSeasons() {
         const target = visible[index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)];
         if (target) void moveSeasonCard(season.id, target.id);
       });
-      handle.addEventListener("dragstart", event => {
+      // The whole card drags: with a mouse straight away, on a touch screen after holding it for a moment
+      // (so the page still scrolls). The handle also moves it with the arrow keys.
+      handle.draggable = false;
+      card.draggable = !query && !busy;
+      card.addEventListener("dragstart", event => {
+        if (event.target.closest?.("input, .season-name-form")) { event.preventDefault(); return; }
         event.dataTransfer?.setData("text/plain", season.id);
         if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
         card.classList.add("dragging");
       });
-      handle.addEventListener("dragend", () => card.classList.remove("dragging"));
-      bindTouchCardDrag(handle, card, readyGrid, targetId => moveSeasonCard(season.id, targetId), { selector: ".season-card[data-season-id]", key: "seasonId", busy: () => seasonLockBusy || seasonIconBusy });
+      card.addEventListener("dragend", () => { card.classList.remove("dragging"); readyGrid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); });
+      if (!query) bindHoldCardDrag(card, readyGrid, targetId => moveSeasonCard(season.id, targetId), () => seasonLockBusy || seasonIconBusy);
       card.prepend(handle);
       const actions = document.createElement("div");
       actions.className = "season-icon-actions";
@@ -803,6 +932,14 @@ function renderSeasons() {
         remove.addEventListener("click", () => { void saveSeasonIcon(season, null); });
         actions.append(remove);
       }
+      const rename = document.createElement("button");
+      rename.type = "button";
+      rename.className = "button button-outline season-rename-button";
+      rename.textContent = "Rename";
+      rename.setAttribute("aria-label", "Rename " + season.name);
+      rename.disabled = busy;
+      rename.addEventListener("click", () => editSeasonName(season, card, name));
+      actions.append(rename);
       const lock = document.createElement("button");
       lock.type = "button";
       lock.className = "button button-outline season-lock-button";
@@ -811,6 +948,17 @@ function renderSeasons() {
       lock.disabled = busy;
       lock.addEventListener("click", () => { void saveSeasonLock(season, available); });
       actions.append(lock);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button button-outline season-delete-button";
+      remove.textContent = "Delete season";
+      remove.setAttribute("aria-label", "Delete " + season.name);
+      remove.disabled = busy;
+      remove.addEventListener("click", () => {
+        if (!confirm("Delete " + season.name + "? Once you push to the live site, it and its hymns are hidden from everyone. Nothing is erased: you can restore it from Deleted seasons.")) return;
+        void saveSeasonDeleted(season, true);
+      });
+      actions.append(remove);
       card.append(actions);
     }
     if (!available || completeCount || editing) {
@@ -822,7 +970,12 @@ function renderSeasons() {
     (single || available ? readyGrid : upcomingGrid).append(card);
   }
   if (editing && !query) {
-    readyGrid.addEventListener("dragover", event => { if (event.target.closest(".season-card[data-season-id]")) event.preventDefault(); });
+    readyGrid.addEventListener("dragover", event => {
+      const target = event.target.closest(".season-card[data-season-id]");
+      if (!target) return;
+      event.preventDefault();
+      readyGrid.querySelectorAll(".drop-target").forEach(other => other.classList.toggle("drop-target", other === target && !other.classList.contains("dragging")));
+    });
     readyGrid.addEventListener("drop", event => {
       const target = event.target.closest(".season-card[data-season-id]");
       const draggedId = event.dataTransfer?.getData("text/plain");
@@ -833,6 +986,12 @@ function renderSeasons() {
   }
   if (readyGrid.childElementCount) nav.append(readyGrid);
   if (upcomingGrid.childElementCount) nav.append(upcomingGrid);
+  if (editing && deletedGrid.childElementCount) {
+    const heading = document.createElement("h2");
+    heading.className = "season-deleted-heading";
+    heading.textContent = "Deleted seasons";
+    nav.append(heading, deletedGrid);
+  }
   if (!nav.childElementCount) nav.textContent = "No seasons match your search.";
 }
 
@@ -961,15 +1120,20 @@ async function saveSeasonIcon(season, file) {
 }
 // "Push to live site": lists every change in the draft with a checkbox, so the editor picks what
 // goes live. Unticked changes stay in the draft. Resolves to the chosen change ids, or null.
-const seasonName = id => allSeasons().find(season => season.id === id)?.name || id;
+const seasonName = id => allSeasons({ deleted: true }).find(season => season.id === id)?.name || id;
 function describeSeasonChange(change) {
   const name = seasonName(change.seasonId);
   if (change.kind === "icon") return { title: !change.after ? "Remove the icon from " + name : change.before ? "Change the icon of " + name : "Add an icon to " + name };
+  if (change.kind === "name") return { title: change.after ? "Rename " + (change.before || originalSeasonName(change.seasonId)) + " to " + change.after : "Change " + change.before + " back to " + originalSeasonName(change.seasonId) };
+  if (change.kind === "delete") return change.after
+    ? { title: "Delete " + name, detail: "Hidden from the live site with its hymns. It can be restored." }
+    : { title: "Restore " + name, detail: "Shown on the live site again" };
   if (change.kind === "lock") {
     const locked = change.after === null ? !DEFAULT_PUBLIC_SEASONS.has(change.seasonId) : change.after;
     return { title: locked ? "Lock " + name : "Unlock " + name, detail: locked ? "Shows Coming Soon! on the live site" : "Open to everyone on the live site" };
   }
-  const names = change.after.slice(0, 4).map(seasonName).join(", ") + (change.after.length > 4 ? "…" : "");
+  const shown = change.after.filter(id => !customLibrary.seasonDeleted?.[id]);
+  const names = shown.slice(0, 4).map(seasonName).join(", ") + (shown.length > 4 ? "…" : "");
   return { title: "New season order", detail: names };
 }
 function seasonChangeItem(change) {

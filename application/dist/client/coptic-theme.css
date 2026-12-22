@@ -395,3 +395,17 @@ html:root .sync-bring-actions{display:flex;flex-wrap:wrap;justify-content:flex-e
 html:root .sync-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px}
 html:root .update-waiting{margin:12px 0;padding:10px 14px;border:1px dashed var(--gold);border-radius:12px;color:var(--text);font:500 1rem var(--ui-font)}
 html:root .reader-actions #pushHymnBtn{text-decoration:none}
+
+html:root .season-card-editing[draggable="true"]{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html:root .season-card-editing[draggable="true"]:active{cursor:grabbing}
+html:root .season-card.dragging{opacity:.55;transform:scale(.97)}
+html:root .season-card.drop-target{outline:3px solid var(--gold);outline-offset:3px}
+html:root .season-name-form{display:grid;gap:8px;width:100%;margin:4px 0}
+html:root .season-name-form label{display:grid;gap:4px;font:600 .85rem var(--ui-font);color:var(--muted);text-align:left}
+html:root .season-name-form input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surf);color:var(--text);font:600 1.05rem var(--ui-font);-webkit-user-select:text;user-select:text}
+html:root .season-name-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+html:root .season-delete-button{color:#a32020;border-color:currentColor}
+html[data-theme="dark"]:root .season-delete-button{color:#ff9d8f}
+html:root .season-deleted-heading{margin:28px 0 12px;font:600 1.2rem var(--ui-font);color:var(--muted)}
+html:root .season-card-deleted{opacity:.72;border-style:dashed}
+html:root .season-card-deleted .season-icon-slot,html:root .season-card-deleted img{filter:grayscale(1)}

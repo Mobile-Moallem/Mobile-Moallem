@@ -173,3 +173,43 @@ test('editors choose which draft changes go to the live site; the rest stay in t
   assert.deepEqual((await library(live)).seasonOrder,['kiahk','annual']);
   assert.deepEqual(await changes(),[]);
 });
+
+test('editors rename and delete seasons in the draft; each is its own change to push, and a deleted season can be restored',async()=>{
+  const shared=memoryBucket();
+  const staging=fixture(shared),live=fixture(shared);
+  staging.env.SITE_ENVIRONMENT='staging';live.env.SITE_ENVIRONMENT='production';
+  const post=(site,path,body)=>site.call(path,{method:'POST',headers:{...site.editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const library=async site=>(await site.call('/api/library',{headers:site.editor})).json();
+  const changes=async()=>(await (await staging.call('/api/library/season-changes',{headers:staging.editor})).json()).changes;
+
+  assert.equal((await post(staging,'/api/library/season-name',{seasonId:'kiahk',name:'  The   Month of Kiahk '})).status,200);
+  assert.equal((await post(staging,'/api/library/season-delete',{seasonId:'pentecost',deleted:true})).status,200);
+  assert.equal((await post(staging,'/api/library/season-name',{seasonId:'kiahk',name:5})).status,400);
+  assert.equal((await post(staging,'/api/library/season-delete',{seasonId:'kiahk',deleted:'yes'})).status,400);
+  assert.equal((await post(live,'/api/library/season-name',{seasonId:'kiahk',name:'X'})).status,403,'the live site cannot rename');
+  assert.equal((await post(live,'/api/library/season-delete',{seasonId:'kiahk',deleted:true})).status,403,'the live site cannot delete');
+
+  const draft=await library(staging);
+  assert.deepEqual(draft.seasonNames,{kiahk:'The Month of Kiahk'});assert.deepEqual(draft.seasonDeleted,{pentecost:true});
+  const shown=await library(live);
+  assert.deepEqual(shown.seasonNames,{});assert.deepEqual(shown.seasonDeleted,{});
+  assert.deepEqual((await changes()).map(c=>c.id).sort(),['delete:pentecost','name:kiahk']);
+
+  // Push only the new title; the deletion stays in the draft.
+  assert.equal((await post(staging,'/api/library/season-publish',{changes:['name:kiahk']})).status,200);
+  assert.deepEqual((await library(live)).seasonNames,{kiahk:'The Month of Kiahk'});
+  assert.deepEqual((await library(live)).seasonDeleted,{});
+  assert.deepEqual((await changes()).map(c=>c.id),['delete:pentecost']);
+  assert.equal((await post(staging,'/api/library/season-publish',{})).status,200);
+  assert.deepEqual((await library(live)).seasonDeleted,{pentecost:true});
+
+  // Restore it and go back to the original title: both are changes again, and pushing puts the live site back.
+  assert.equal((await post(staging,'/api/library/season-delete',{seasonId:'pentecost',deleted:false})).status,200);
+  assert.equal((await post(staging,'/api/library/season-name',{seasonId:'kiahk',name:null})).status,200);
+  const back=await changes();
+  assert.deepEqual(back.map(c=>c.id).sort(),['delete:pentecost','name:kiahk']);
+  assert.equal(back.find(c=>c.kind==='delete').after,false);
+  assert.equal((await post(staging,'/api/library/season-publish',{})).status,200);
+  const after=await library(live);
+  assert.deepEqual(after.seasonNames,{});assert.deepEqual(after.seasonDeleted,{});
+});
