@@ -66,7 +66,7 @@ const LOGGED = new Set([
   "POST /api/library/season", "POST /api/library/category", "POST /api/library/hymn", "POST /api/library/hymn-state",
   "PUT /api/project", "POST /api/project/complete", "POST /api/project/publish-alignment", "POST /api/recording-clip",
   "PUT /api/upload/audio", "PUT /api/upload/hazzat", "POST /api/upload/hazzat-score", "POST /api/reference-alignment",
-  "PUT /api/library/season-icon", "DELETE /api/library/season-icon", "POST /api/library/season-lock"
+  "PUT /api/library/season-icon", "DELETE /api/library/season-icon", "POST /api/library/season-lock", "POST /api/library/season-order"
 ]);
 const JSON_BODY = new Set(["POST /api/library/season-lock", "POST /api/library/hymn-state", "POST /api/project/publish-alignment", "POST /api/recording-clip", "POST /api/reference-alignment"]);
 
@@ -109,6 +109,7 @@ export async function afterChange(context, response, env, { getRow }) {
     const name = clean(context.seasonName) || prettify(data.seasonId);
     return log("season-icon", data.seasonId, (data.icon ? "Changed the icon of the season " : "Removed the icon of the season ") + name);
   }
+  if (route === "POST /api/library/season-order" && data?.seasonOrder) return log("seasons-reordered", "seasons", "Reordered the seasons");
   if (route === "POST /api/library/season-lock" && data?.seasonId) {
     const name = clean(body?.name) || prettify(data.seasonId);
     return log("season-lock", data.seasonId, (data.locked ? "Marked the season " + name + " as coming soon" : "Opened the season " + name + " to everyone"));

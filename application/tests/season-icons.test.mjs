@@ -68,37 +68,53 @@ test('season icon uploads are limited to editors, safe image types and small fil
   assert.equal((await f.call('/api/media/season-icons/00000000-0000-0000-0000-000000000000')).status,404);
 });
 
-test('a shared SEASON_ICONS bucket shows one upload on both staging and the live site',async()=>{
+test('season changes are drafts on staging until pushed to the live site',async()=>{
   const shared=memoryBucket();
   const staging=fixture(shared),live=fixture(shared);
-  // An icon the live site saved on its own before the bucket was shared still shows.
-  assert.deepEqual((await (await live.call('/api/library')).json()).seasonIcons,{});
-  live.env.SEASON_ICONS=undefined;
-  const liveOwn=(await (await live.upload('annual',png,'image/png')).json()).icon;
-  live.env.SEASON_ICONS=shared;
-  assert.equal((await (await live.call('/api/library')).json()).seasonIcons.annual,liveOwn);
-  assert.equal((await live.call(liveOwn)).status,200);
+  staging.env.SITE_ENVIRONMENT='staging';live.env.SITE_ENVIRONMENT='production';
+  const post=(site,path,body)=>site.call(path,{method:'POST',headers:{...site.editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const library=async site=>(await site.call('/api/library',{headers:site.editor})).json();
+  // Icons shared before drafts existed still show on both sites.
+  const legacy='season-icons/11111111-1111-1111-1111-111111111111';
+  await shared.put(legacy,png,{httpMetadata:{contentType:'image/png'}});
+  await shared.put('season-icons/manifest.json',JSON.stringify({annual:legacy}));
+  for(const site of [staging,live]) assert.equal((await library(site)).seasonIcons.annual,'/api/media/'+legacy);
 
-  const icon=(await (await staging.upload('annual',png)).json()).icon;
-  for(const site of [staging,live]){
-    assert.equal((await (await site.call('/api/library')).json()).seasonIcons.annual,icon);
-    const served=await site.call(icon);
-    assert.equal(served.status,200);
-    assert.equal(served.headers.get('content-type'),'image/webp');
-  }
-  assert.equal(staging.objects.size,0,'shared icons are not stored in a site\'s own media');
-  assert.equal(shared.objects.has('season-icons/manifest.json'),true);
+  const icon=(await (await staging.upload('kiahk',png)).json()).icon;
+  assert.equal((await post(staging,'/api/library/season-lock',{seasonId:'kiahk',locked:true})).status,200);
+  assert.equal((await post(staging,'/api/library/season-order',{seasonIds:['kiahk','annual']})).status,200);
+  let draft=await library(staging),shown=await library(live);
+  assert.equal(draft.seasonIcons.kiahk,icon);assert.equal(draft.seasonLocks.kiahk,true);assert.deepEqual(draft.seasonOrder,['kiahk','annual']);
+  assert.equal(draft.seasonEditing,true);assert.equal(draft.seasonDraftChanged,true);
+  assert.equal(shown.seasonIcons.kiahk,undefined,'drafts stay off the live site');assert.deepEqual(shown.seasonLocks,{});assert.deepEqual(shown.seasonOrder,[]);
+  assert.equal(shown.seasonEditing,false);
+  assert.equal((await staging.call(icon)).status,200);assert.equal((await live.call(icon)).status,404);
 
-  // Changing it on the live site replaces the shared icon and clears the live site's own older one.
-  const next=(await (await live.upload('annual',png,'image/png')).json()).icon;
-  assert.equal(live.objects.size,0);
-  assert.equal((await live.call(liveOwn)).status,404);
-  assert.equal((await staging.call(icon)).status,404);
-  assert.equal((await (await staging.call('/api/library')).json()).seasonIcons.annual,next);
+  // The live site cannot change seasons.
+  assert.equal((await live.upload('kiahk',png)).status,403);
+  assert.equal((await post(live,'/api/library/season-lock',{seasonId:'kiahk',locked:false})).status,403);
+  assert.equal((await post(live,'/api/library/season-publish',{})).status,403);
 
-  assert.equal((await live.call('/api/library/season-icon?season=annual',{method:'DELETE',headers:live.editor})).status,200);
-  for(const site of [staging,live]) assert.equal((await (await site.call('/api/library')).json()).seasonIcons.annual,undefined);
-  assert.deepEqual([...shared.objects.keys()],['season-icons/manifest.json']);
+  assert.equal((await post(staging,'/api/library/season-publish',{})).status,200);
+  shown=await library(live);
+  assert.equal(shown.seasonIcons.kiahk,icon);assert.equal(shown.seasonLocks.kiahk,true);assert.deepEqual(shown.seasonOrder,['kiahk','annual']);
+  assert.equal(shown.seasonIcons.annual,'/api/media/'+legacy);
+  assert.equal((await live.call(icon)).status,200);
+  assert.equal((await library(staging)).seasonDraftChanged,false);
+
+  // A new draft icon keeps the live one until the next push; discarding drops the draft icon.
+  const next=(await (await staging.upload('kiahk',png,'image/png')).json()).icon;
+  assert.equal((await library(live)).seasonIcons.kiahk,icon);
+  assert.ok(shared.objects.has(icon.slice(11)),'the live icon is kept while the draft replaces it');
+  assert.equal((await post(staging,'/api/library/season-publish',{action:'discard'})).status,200);
+  assert.equal((await library(staging)).seasonIcons.kiahk,icon);
+  assert.equal(shared.objects.has(next.slice(11)),false,'a discarded draft icon is deleted');
+  // Removing it and pushing deletes the file.
+  assert.equal((await staging.call('/api/library/season-icon?season=kiahk',{method:'DELETE',headers:staging.editor})).status,200);
+  assert.equal((await library(live)).seasonIcons.kiahk,icon);
+  assert.equal((await post(staging,'/api/library/season-publish',{})).status,200);
+  assert.equal((await library(live)).seasonIcons.kiahk,undefined);
+  assert.equal(shared.objects.has(icon.slice(11)),false);
 });
 
 test('editors lock and unlock seasons; the library reports the choice to everyone',async()=>{
@@ -108,6 +124,7 @@ test('editors lock and unlock seasons; the library reports the choice to everyon
   assert.equal((await lock({seasonId:'nayrouz',locked:false,name:'Nayrouz'})).status,200);
   assert.equal((await lock({seasonId:'kiahk',locked:true})).status,200);
   assert.deepEqual((await (await f.call('/api/library')).json()).seasonLocks,{nayrouz:false,kiahk:true});
+  assert.equal((await f.call('/api/library/season-order',{method:'POST',headers:{...f.editor,'content-type':'application/json'},body:JSON.stringify({seasonIds:['kiahk','kiahk']})})).status,400);
   assert.equal((await lock({seasonId:'kiahk',locked:false})).status,200);
   assert.equal((await (await f.call('/api/library')).json()).seasonLocks.kiahk,false);
   assert.equal((await lock({seasonId:'kiahk',locked:true},{origin:'https://test.local'})).status,403);
@@ -117,19 +134,4 @@ test('editors lock and unlock seasons; the library reports the choice to everyon
   assert.equal((await (await f.call('/api/library')).json()).seasonLocks.kiahk,false);
   const log=f.db.prepare("SELECT target_id,summary FROM change_log WHERE kind='season-lock' ORDER BY target_id").all().map(row=>row.target_id+': '+row.summary);
   assert.deepEqual(log,['kiahk: Opened the season Kiahk to everyone','nayrouz: Opened the season Nayrouz to everyone']);
-});
-
-test('season locks only apply on the live site; staging opens every season',async()=>{
-  const f=fixture();
-  const lock=()=>f.call('/api/library/season-lock',{method:'POST',headers:{...f.editor,'content-type':'application/json'},body:JSON.stringify({seasonId:'kiahk',locked:true})});
-  assert.equal((await lock()).status,200);
-  for(const site of ['staging','preview']){
-    f.env.SITE_ENVIRONMENT=site;
-    const library=await (await f.call('/api/library')).json();
-    assert.equal(library.seasonLocking,false);assert.deepEqual(library.seasonLocks,{});
-    assert.equal((await lock()).status,403);
-  }
-  f.env.SITE_ENVIRONMENT='production';
-  const library=await (await f.call('/api/library')).json();
-  assert.equal(library.seasonLocking,true);assert.equal(library.seasonLocks.kiahk,true);
 });

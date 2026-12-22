@@ -118,9 +118,9 @@ async function initializeLibrarySchema(db) {
     title_key TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS season_access (
-    season_id TEXT PRIMARY KEY NOT NULL,
-    locked INTEGER NOT NULL,
+  await db.prepare(`CREATE TABLE IF NOT EXISTS season_settings (
+    name TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS season_presentation (
@@ -244,10 +244,10 @@ async function listLibrary(request, env) {
       WHERE n.owner_email = ? ORDER BY n.updated_at DESC`).bind(EDITOR_EMAIL).all()).results || [];
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
   const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order FROM hymn_library_presentation").all()).results || [];
-  const seasonIcons = Object.fromEntries(Object.entries(await seasonIconKeys(env)).map(([seasonId, icon]) => [seasonId, "/api/media/" + icon.key]));
-  const seasonLocking = seasonLockingOn(env);
-  const lockRows = seasonLocking ? (await env.DB.prepare("SELECT season_id,locked FROM season_access").all()).results || [] : [];
-  const seasonLocks = Object.fromEntries(lockRows.filter(row => validNodeId(row.season_id)).map(row => [row.season_id, Boolean(row.locked)]));
+  const seasonView = await seasonSettings(env, seasonEditingOn(env) ? "draft" : "live");
+  const seasonIcons = Object.fromEntries(Object.entries(seasonView.icons).map(([seasonId, key]) => [seasonId, "/api/media/" + key]));
+  const seasonEditing = seasonEditingOn(env);
+  const seasonDraftChanged = seasonEditing && editor ? await seasonDraftDiffers(env) : false;
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
@@ -258,8 +258,10 @@ async function listLibrary(request, env) {
     categories: rows.filter(row => row.node_type === "category" && (editor || visibleCategories.has(row.node_id))).map(row => ({ id: row.node_id, season: row.season_id, name: row.name, custom: true, status: row.status })),
     hymnState,
     seasonIcons,
-    seasonLocking,
-    seasonLocks,
+    seasonLocks: seasonView.locks,
+    seasonOrder: seasonView.order,
+    seasonEditing,
+    seasonDraftChanged,
     hymns: visibleHymns.map(row => ({
       id: row.node_id, name: row.name, season: row.season_id, category: row.category_id, source: "Custom", custom: true,
       project: row.hymn_id ? { hymnId: row.hymn_id, title: row.title, season: row.season, service: row.service, status: row.hymn_status,
@@ -269,41 +271,94 @@ async function listLibrary(request, env) {
   });
 }
 
-// Season icons: editors upload one square image per season (the browser converts any image to WebP or PNG first).
+// Season settings: each season's icon, whether it is locked ("Coming Soon!") and the order of the cards.
+// Editors change them on staging, where they are saved as a draft. "Push to live site" copies the draft
+// to the live copy, which mobilemoallem.com shows. Both sites share the SEASON_ICONS bucket, which holds
+// the icons and the two JSON files. Without that bucket (local preview, tests) the files are kept in the
+// season_settings table and the icons in BUCKET, with the site acting as both draft and live.
 const seasonIconKey = value => typeof value === "string" && /^season-icons\/[a-f0-9-]{36}$/u.test(value) ? value : null;
 const SEASON_ICON_TYPES = new Set(["image/webp", "image/png", "image/jpeg"]);
+const SEASON_DRAFT = "season-settings/draft.json", SEASON_LIVE = "season-settings/live.json";
+const LEGACY_ICON_MANIFEST = "season-icons/manifest.json";
+const siteName = env => String(env.SITE_ENVIRONMENT || "").toLowerCase();
+// The live site and previews only show the live copy; staging (and a local preview) edits the draft.
+const seasonEditingOn = env => !["production", "preview"].includes(siteName(env));
+const iconBucket = env => env.SEASON_ICONS || env.BUCKET;
 
-// Staging and mobilemoallem.com can both bind one SEASON_ICONS bucket. The icons and the list of which
-// season uses which icon (season-icons/manifest.json) then live there, so one upload shows on both sites.
-// A site without that binding keeps its icons in its own BUCKET and season_presentation table, and
-// icons saved that way still show until the season gets a shared icon.
-const SEASON_ICON_MANIFEST = "season-icons/manifest.json";
-
-async function sharedSeasonIconKeys(env) {
-  if (!env.SEASON_ICONS) return {};
-  const object = await env.SEASON_ICONS.get(SEASON_ICON_MANIFEST);
-  let data = {};
-  try { data = object?.body ? JSON.parse(await new Response(object.body).text()) : {}; } catch { data = {}; }
-  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
-  return Object.fromEntries(Object.entries(data).filter(([seasonId, key]) => validNodeId(seasonId) && seasonIconKey(key)));
+function settingsStore(env) {
+  if (env.SEASON_ICONS) return {
+    async get(name) {
+      const object = await env.SEASON_ICONS.get(name);
+      try { return object?.body ? JSON.parse(await new Response(object.body).text()) : null; } catch { return null; }
+    },
+    put: (name, value) => env.SEASON_ICONS.put(name, JSON.stringify(value), { httpMetadata: { contentType: "application/json" } })
+  };
+  return {
+    async get(name) {
+      await ensureLibrarySchema(env.DB);
+      const row = await env.DB.prepare("SELECT value FROM season_settings WHERE name = ?").bind(name).first();
+      try { return row ? JSON.parse(row.value) : null; } catch { return null; }
+    },
+    async put(name, value) {
+      await ensureLibrarySchema(env.DB);
+      await env.DB.prepare(`INSERT INTO season_settings (name,value,updated_at) VALUES (?,?,?)
+        ON CONFLICT(name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).bind(name, JSON.stringify(value), Date.now()).run();
+    }
+  };
 }
 
-// Every season's icon: { seasonId: { key, shared } }.
-async function seasonIconKeys(env) {
-  await ensureLibrarySchema(env.DB);
-  const rows = (await env.DB.prepare("SELECT season_id,icon_key FROM season_presentation WHERE icon_key IS NOT NULL").all()).results || [];
-  const icons = Object.fromEntries(rows.filter(row => validNodeId(row.season_id) && seasonIconKey(row.icon_key)).map(row => [row.season_id, { key: row.icon_key, shared: false }]));
-  for (const [seasonId, key] of Object.entries(await sharedSeasonIconKeys(env))) icons[seasonId] = { key, shared: true };
-  return icons;
+function cleanSettings(value) {
+  const object = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const map = (item, check) => item && typeof item === "object" && !Array.isArray(item)
+    ? Object.fromEntries(Object.entries(item).filter(([seasonId, v]) => validNodeId(seasonId) && check(v))) : {};
+  const order = Array.isArray(object.order) && object.order.length <= 500 && object.order.every(validNodeId) && new Set(object.order).size === object.order.length ? object.order : [];
+  return { icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order };
+}
+const sameSettings = (a, b) => {
+  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order });
+  return canonical(a) === canonical(b);
+};
+
+// "draft" falls back to the live copy, and the live copy to the icons shared before drafts existed.
+async function seasonSettings(env, which) {
+  const store = settingsStore(env);
+  let value = which === "draft" ? await store.get(SEASON_DRAFT) : null;
+  value ||= await store.get(SEASON_LIVE);
+  if (!value && env.SEASON_ICONS) value = { icons: await store.get(LEGACY_ICON_MANIFEST) || {} };
+  return cleanSettings(value);
+}
+async function seasonDraftDiffers(env) {
+  return !sameSettings(await seasonSettings(env, "draft"), await seasonSettings(env, "live"));
+}
+
+// Drop icon files that neither the draft nor the live copy uses any more.
+async function removeUnusedIcons(env, keys) {
+  const [draft, live] = [await seasonSettings(env, "draft"), await seasonSettings(env, "live")];
+  const used = new Set([...Object.values(draft.icons), ...Object.values(live.icons)]);
+  for (const key of new Set(keys)) {
+    if (!seasonIconKey(key) || used.has(key)) continue;
+    try { await iconBucket(env).delete(key); } catch (error) { console.error("Could not delete an old season icon", error); }
+  }
+}
+
+function seasonEditGuard(request, env) {
+  if (!isEditor(request)) return json({ error: "Only an editor can change seasons." }, 403);
+  if (!seasonEditingOn(env)) return json({ error: "Change seasons on the staging site, then push them to the live site." }, 403);
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  return null;
+}
+async function saveDraft(env, change) {
+  const draft = await seasonSettings(env, "draft");
+  change(draft);
+  await settingsStore(env).put(SEASON_DRAFT, cleanSettings(draft));
+  return draft;
 }
 
 async function updateSeasonIcon(request, env) {
-  if (!isEditor(request)) return json({ error: "Only an editor can change season icons." }, 403);
-  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
   const seasonId = new URL(request.url).searchParams.get("season") || "";
   if (!validNodeId(seasonId)) return json({ error: "Invalid season." }, 400);
-  await ensureLibrarySchema(env.DB);
-  const shared = Boolean(env.SEASON_ICONS), bucket = env.SEASON_ICONS || env.BUCKET;
   let key = null;
   if (request.method === "PUT") {
     const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -313,33 +368,64 @@ async function updateSeasonIcon(request, env) {
     if (bytes.byteLength < 1) return json({ error: "The icon file is empty." }, 400);
     if (bytes.byteLength > 2_000_000) return json({ error: "Choose an icon smaller than 2 MB." }, 413);
     key = "season-icons/" + crypto.randomUUID();
-    await bucket.put(key, bytes, { httpMetadata: { contentType: type } });
+    await iconBucket(env).put(key, bytes, { httpMetadata: { contentType: type } });
   }
-  const local = await env.DB.prepare("SELECT icon_key FROM season_presentation WHERE season_id = ?").bind(seasonId).first();
-  let sharedOld = null;
-  if (shared) {
-    const keys = await sharedSeasonIconKeys(env);
-    sharedOld = keys[seasonId] || null;
-    if (key) keys[seasonId] = key; else delete keys[seasonId];
-    await env.SEASON_ICONS.put(SEASON_ICON_MANIFEST, JSON.stringify(keys), { httpMetadata: { contentType: "application/json" } });
-  }
-  // With a shared bucket this site's own icon is cleared, so the shared one (or none) shows on both sites.
-  await env.DB.prepare(`INSERT INTO season_presentation (season_id,icon_key,updated_at) VALUES (?,?,?)
-    ON CONFLICT(season_id) DO UPDATE SET icon_key = excluded.icon_key, updated_at = excluded.updated_at`).bind(seasonId, shared ? null : key, Date.now()).run();
-  const remove = async (store, old) => {
-    if (!seasonIconKey(old) || old === key) return;
-    try { await store.delete(old); } catch (error) { console.error("Could not delete an old season icon", error); }
-  };
-  if (shared) await remove(env.SEASON_ICONS, sharedOld);
-  await remove(env.BUCKET, local?.icon_key);
+  let previous = null;
+  await saveDraft(env, draft => {
+    previous = draft.icons[seasonId] || null;
+    if (key) draft.icons[seasonId] = key; else delete draft.icons[seasonId];
+  });
+  await removeUnusedIcons(env, [previous]);
   return json({ seasonId, icon: key ? "/api/media/" + key : null });
+}
+
+async function updateSeasonLock(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid season change." }, 400); }
+  const seasonId = body?.seasonId;
+  if (!validNodeId(seasonId) || typeof body.locked !== "boolean") return json({ error: "Invalid season change." }, 400);
+  await saveDraft(env, draft => { draft.locks[seasonId] = body.locked; });
+  return json({ seasonId, locked: body.locked });
+}
+
+async function updateSeasonOrder(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid season order." }, 400); }
+  const ids = body?.seasonIds;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every(validNodeId) || new Set(ids).size !== ids.length) return json({ error: "Invalid season order." }, 400);
+  await saveDraft(env, draft => { draft.order = ids; });
+  return json({ seasonOrder: ids });
+}
+
+// Push to live site (or, with action "discard", throw the draft away).
+async function publishSeasons(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body = {};
+  try { body = await request.json(); } catch {}
+  const store = settingsStore(env);
+  const draft = await seasonSettings(env, "draft"), live = await seasonSettings(env, "live");
+  if (body?.action === "discard") {
+    await store.put(SEASON_DRAFT, live);
+    await removeUnusedIcons(env, Object.values(draft.icons));
+    return json({ published: false, discarded: true });
+  }
+  await store.put(SEASON_LIVE, draft);
+  await store.put(SEASON_DRAFT, draft);
+  await removeUnusedIcons(env, Object.values(live.icons));
+  return json({ published: true });
 }
 
 async function serveSeasonIcon(request, env, key) {
   if (!seasonIconKey(key)) return new Response("Not found", { status: 404 });
-  const icon = Object.values(await seasonIconKeys(env)).find(item => item.key === key);
-  if (!icon) return new Response("Not found", { status: 404 });
-  const object = await (icon.shared ? env.SEASON_ICONS : env.BUCKET).get(key);
+  const [draft, live] = [await seasonSettings(env, "draft"), await seasonSettings(env, "live")];
+  const visible = Object.values(live.icons).includes(key) || (seasonEditingOn(env) && Object.values(draft.icons).includes(key));
+  if (!visible) return new Response("Not found", { status: 404 });
+  const object = await iconBucket(env).get(key);
   if (!object?.body) return new Response("Not found", { status: 404 });
   const headers = new Headers();
   object.writeHttpMetadata(headers);
@@ -351,24 +437,6 @@ async function serveSeasonIcon(request, env, key) {
   headers.set("cache-control", "public, max-age=31536000, immutable");
   headers.set("x-content-type-options", "nosniff");
   return new Response(request.method === "HEAD" ? null : object.body, { headers });
-}
-
-// Locked seasons show "Coming Soon!" to the public; editors can still open them. Seasons with no
-// saved choice follow the site's default (Annual and Kiahk open, the rest locked).
-// Locks only apply on the live site: staging and previews are editor-only, so every season is open there.
-const seasonLockingOn = env => !["staging", "preview"].includes(String(env.SITE_ENVIRONMENT || "").toLowerCase());
-async function updateSeasonLock(request, env) {
-  if (!isEditor(request)) return json({ error: "Only an editor can lock or unlock seasons." }, 403);
-  if (!seasonLockingOn(env)) return json({ error: "Seasons are locked and unlocked on the live site, mobilemoallem.com." }, 403);
-  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
-  let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid season change." }, 400); }
-  const seasonId = body?.seasonId;
-  if (!validNodeId(seasonId) || typeof body.locked !== "boolean") return json({ error: "Invalid season change." }, 400);
-  await ensureLibrarySchema(env.DB);
-  await env.DB.prepare(`INSERT INTO season_access (season_id,locked,updated_at) VALUES (?,?,?)
-    ON CONFLICT(season_id) DO UPDATE SET locked = excluded.locked, updated_at = excluded.updated_at`).bind(seasonId, body.locked ? 1 : 0, Date.now()).run();
-  return json({ seasonId, locked: body.locked });
 }
 
 async function updateHymnLibraryState(request, env) {
@@ -893,6 +961,8 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library" && request.method === "GET") return await listLibrary(request, env);
       if (url.pathname === "/api/library/hymn-state" && request.method === "POST") return await updateHymnLibraryState(request, env);
       if (url.pathname === "/api/library/season-icon" && ["PUT", "DELETE"].includes(request.method)) return await updateSeasonIcon(request, env);
+      if (url.pathname === "/api/library/season-publish" && request.method === "POST") return await publishSeasons(request, env);
+      if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");
       if (url.pathname === "/api/library/category" && request.method === "POST") return await createLibraryNode(request, env, "category");

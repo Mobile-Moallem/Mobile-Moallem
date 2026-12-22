@@ -648,67 +648,104 @@ function seasonIconSlot(season) {
   }
   return slot;
 }
-// Seasons are open to everyone or locked ("Coming Soon!"). Editors choose per season; a season with
-// no saved choice keeps the original default: Annual and Kiahk open, the rest locked.
+// Season settings (icons, locks, order) are edited on staging and saved as a draft. "Push to live site"
+// copies the draft to mobilemoallem.com; the live site only shows the pushed copy.
+// A season with no saved lock keeps the original default: Annual and Kiahk open, the rest locked.
 const DEFAULT_PUBLIC_SEASONS = new Set(["annual", "kiahk"]);
 let seasonLockBusy = false;
+const seasonEditingAllowed = () => canEdit && customLibrary.seasonEditing === true;
 function seasonIsPublic(seasonId) {
-  if (customLibrary.seasonLocking === false) return true;
   const locked = customLibrary.seasonLocks?.[seasonId];
   return typeof locked === "boolean" ? !locked : DEFAULT_PUBLIC_SEASONS.has(seasonId);
 }
-async function saveSeasonLock(season, locked) {
-  if (seasonLockBusy || !canEdit) return;
+// Saved order first; seasons not in it (new ones) follow, open seasons before locked ones.
+function orderedSeasons() {
+  const order = customLibrary.seasonOrder || [];
+  const position = new Map(order.map((id, index) => [id, index]));
+  const fallback = season => (seasonIsPublic(season.id) ? 0 : 1000) + (season.id === "annual" ? 0 : season.id === "kiahk" ? 1 : 2);
+  return allSeasons().map((season, index) => ({ season, index })).sort((a, b) => {
+    const pa = position.has(a.season.id) ? position.get(a.season.id) : 10000 + fallback(a.season);
+    const pb = position.has(b.season.id) ? position.get(b.season.id) : 10000 + fallback(b.season);
+    return pa - pb || a.index - b.index;
+  }).map(item => item.season);
+}
+async function seasonRequest(path, body) {
+  const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The change could not be saved. Try again.");
+  return data;
+}
+async function seasonChange(message, work) {
+  if (seasonLockBusy || seasonIconBusy || !seasonEditingAllowed()) return;
   const status = $("seasonIconStatus");
   seasonLockBusy = true;
-  status.textContent = locked ? "Locking " + season.name + "…" : "Unlocking " + season.name + "…";
+  status.textContent = "Saving draft…";
   renderSeasons();
   try {
-    const response = await fetch("/api/library/season-lock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ seasonId: season.id, locked, name: season.name }) });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "The season could not be changed. Try again.");
-    customLibrary.seasonLocks = { ...(customLibrary.seasonLocks || {}), [season.id]: data.locked };
-    status.textContent = data.locked ? season.name + " now shows Coming Soon! to the public." : season.name + " is now open to everyone.";
+    await work();
+    customLibrary.seasonDraftChanged = true;
+    status.textContent = message;
   } catch (error) {
-    status.textContent = error?.message || "The season could not be changed. Try again.";
+    status.textContent = error?.message || "The change could not be saved. Try again.";
   } finally {
     seasonLockBusy = false;
     renderSeasons();
   }
 }
+function saveSeasonLock(season, locked) {
+  return seasonChange(locked ? season.name + " is locked in the draft." : season.name + " is unlocked in the draft.", async () => {
+    const data = await seasonRequest("/api/library/season-lock", { seasonId: season.id, locked, name: season.name });
+    customLibrary.seasonLocks = { ...(customLibrary.seasonLocks || {}), [season.id]: data.locked };
+  });
+}
+async function moveSeasonCard(draggedId, targetId) {
+  const ids = orderedSeasons().map(season => season.id), from = ids.indexOf(draggedId), to = ids.indexOf(targetId);
+  if (from < 0 || to < 0 || from === to) return;
+  ids.splice(to, 0, ids.splice(from, 1)[0]);
+  await seasonChange("Order saved in the draft.", async () => {
+    const data = await seasonRequest("/api/library/season-order", { seasonIds: ids });
+    customLibrary.seasonOrder = data.seasonOrder;
+  });
+  $("seasonNav").querySelector(`[data-season-id="${CSS.escape(draggedId)}"] .season-drag-handle`)?.focus({ preventScroll: true });
+}
+function renderSeasonDraftBar() {
+  const bar = $("seasonDraftBar");
+  bar.hidden = !(seasonEditingAllowed() && customLibrary.seasonDraftChanged);
+  for (const button of bar.querySelectorAll("button")) button.disabled = seasonLockBusy || seasonIconBusy;
+}
 function renderSeasons() {
   const nav = $("seasonNav");
   nav.replaceChildren();
-  const seasons = allSeasons().slice().sort((a, b) => {
-    const rank = id => id === "annual" ? 0 : id === "kiahk" ? 1 : 2;
-    return rank(a.id) - rank(b.id);
-  });
+  const seasons = orderedSeasons();
   $("seasonCount").textContent = seasons.length + " seasons";
   const query = $("seasonSearch").value.trim().toLocaleLowerCase();
-  const editIcons = canEdit && editingSeasonIcons;
-  const iconButton = $("editSeasonIconsBtn");
-  iconButton.hidden = !canEdit;
-  iconButton.disabled = seasonIconBusy || seasonLockBusy;
-  iconButton.setAttribute("aria-pressed", String(editIcons));
-  $("editSeasonIconsLabel").textContent = editIcons ? "Done" : "Edit seasons";
-  const locking = customLibrary.seasonLocking !== false;
-  $("seasonIconHelp").hidden = !editIcons;
-  $("seasonIconHelp").textContent = locking ? "Choose any image for a season's circle (it is cropped to a square), and lock a season to show Coming Soon! to the public." : "Choose any image for a season's circle (it is cropped to a square). Icons show on both sites. Lock and unlock seasons on the live site.";
-  nav.classList.toggle("season-icons-editing", editIcons);
+  const editing = seasonEditingAllowed() && editingSeasonIcons;
+  const editButton = $("editSeasonIconsBtn");
+  editButton.hidden = !seasonEditingAllowed();
+  editButton.disabled = seasonIconBusy || seasonLockBusy;
+  editButton.setAttribute("aria-pressed", String(editing));
+  $("editSeasonIconsLabel").textContent = editing ? "Done" : "Edit seasons";
+  $("seasonIconHelp").hidden = !editing;
+  nav.classList.toggle("season-icons-editing", editing);
+  renderSeasonDraftBar();
+  // A saved order is shown exactly; otherwise open seasons come first, then the locked ones.
+  const single = editing || (customLibrary.seasonOrder || []).length > 0;
   const readyGrid = document.createElement("div");
   readyGrid.className = "season-section season-ready-grid";
   const upcomingGrid = document.createElement("div");
   upcomingGrid.className = "season-section season-upcoming-grid";
-  for (let season of seasons.filter(s => s.name.toLocaleLowerCase().includes(query))) {
+  const visible = seasons.filter(s => s.name.toLocaleLowerCase().includes(query));
+  for (let season of visible) {
     const available = seasonIsPublic(season.id);
     const accessible = available || canEdit;
     const icon = customLibrary.seasonIcons?.[season.id];
     if (icon) season = { ...season, icon };
-    const link = accessible && !editIcons;
+    const link = accessible && !editing;
     const card = document.createElement(link ? "a" : "div");
-    card.className = "season-card" + (accessible ? "" : " season-unavailable") + (editIcons ? " season-card-editing" : "");
+    card.className = "season-card" + (accessible ? "" : " season-unavailable") + (editing ? " season-card-editing" : "");
+    card.dataset.seasonId = season.id;
     if (link) card.href = "#/season/" + season.id;
-    else if (!editIcons) card.setAttribute("aria-disabled", "true");
+    else if (!editing) card.setAttribute("aria-disabled", "true");
     const name = document.createElement("strong");
     name.textContent = season.name;
     const detail = document.createElement("span");
@@ -720,7 +757,32 @@ function renderSeasons() {
     const hymnCount = cached ? cached.flatMap(service => service.hymns).filter(h => readerLibraryHymn(h) && !hymnLibraryState[h.id]?.removed).length : Math.max(0, (season.hymnCount || 0) + customHymns.length - removedCount);
     detail.textContent = hymnCount + " hymns · " + ((season.serviceCount || 0) + customCategories.length) + " sections";
     card.append(seasonIconSlot(season), name, detail);
-    if (editIcons) {
+    if (editing) {
+      const busy = seasonIconBusy || seasonLockBusy;
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "season-drag-handle";
+      handle.draggable = !query;
+      handle.textContent = "⠿";
+      handle.title = query ? "Clear the search to reorder seasons" : "Drag to reorder this season";
+      handle.setAttribute("aria-label", "Move " + season.name);
+      handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight");
+      handle.disabled = busy || Boolean(query);
+      handle.addEventListener("keydown", event => {
+        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const index = visible.findIndex(item => item.id === season.id);
+        const target = visible[index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)];
+        if (target) void moveSeasonCard(season.id, target.id);
+      });
+      handle.addEventListener("dragstart", event => {
+        event.dataTransfer?.setData("text/plain", season.id);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+        card.classList.add("dragging");
+      });
+      handle.addEventListener("dragend", () => card.classList.remove("dragging"));
+      bindTouchCardDrag(handle, card, readyGrid, targetId => moveSeasonCard(season.id, targetId), { selector: ".season-card[data-season-id]", key: "seasonId", busy: () => seasonLockBusy || seasonIconBusy });
+      card.prepend(handle);
       const actions = document.createElement("div");
       actions.className = "season-icon-actions";
       const change = document.createElement("button");
@@ -728,7 +790,7 @@ function renderSeasons() {
       change.className = "button button-gold";
       change.textContent = season.icon ? "Change icon" : "Add icon";
       change.setAttribute("aria-label", (season.icon ? "Change icon for " : "Add icon for ") + season.name);
-      change.disabled = seasonIconBusy;
+      change.disabled = busy;
       change.addEventListener("click", () => { seasonIconTarget = season; $("seasonIconInput").value = ""; $("seasonIconInput").click(); });
       actions.append(change);
       if (season.icon) {
@@ -737,75 +799,150 @@ function renderSeasons() {
         remove.className = "button button-outline";
         remove.textContent = "Remove icon";
         remove.setAttribute("aria-label", "Remove icon for " + season.name);
-        remove.disabled = seasonIconBusy;
+        remove.disabled = busy;
         remove.addEventListener("click", () => { void saveSeasonIcon(season, null); });
         actions.append(remove);
       }
-      if (locking) {
       const lock = document.createElement("button");
       lock.type = "button";
       lock.className = "button button-outline season-lock-button";
       lock.textContent = available ? "Lock season" : "Unlock season";
       lock.setAttribute("aria-label", (available ? "Lock " : "Unlock ") + season.name + (available ? " (show Coming Soon! to the public)" : " (open it to everyone)"));
-      lock.disabled = seasonLockBusy;
+      lock.disabled = busy;
       lock.addEventListener("click", () => { void saveSeasonLock(season, available); });
       actions.append(lock);
-      }
       card.append(actions);
     }
-    if (!available || completeCount || (editIcons && locking)) {
+    if (!available || completeCount || editing) {
       const status = document.createElement("span");
       status.className = "season-status " + (available ? "season-synced" : "season-soon");
       status.textContent = !available ? "Coming Soon!" : completeCount ? completeCount + " synced" : "Open to everyone";
       card.append(status);
     }
-    (available ? readyGrid : upcomingGrid).append(card);
+    (single || available ? readyGrid : upcomingGrid).append(card);
+  }
+  if (editing && !query) {
+    readyGrid.addEventListener("dragover", event => { if (event.target.closest(".season-card[data-season-id]")) event.preventDefault(); });
+    readyGrid.addEventListener("drop", event => {
+      const target = event.target.closest(".season-card[data-season-id]");
+      const draggedId = event.dataTransfer?.getData("text/plain");
+      if (!target || !draggedId || draggedId === target.dataset.seasonId) return;
+      event.preventDefault();
+      void moveSeasonCard(draggedId, target.dataset.seasonId);
+    });
   }
   if (readyGrid.childElementCount) nav.append(readyGrid);
   if (upcomingGrid.childElementCount) nav.append(upcomingGrid);
   if (!nav.childElementCount) nav.textContent = "No seasons match your search.";
 }
-// Any image the browser can open (JPG, PNG, GIF, WebP, AVIF, SVG, BMP, HEIC in Safari…) becomes a
-// 512px square WebP (PNG where WebP is unsupported), so every format is stored and served the same way.
-async function seasonIconBlob(file) {
+
+// ---- Icon cropper: any image the browser can open (JPG, PNG, GIF, WebP, AVIF, SVG, BMP, HEIC in Safari…)
+// is zoomed and moved inside the circle, then saved as a 512px square WebP (PNG where WebP is unsupported).
+const ICON_SIZE = 512;
+async function loadIconImage(file) {
   let source = file;
   if (file.type === "image/svg+xml" || /\.svgz?$/iu.test(file.name || "")) {
     // An SVG may have no size of its own: draw it at 512px so it stays sharp.
     const svg = new DOMParser().parseFromString(await file.text(), "image/svg+xml").documentElement;
     if (svg?.localName === "svg") {
       if (!svg.hasAttribute("viewBox") && parseFloat(svg.getAttribute("width")) > 0 && parseFloat(svg.getAttribute("height")) > 0) svg.setAttribute("viewBox", "0 0 " + parseFloat(svg.getAttribute("width")) + " " + parseFloat(svg.getAttribute("height")));
-      svg.setAttribute("width", "512");
-      svg.setAttribute("height", "512");
+      svg.setAttribute("width", String(ICON_SIZE));
+      svg.setAttribute("height", String(ICON_SIZE));
       source = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
     }
   }
   const url = URL.createObjectURL(source);
-  try {
-    const image = new Image();
-    image.decoding = "async";
-    image.src = url;
-    try { await image.decode(); } catch { throw new Error("This image could not be opened. Try a JPG or PNG."); }
-    const width = image.naturalWidth || 512, height = image.naturalHeight || 512;
-    const side = Math.min(width, height), size = Math.min(512, Math.max(64, side));
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    canvas.getContext("2d").drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
-    const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
-    let blob = await encode("image/webp");
-    if (!blob || blob.type !== "image/webp") blob = await encode("image/png");
-    if (!blob) throw new Error("This image could not be converted. Try a JPG or PNG.");
-    return blob;
-  } finally { URL.revokeObjectURL(url); }
+  const image = new Image();
+  image.decoding = "async";
+  image.src = url;
+  try { await image.decode(); } catch { URL.revokeObjectURL(url); throw new Error("This image could not be opened. Try a JPG or PNG."); }
+  return { image, url, width: image.naturalWidth || ICON_SIZE, height: image.naturalHeight || ICON_SIZE };
+}
+// crop: { zoom, x, y } where zoom 1 fills the square and x/y move the centre, as fractions of the square.
+function drawIcon(canvas, picture, crop) {
+  const size = canvas.width, ctx = canvas.getContext("2d");
+  const scale = size / Math.min(picture.width, picture.height) * crop.zoom;
+  const w = picture.width * scale, h = picture.height * scale;
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(picture.image, (size - w) / 2 + crop.x * size, (size - h) / 2 + crop.y * size, w, h);
+}
+async function encodeIcon(picture, crop) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = ICON_SIZE;
+  drawIcon(canvas, picture, crop);
+  const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
+  let blob = await encode("image/webp");
+  if (!blob || blob.type !== "image/webp") blob = await encode("image/png");
+  if (!blob) throw new Error("This image could not be converted. Try a JPG or PNG.");
+  return blob;
+}
+// Opens the crop dialog; resolves with the cropped icon, or null if cancelled.
+function cropSeasonIcon(picture, season) {
+  const dialog = $("seasonIconCropper"), canvas = $("iconCropCanvas"), zoom = $("iconCropZoom");
+  const opener = document.activeElement;
+  const minZoom = Math.min(picture.width, picture.height) / Math.max(picture.width, picture.height);
+  zoom.min = String(Math.round(minZoom * 100) / 100);
+  const crop = { zoom: 1, x: 0, y: 0 };
+  const paint = () => { zoom.value = String(crop.zoom); $("iconCropZoomValue").textContent = Math.round(crop.zoom * 100) + "%"; drawIcon(canvas, picture, crop); };
+  const nudge = (dx, dy) => { crop.x = Math.max(-1, Math.min(1, crop.x + dx)); crop.y = Math.max(-1, Math.min(1, crop.y + dy)); paint(); };
+  $("iconCropTitle").textContent = "Crop the icon for " + season.name;
+  dialog.hidden = false;
+  paint();
+  canvas.focus();
+  return new Promise(resolve => {
+    const controller = new AbortController(), on = (element, type, handler) => element.addEventListener(type, handler, { signal: controller.signal });
+    const finish = value => { controller.abort(); dialog.hidden = true; opener?.focus?.({ preventScroll: true }); resolve(value); };
+    on(zoom, "input", () => { crop.zoom = Number(zoom.value); paint(); });
+    on($("iconCropZoomOut"), "click", () => { crop.zoom = Math.max(Number(zoom.min), Math.round((crop.zoom - 0.1) * 100) / 100); paint(); });
+    on($("iconCropZoomIn"), "click", () => { crop.zoom = Math.min(Number(zoom.max), Math.round((crop.zoom + 0.1) * 100) / 100); paint(); });
+    for (const [id, dx, dy] of [["iconCropLeft", -0.03, 0], ["iconCropRight", 0.03, 0], ["iconCropUp", 0, -0.03], ["iconCropDown", 0, 0.03]]) on($(id), "click", () => nudge(dx, dy));
+    on($("iconCropReset"), "click", () => { crop.zoom = 1; crop.x = 0; crop.y = 0; paint(); });
+    on(canvas, "keydown", event => {
+      const step = event.shiftKey ? 0.1 : 0.02;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (moves[event.key]) { event.preventDefault(); nudge(...moves[event.key]); }
+      else if (event.key === "+" || event.key === "=") { event.preventDefault(); $("iconCropZoomIn").click(); }
+      else if (event.key === "-") { event.preventDefault(); $("iconCropZoomOut").click(); }
+    });
+    let drag = null;
+    on(canvas, "pointerdown", event => { drag = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); canvas.classList.add("dragging"); });
+    on(canvas, "pointermove", event => {
+      if (!drag) return;
+      const box = canvas.getBoundingClientRect().width || 1;
+      nudge((event.clientX - drag.x) / box, (event.clientY - drag.y) / box);
+      drag = { x: event.clientX, y: event.clientY };
+    });
+    const stop = () => { drag = null; canvas.classList.remove("dragging"); };
+    on(canvas, "pointerup", stop);
+    on(canvas, "pointercancel", stop);
+    on(canvas, "wheel", event => { event.preventDefault(); crop.zoom = Math.max(Number(zoom.min), Math.min(Number(zoom.max), crop.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08))); paint(); }, { passive: false });
+    on($("iconCropCancel"), "click", () => finish(null));
+    on($("iconCropClose"), "click", () => finish(null));
+    on(dialog, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); finish(null); } });
+    on(dialog, "click", event => { if (event.target === dialog) finish(null); });
+    on($("iconCropSave"), "click", async () => {
+      try { finish(await encodeIcon(picture, crop)); }
+      catch (error) { $("seasonIconStatus").textContent = error.message; finish(null); }
+    });
+  });
 }
 async function saveSeasonIcon(season, file) {
-  if (seasonIconBusy || !canEdit) return;
+  if (seasonIconBusy || seasonLockBusy || !seasonEditingAllowed()) return;
   const status = $("seasonIconStatus");
+  let body = null;
+  if (file) {
+    let picture;
+    try { picture = await loadIconImage(file); }
+    catch (error) { status.textContent = error.message; return; }
+    try { body = await cropSeasonIcon(picture, season); }
+    finally { URL.revokeObjectURL(picture.url); }
+    if (!body) return;
+    if (body.size > 2_000_000) { status.textContent = "This image is too large. Try a smaller one."; return; }
+  }
   seasonIconBusy = true;
   status.textContent = file ? "Saving icon…" : "Removing icon…";
   renderSeasons();
   try {
-    const body = file ? await seasonIconBlob(file) : null;
-    if (body && body.size > 2_000_000) throw new Error("This image is too large. Try a smaller one.");
     const query = new URLSearchParams({ season: season.id, name: season.name });
     const response = await fetch("/api/library/season-icon?" + query, body ? { method: "PUT", headers: { "content-type": body.type }, body } : { method: "DELETE" });
     const data = await response.json().catch(() => ({}));
@@ -813,6 +950,7 @@ async function saveSeasonIcon(season, file) {
     customLibrary.seasonIcons = { ...(customLibrary.seasonIcons || {}) };
     if (data.icon) customLibrary.seasonIcons[season.id] = data.icon;
     else delete customLibrary.seasonIcons[season.id];
+    customLibrary.seasonDraftChanged = true;
     status.textContent = data.icon ? "Icon saved for " + season.name + "." : "Icon removed from " + season.name + ".";
   } catch (error) {
     status.textContent = error?.message || "The icon could not be saved. Try again.";
@@ -821,12 +959,50 @@ async function saveSeasonIcon(season, file) {
     renderSeasons();
   }
 }
-$("editSeasonIconsBtn").addEventListener("click", () => {
-  if (!canEdit || seasonIconBusy) return;
-  editingSeasonIcons = !editingSeasonIcons;
-  if (!editingSeasonIcons) $("seasonIconStatus").textContent = "";
+// "Push to live site" or keep the draft: asked when an editor presses Done with unpushed changes.
+function askPushSeasons() {
+  const dialog = $("seasonPublishDialog"), opener = document.activeElement;
+  dialog.hidden = false;
+  $("seasonPublishLive").focus();
+  return new Promise(resolve => {
+    const controller = new AbortController(), on = (element, type, handler) => element.addEventListener(type, handler, { signal: controller.signal });
+    const finish = value => { controller.abort(); dialog.hidden = true; opener?.focus?.({ preventScroll: true }); resolve(value); };
+    on($("seasonPublishLive"), "click", () => finish("push"));
+    on($("seasonPublishDraft"), "click", () => finish("draft"));
+    on($("seasonPublishClose"), "click", () => finish("draft"));
+    on(dialog, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); finish("draft"); } });
+    on(dialog, "click", event => { if (event.target === dialog) finish("draft"); });
+  });
+}
+async function publishSeasons(action) {
+  if (seasonLockBusy || seasonIconBusy || !seasonEditingAllowed()) return;
+  if (action === "discard" && !confirm("Throw away the season changes that aren't on the live site? The seasons go back to how the live site shows them.")) return;
+  const status = $("seasonIconStatus");
+  seasonLockBusy = true;
+  status.textContent = action === "discard" ? "Discarding draft…" : "Pushing to the live site…";
   renderSeasons();
+  try {
+    await seasonRequest("/api/library/season-publish", { action });
+    customLibrary.seasonDraftChanged = false;
+    status.textContent = action === "discard" ? "Draft discarded." : "Season changes are now on the live site.";
+    if (action === "discard") await refreshLibraryState(true);
+  } catch (error) {
+    status.textContent = error?.message || "The change could not be saved. Try again.";
+  } finally {
+    seasonLockBusy = false;
+    renderSeasons();
+  }
+}
+$("editSeasonIconsBtn").addEventListener("click", async () => {
+  if (!seasonEditingAllowed() || seasonIconBusy || seasonLockBusy) return;
+  if (!editingSeasonIcons) { editingSeasonIcons = true; $("seasonIconStatus").textContent = ""; renderSeasons(); return; }
+  editingSeasonIcons = false;
+  renderSeasons();
+  if (customLibrary.seasonDraftChanged && await askPushSeasons() === "push") await publishSeasons("publish");
+  else if (customLibrary.seasonDraftChanged) $("seasonIconStatus").textContent = "Saved as a draft. It isn't on the live site yet.";
 });
+$("seasonDraftPush").addEventListener("click", () => { void publishSeasons("publish"); });
+$("seasonDraftDiscard").addEventListener("click", () => { void publishSeasons("discard"); });
 $("seasonIconInput").addEventListener("change", event => {
   const file = event.target.files?.[0], season = seasonIconTarget;
   seasonIconTarget = null;
@@ -1008,19 +1184,19 @@ async function moveLibraryCard(hymns, draggedId, targetId, inFolder) {
     Array.from($("hymnList").querySelectorAll("[data-hymn-id]")).find(item => item.dataset.hymnId === draggedId)?.querySelector(".hymn-drag-handle")?.focus({ preventScroll: true });
   }
 }
-function bindTouchCardDrag(handle, item, grid, move) {
+function bindTouchCardDrag(handle, item, grid, move, { selector = ".hymn-card[data-hymn-id]", key = "hymnId", busy = () => librarySaving } = {}) {
   let start = null, targetId = null, dragging = false;
   const clear = () => { start = null;targetId = null;dragging = false;item.classList.remove("dragging");grid.querySelectorAll(".drop-target").forEach(card => card.classList.remove("drop-target")); };
   handle.addEventListener("pointerdown", event => {
-    if (event.pointerType === "mouse" || librarySaving) return;
+    if (event.pointerType === "mouse" || busy()) return;
     start = [event.clientX,event.clientY];handle.setPointerCapture(event.pointerId);
   });
   handle.addEventListener("pointermove", event => {
     if (!start) return;
     if (!dragging && Math.hypot(event.clientX-start[0],event.clientY-start[1]) < 8) return;
     dragging = true;item.classList.add("dragging");
-    const card = document.elementFromPoint(event.clientX,event.clientY)?.closest(".hymn-card[data-hymn-id]");
-    targetId = card && grid.contains(card) && card !== item ? card.dataset.hymnId : null;
+    const card = document.elementFromPoint(event.clientX,event.clientY)?.closest(selector);
+    targetId = card && grid.contains(card) && card !== item ? card.dataset[key] : null;
     grid.querySelectorAll(".drop-target").forEach(other => other.classList.toggle("drop-target", other === card && Boolean(targetId)));
     if (event.clientY < 70) window.scrollBy(0,-18);
     else if (event.clientY > innerHeight-70) window.scrollBy(0,18);
@@ -2201,6 +2377,7 @@ async function start() {
     $("projectsLink").hidden = !canEdit;
     $("signOutLink").hidden = !canEdit;
     $("securityLink").hidden = !canEdit;
+    $("accountMenu").hidden = !canEdit;
     $("libraryTools").hidden = !canEdit;
     $("timingBtn").hidden = !canEdit;
     globalThis.UpdateLog?.init(canEdit);
