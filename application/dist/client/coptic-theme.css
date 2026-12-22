@@ -416,7 +416,7 @@ html:root .update-numbers>div{padding:0 18px 18px}
 html:root .update-numbers-flag{padding:2px 10px;border-radius:999px;background:var(--gold);color:#14263d;font:700 .8rem var(--ui-font)}
 html:root .update-numbers-help{color:var(--muted);margin:0 0 12px}
 html:root .update-numbers-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
-html:root .update-numbers-row{display:grid;grid-template-columns:minmax(96px,auto) 1fr auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+html:root .update-numbers-row{display:grid;grid-template-columns:auto minmax(80px,auto) 1fr auto auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 html:root .update-numbers-row.is-changed{border-color:var(--gold)}
 html:root .update-numbers-version{font:600 1rem var(--ui-font);white-space:nowrap}
 html:root .update-numbers-version s{color:var(--muted)}
@@ -424,9 +424,28 @@ html:root .update-numbers-meta{color:var(--muted);min-width:0;overflow:hidden;te
 html:root .update-numbers-major{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
 html:root .update-numbers-major input{width:20px;height:20px}
 html:root .update-numbers-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
-@media (max-width:640px){html:root .update-numbers-row{grid-template-columns:1fr auto}html:root .update-numbers-meta{grid-column:1/-1;grid-row:2;white-space:normal}}
+@media (max-width:640px){html:root .update-numbers-row{grid-template-columns:auto 1fr auto auto}html:root .update-numbers-meta{grid-column:1/-1;grid-row:2;white-space:normal}}
 
 html:root .season-title-row{display:flex;align-items:center;gap:clamp(14px,2.5vw,28px)}
 html:root .season-title-row h1{margin:0;min-width:0;overflow-wrap:anywhere}
 html:root .season-title-icon{flex:none;display:block;width:clamp(64px,9vw,112px);height:clamp(64px,9vw,112px);margin:0;border:1.5px solid var(--gold);border-radius:50%;background:var(--surf);overflow:hidden;box-shadow:var(--shadow)}
 html:root .season-title-icon[hidden]{display:none}
+
+html:root .update-numbers-pick{display:grid;place-items:center;min-width:32px;min-height:44px;cursor:pointer}
+html:root .update-numbers-pick input{width:20px;height:20px}
+html:root .update-manage-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+html:root .update-manage-hint{flex:1;min-width:180px;color:var(--muted)}
+html:root .update-delete:not(:disabled){color:#a32020;border-color:currentColor}
+html[data-theme="dark"]:root .update-delete:not(:disabled){color:#ff9d8f}
+html:root .update-manage-edit{grid-column:1/-1;display:grid;gap:8px;margin-top:6px}
+html:root .update-manage-edit textarea{width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);font:1rem/1.5 var(--ui-font);resize:vertical}
+html:root .update-manage-note{margin:0;color:var(--muted);font-size:.9rem}
+html:root .update-numbers-row.is-editing{border-color:var(--gold)}
+
+html:root .update-numbers>summary{list-style:none}
+html:root .update-numbers>summary::-webkit-details-marker{display:none}
+html:root .update-numbers>summary:hover{background:var(--surf-hover);border-radius:14px}
+html:root .update-numbers-chevron{margin-left:auto;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line-strong);border-radius:50%;color:var(--gold-text);transition:transform .2s ease}
+html:root .update-numbers[open] .update-numbers-chevron{transform:rotate(180deg)}
+html[dir="rtl"]:root .update-numbers-chevron{margin-left:0;margin-right:auto}
+@media (prefers-reduced-motion:reduce){html:root .update-numbers-chevron{transition:none}}

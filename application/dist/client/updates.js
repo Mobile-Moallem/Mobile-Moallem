@@ -199,9 +199,14 @@
 
   // "Update numbers": staging's updates, oldest first, renumbered 1.0, 1.1, 1.2… with a jump to the
   // next whole number at each one ticked Major. Saving also replaces the live site's Update Log.
+  function chevronIcon() {
+    const icon = el("span", { className: "update-numbers-chevron", "aria-hidden": "true" });
+    icon.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    return icon;
+  }
   function numbersPanel() {
     return el("details", { className: "update-numbers", id: "updateNumbers" },
-      el("summary", {}, el("span", { text: "Update numbers" }), el("span", { className: "update-numbers-flag", id: "updateNumbersFlag", hidden: true, text: "Needs fixing" })),
+      el("summary", {}, el("span", { text: "Manage past updates" }), el("span", { className: "update-numbers-flag", id: "updateNumbersFlag", hidden: true, text: "Needs fixing" }), chevronIcon()),
       el("div", { id: "updateNumbersBody" }, el("p", { className: "update-empty", text: "Loading updates…" })));
   }
   async function fillNumbers() {
@@ -214,6 +219,48 @@
     $("updateNumbersFlag").hidden = !data.needsFix;
     if (data.needsFix) $("updateNumbers").open = true;
     const majors = new Set(data.updates.filter(update => update.major).map(update => update.id));
+    const selected = new Set();
+    let editing = null;
+    const manage = async (body, message) => {
+      status.textContent = "Saving…";
+      try {
+        await postJson("/api/updates/manage", body);
+        pendingState = null;
+        await renderPending(message + (data.copiesToLive ? " The live site now shows the same list." : ""), true);
+        $("updateNumbers").open = true;
+      } catch (error) { status.textContent = error.message; }
+    };
+    const toolbar = el("div", { className: "update-manage-toolbar" });
+    const drawToolbar = () => {
+      const count = selected.size;
+      const merge = el("button", { className: "button button-outline", type: "button", text: "Merge selected (" + count + ")", disabled: count < 2 });
+      const remove = el("button", { className: "button button-outline update-delete", type: "button", text: "Delete selected (" + count + ")", disabled: !count });
+      merge.addEventListener("click", () => {
+        const chosen = data.updates.filter(update => selected.has(update.id));
+        if (!window.confirm("Merge " + chosen.map(update => update.current).join(", ") + " into one update? It keeps every note and the date of the newest one. The updates after it are renumbered.")) return;
+        void manage({ action: "merge", ids: chosen.map(update => update.id) }, chosen.length + " updates merged into one.");
+      });
+      remove.addEventListener("click", () => {
+        const chosen = data.updates.filter(update => selected.has(update.id));
+        if (!window.confirm("Delete " + (chosen.length === 1 ? "Update " + chosen[0].current : chosen.length + " updates (" + chosen.map(update => update.current).join(", ") + ")") + " from the Update Log on both sites? The updates after it are renumbered.")) return;
+        void manage({ action: "delete", ids: chosen.map(update => update.id) }, chosen.length === 1 ? "Update deleted." : chosen.length + " updates deleted.");
+      });
+      toolbar.replaceChildren(el("span", { className: "update-manage-hint", text: count ? (count === 1 ? "1 update selected" : count + " updates selected") : "Select updates to merge or delete them." }), merge, remove);
+    };
+    const editor = update => {
+      const area = el("textarea", { rows: String(Math.min(12, Math.max(3, update.notes.length + 1))), "aria-label": "Notes for Update " + update.current, lang: "en", dir: "auto" });
+      area.value = update.notes.join("\n");
+      const save = el("button", { className: "button button-gold update-button-small", type: "submit", text: "Save notes" });
+      const cancel = el("button", { className: "button button-outline update-button-small", type: "button", text: "Cancel", onclick: () => { editing = null; draw(); } });
+      const form = el("form", { className: "update-manage-edit", onsubmit: event => {
+        event.preventDefault();
+        const notes = area.value.split("\n").map(line => line.trim()).filter(Boolean);
+        if (!notes.length) { status.textContent = "An update needs at least one note. Delete it instead."; area.focus(); return; }
+        void manage({ action: "edit", ids: [update.id], notes }, "Update " + update.current + " saved.");
+      } }, el("p", { className: "update-manage-note", text: "One note per line." }), area, el("div", { className: "pending-item-actions" }, cancel, save));
+      setTimeout(() => area.focus(), 0);
+      return form;
+    };
     const rows = el("ol", { className: "update-numbers-list" });
     const status = el("p", { className: "pending-status", role: "status", "aria-live": "polite" });
     const numberFor = () => {
@@ -227,16 +274,25 @@
         box.checked = majors.has(update.id);
         box.addEventListener("change", () => { if (box.checked) majors.add(update.id); else majors.delete(update.id); draw(); rows.querySelectorAll("input")[index]?.focus(); });
         const changed = update.current !== numbers[index];
-        return el("li", { className: "update-numbers-row" + (changed ? " is-changed" : "") },
+        const pick = el("input", { type: "checkbox", "aria-label": "Select Update " + update.current });
+        pick.checked = selected.has(update.id);
+        pick.addEventListener("change", () => { if (pick.checked) selected.add(update.id); else selected.delete(update.id); drawToolbar(); });
+        const edit = el("button", { className: "button button-outline update-button-small", type: "button", text: "Edit", "aria-label": "Edit Update " + update.current });
+        edit.addEventListener("click", () => { editing = update.id; draw(); });
+        return el("li", { className: "update-numbers-row" + (changed ? " is-changed" : "") + (editing === update.id ? " is-editing" : "") },
+          el("label", { className: "update-numbers-pick" }, pick),
           el("span", { className: "update-numbers-version" },
             changed ? el("s", { text: update.current }) : null, changed ? " → " : null, el("strong", { text: numbers[index] })),
           el("span", { className: "update-numbers-meta" }, el("span", { text: formatDate(update.approvedAt) }), " · ",
             el("span", { text: update.notes.length === 1 ? "1 change" : update.notes.length + " changes" }), " · ",
             el("span", { className: "update-numbers-first", lang: "en", dir: "auto", text: update.notes[0] || "" })),
-          el("label", { className: "update-numbers-major" }, box, el("span", { text: "Major" })));
+          edit,
+          el("label", { className: "update-numbers-major" }, box, el("span", { text: "Major" })),
+          editing === update.id ? editor(update) : null);
       }));
     };
     draw();
+    drawToolbar();
     const save = el("button", { className: "button button-gold", type: "button", text: data.copiesToLive ? "Save numbers and copy to the live site" : "Save numbers" });
     save.addEventListener("click", async () => {
       if (data.copiesToLive && !window.confirm("Save these numbers and replace the live site's Update Log with this list? Anything the live site's log has that isn't in this list is removed from it.")) return;
@@ -263,8 +319,8 @@
       } catch (error) { status.textContent = error.message; rescue.disabled = false; }
     });
     box.replaceChildren(
-      el("p", { className: "update-numbers-help", text: "Updates count up in date order: 1.0, 1.1, 1.2… Tick Major on an update to make it the next whole number (for example 2.0). The live site's Update Log is always a copy of this list." }),
-      rows, el("div", { className: "update-numbers-actions" }, rescue, save), status);
+      el("p", { className: "update-numbers-help", text: "Updates count up in date order: 1.0, 1.1, 1.2… Tick Major on an update to make it the next whole number (for example 2.0). Edit an update's notes, or select updates to merge or delete them. The live site's Update Log is always a copy of this list." }),
+      toolbar, rows, el("div", { className: "update-numbers-actions" }, rescue, save), status);
   }
 
   // Update Log popup: every published update as a row that unrolls to show its notes.

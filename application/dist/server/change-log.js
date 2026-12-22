@@ -309,6 +309,51 @@ export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTa
     }
     return json({ imported: found.length, liveCopied: true, latest: numbered.length ? version(numbered.at(-1).next) : null });
   }
+  // Edit, merge or delete past updates on staging. Afterwards every update is numbered again in date
+  // order (major jumps kept) and the live site gets the new list. A backup is kept each time.
+  if (url.pathname === "/api/updates/manage" && request.method === "POST") {
+    const items = await stagingHistory(db), byId = new Map(items.map(item => [item.id, item]));
+    const ids = Array.isArray(body.ids) ? [...new Set(body.ids)] : [];
+    if (!ids.length || ids.length > 500 || !ids.every(id => typeof id === "string" && byId.has(id))) return json({ error: "Those updates changed meanwhile. Reload and try again." }, 409);
+    let kept = items, mergedInto = null;
+    const majors = keptMajors(items);
+    if (body.action === "edit") {
+      if (ids.length !== 1) return json({ error: "Edit one update at a time." }, 400);
+      const notes = Array.isArray(body.notes) ? body.notes.map(note => clean(note)).filter(Boolean) : [];
+      if (!notes.length || notes.length > 300) return json({ error: "An update needs at least one note. Delete it instead." }, 400);
+      kept = items.map(item => item.id === ids[0] ? { ...item, row: { ...item.row, notes_json: JSON.stringify(notes) } } : item);
+    } else if (body.action === "merge") {
+      if (ids.length < 2) return json({ error: "Choose at least two updates to merge." }, 400);
+      // The merged update takes the newest date (when the last of them was published) and keeps
+      // every note, oldest first, without repeats.
+      const chosen = items.filter(item => ids.includes(item.id));
+      const target = chosen.at(-1);
+      const notes = [...new Set(chosen.flatMap(item => JSON.parse(item.row.notes_json || "[]")))];
+      if (chosen.some(item => majors.has(item.id))) majors.add(target.id);
+      mergedInto = target.id;
+      kept = items.filter(item => !ids.includes(item.id) || item.id === target.id)
+        .map(item => item.id === target.id ? { ...item, row: { ...item.row, notes_json: JSON.stringify(notes) } } : item);
+    } else if (body.action === "delete") {
+      kept = items.filter(item => !ids.includes(item.id));
+    } else return json({ error: "Unknown change." }, 400);
+    const numbered = numberHistory(kept, new Set([...majors].filter(id => kept.some(item => item.id === id))));
+    await ensureBackupTable(db);
+    await db.prepare("INSERT INTO site_updates_backup (id,rows_json,email,created_at) VALUES (?,?,?,?)").bind(crypto.randomUUID(), JSON.stringify({ staging: items.map(item => item.row), action: body.action }), editorEmail(request), now).run();
+    await db.batch([
+      db.prepare("DELETE FROM site_updates"),
+      ...numbered.map(({ row, next }) => db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_by,approved_at) VALUES (?,?,?,?,?,?)")
+        .bind(row.id, next.major, next.minor, row.notes_json, row.approved_by ?? null, row.approved_at)),
+      ...(mergedInto ? ids.filter(id => id !== mergedInto).map(id => db.prepare("UPDATE change_log SET update_id = ? WHERE update_id = ?").bind(mergedInto, id)) : [])
+    ]);
+    if (liveDb) {
+      try { await mirrorToLive(db, liveDb); }
+      catch (error) {
+        console.error("Update log: could not copy the list to the live site", error);
+        return json({ saved: true, liveCopied: false, error: "Saved on staging, but the live site could not be updated. Try again." }, 502);
+      }
+    }
+    return json({ saved: true, liveCopied: Boolean(liveDb), count: numbered.length });
+  }
   if (url.pathname === "/api/updates/renumber" && request.method === "POST") {
     const items = await stagingHistory(db);
     const order = items.map(item => item.id);

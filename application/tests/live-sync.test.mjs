@@ -218,3 +218,27 @@ test("a past update that only the live site has can be copied to staging once, a
   assert.deepEqual((await (await call('/api/updates/live-only',{headers:editor})).json()).updates,[]);
   assert.equal((await (await call('/api/updates/pending',{headers:editor})).json()).nextVersion.minor,'1.4');
 });
+
+test('past updates can be edited, merged and deleted on staging; numbers follow and the live site gets the list',async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,init),e);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined};
+  await call('/api/updates',{},liveEnv);await call('/api/updates');
+  const add=(id,major,minor,at,notes)=>staging.db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_at) VALUES (?,?,?,?,?)").run(id,major,minor,JSON.stringify(notes),at);
+  add('a',1,0,100,['First']);add('b',1,1,200,['Second','Shared']);add('c',1,2,300,['Third','Shared']);add('d',2,0,400,['Redesign']);add('e',2,1,500,['After']);
+  const list=async e=>(await (await call('/api/updates',{},e)).json()).updates.map(u=>[u.version,u.notes.join('+')]);
+
+  assert.equal((await post('/api/updates/manage',{action:'edit',ids:['a'],notes:['  ','']})).status,400,'an update keeps at least one note');
+  assert.equal((await post('/api/updates/manage',{action:'edit',ids:['a'],notes:['First, reworded',' Extra ']})).status,200);
+  assert.equal((await post('/api/updates/manage',{action:'merge',ids:['b']})).status,400,'merging needs two');
+  assert.equal((await post('/api/updates/manage',{action:'merge',ids:['b','c']})).status,200);
+  assert.deepEqual(await list(env),[['2.1','After'],['2.0','Redesign'],['1.1','Second+Shared+Third'],['1.0','First, reworded+Extra']],'merged into one, notes kept once, major kept');
+  assert.equal((await post('/api/updates/manage',{action:'delete',ids:['a']})).status,200);
+  for(const e of [env,liveEnv]) assert.deepEqual(await list(e),[['2.1','After'],['2.0','Redesign'],['1.0','Second+Shared+Third']]);
+  assert.equal((await post('/api/updates/manage',{action:'delete',ids:['gone']})).status,409);
+  assert.equal(staging.db.prepare('SELECT count(*) n FROM site_updates_backup').get().n,3,'a backup before each change');
+  const livePost=await call('/api/updates/manage',{method:'POST',headers:{...editor,'content-type':'application/json',origin:'https://test.local'},body:JSON.stringify({action:'delete',ids:['d']})},liveEnv);
+  assert.equal(livePost.status,403,'the live site cannot change its Update Log');
+});
