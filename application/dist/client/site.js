@@ -653,6 +653,7 @@ function seasonIconSlot(season) {
 const DEFAULT_PUBLIC_SEASONS = new Set(["annual", "kiahk"]);
 let seasonLockBusy = false;
 function seasonIsPublic(seasonId) {
+  if (customLibrary.seasonLocking === false) return true;
   const locked = customLibrary.seasonLocks?.[seasonId];
   return typeof locked === "boolean" ? !locked : DEFAULT_PUBLIC_SEASONS.has(seasonId);
 }
@@ -690,7 +691,9 @@ function renderSeasons() {
   iconButton.disabled = seasonIconBusy || seasonLockBusy;
   iconButton.setAttribute("aria-pressed", String(editIcons));
   $("editSeasonIconsLabel").textContent = editIcons ? "Done" : "Edit seasons";
+  const locking = customLibrary.seasonLocking !== false;
   $("seasonIconHelp").hidden = !editIcons;
+  $("seasonIconHelp").textContent = locking ? "Choose any image for a season's circle (it is cropped to a square), and lock a season to show Coming Soon! to the public." : "Choose any image for a season's circle (it is cropped to a square). Icons show on both sites. Lock and unlock seasons on the live site.";
   nav.classList.toggle("season-icons-editing", editIcons);
   const readyGrid = document.createElement("div");
   readyGrid.className = "season-section season-ready-grid";
@@ -738,6 +741,7 @@ function renderSeasons() {
         remove.addEventListener("click", () => { void saveSeasonIcon(season, null); });
         actions.append(remove);
       }
+      if (locking) {
       const lock = document.createElement("button");
       lock.type = "button";
       lock.className = "button button-outline season-lock-button";
@@ -746,9 +750,10 @@ function renderSeasons() {
       lock.disabled = seasonLockBusy;
       lock.addEventListener("click", () => { void saveSeasonLock(season, available); });
       actions.append(lock);
+      }
       card.append(actions);
     }
-    if (!available || completeCount || editIcons) {
+    if (!available || completeCount || (editIcons && locking)) {
       const status = document.createElement("span");
       status.className = "season-status " + (available ? "season-synced" : "season-soon");
       status.textContent = !available ? "Coming Soon!" : completeCount ? completeCount + " synced" : "Open to everyone";
