@@ -100,3 +100,21 @@ test('a shared SEASON_ICONS bucket shows one upload on both staging and the live
   for(const site of [staging,live]) assert.equal((await (await site.call('/api/library')).json()).seasonIcons.annual,undefined);
   assert.deepEqual([...shared.objects.keys()],['season-icons/manifest.json']);
 });
+
+test('editors lock and unlock seasons; the library reports the choice to everyone',async()=>{
+  const f=fixture();
+  const lock=(body,headers=f.editor)=>f.call('/api/library/season-lock',{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.deepEqual((await (await f.call('/api/library')).json()).seasonLocks,{});
+  assert.equal((await lock({seasonId:'nayrouz',locked:false,name:'Nayrouz'})).status,200);
+  assert.equal((await lock({seasonId:'kiahk',locked:true})).status,200);
+  assert.deepEqual((await (await f.call('/api/library')).json()).seasonLocks,{nayrouz:false,kiahk:true});
+  assert.equal((await lock({seasonId:'kiahk',locked:false})).status,200);
+  assert.equal((await (await f.call('/api/library')).json()).seasonLocks.kiahk,false);
+  assert.equal((await lock({seasonId:'kiahk',locked:true},{origin:'https://test.local'})).status,403);
+  assert.equal((await lock({seasonId:'kiahk',locked:true},{...f.editor,origin:'https://evil.example'})).status,403);
+  assert.equal((await lock({seasonId:'Bad!',locked:true})).status,400);
+  assert.equal((await lock({seasonId:'kiahk',locked:'yes'})).status,400);
+  assert.equal((await (await f.call('/api/library')).json()).seasonLocks.kiahk,false);
+  const log=f.db.prepare("SELECT target_id,summary FROM change_log WHERE kind='season-lock' ORDER BY target_id").all().map(row=>row.target_id+': '+row.summary);
+  assert.deepEqual(log,['kiahk: Opened the season Kiahk to everyone','nayrouz: Opened the season Nayrouz to everyone']);
+});

@@ -648,6 +648,33 @@ function seasonIconSlot(season) {
   }
   return slot;
 }
+// Seasons are open to everyone or locked ("Coming Soon!"). Editors choose per season; a season with
+// no saved choice keeps the original default: Annual and Kiahk open, the rest locked.
+const DEFAULT_PUBLIC_SEASONS = new Set(["annual", "kiahk"]);
+let seasonLockBusy = false;
+function seasonIsPublic(seasonId) {
+  const locked = customLibrary.seasonLocks?.[seasonId];
+  return typeof locked === "boolean" ? !locked : DEFAULT_PUBLIC_SEASONS.has(seasonId);
+}
+async function saveSeasonLock(season, locked) {
+  if (seasonLockBusy || !canEdit) return;
+  const status = $("seasonIconStatus");
+  seasonLockBusy = true;
+  status.textContent = locked ? "Locking " + season.name + "…" : "Unlocking " + season.name + "…";
+  renderSeasons();
+  try {
+    const response = await fetch("/api/library/season-lock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ seasonId: season.id, locked, name: season.name }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The season could not be changed. Try again.");
+    customLibrary.seasonLocks = { ...(customLibrary.seasonLocks || {}), [season.id]: data.locked };
+    status.textContent = data.locked ? season.name + " now shows Coming Soon! to the public." : season.name + " is now open to everyone.";
+  } catch (error) {
+    status.textContent = error?.message || "The season could not be changed. Try again.";
+  } finally {
+    seasonLockBusy = false;
+    renderSeasons();
+  }
+}
 function renderSeasons() {
   const nav = $("seasonNav");
   nav.replaceChildren();
@@ -660,9 +687,9 @@ function renderSeasons() {
   const editIcons = canEdit && editingSeasonIcons;
   const iconButton = $("editSeasonIconsBtn");
   iconButton.hidden = !canEdit;
-  iconButton.disabled = seasonIconBusy;
+  iconButton.disabled = seasonIconBusy || seasonLockBusy;
   iconButton.setAttribute("aria-pressed", String(editIcons));
-  $("editSeasonIconsLabel").textContent = editIcons ? "Done" : "Edit icons";
+  $("editSeasonIconsLabel").textContent = editIcons ? "Done" : "Edit seasons";
   $("seasonIconHelp").hidden = !editIcons;
   nav.classList.toggle("season-icons-editing", editIcons);
   const readyGrid = document.createElement("div");
@@ -670,7 +697,7 @@ function renderSeasons() {
   const upcomingGrid = document.createElement("div");
   upcomingGrid.className = "season-section season-upcoming-grid";
   for (let season of seasons.filter(s => s.name.toLocaleLowerCase().includes(query))) {
-    const available = ["annual", "kiahk"].includes(season.id);
+    const available = seasonIsPublic(season.id);
     const accessible = available || canEdit;
     const icon = customLibrary.seasonIcons?.[season.id];
     if (icon) season = { ...season, icon };
@@ -711,12 +738,20 @@ function renderSeasons() {
         remove.addEventListener("click", () => { void saveSeasonIcon(season, null); });
         actions.append(remove);
       }
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "button button-outline season-lock-button";
+      lock.textContent = available ? "Lock season" : "Unlock season";
+      lock.setAttribute("aria-label", (available ? "Lock " : "Unlock ") + season.name + (available ? " (show Coming Soon! to the public)" : " (open it to everyone)"));
+      lock.disabled = seasonLockBusy;
+      lock.addEventListener("click", () => { void saveSeasonLock(season, available); });
+      actions.append(lock);
       card.append(actions);
     }
-    if (!available || completeCount) {
+    if (!available || completeCount || editIcons) {
       const status = document.createElement("span");
       status.className = "season-status " + (available ? "season-synced" : "season-soon");
-      status.textContent = available ? completeCount + " synced" : "Sync coming soon";
+      status.textContent = !available ? "Coming Soon!" : completeCount ? completeCount + " synced" : "Open to everyone";
       card.append(status);
     }
     (available ? readyGrid : upcomingGrid).append(card);
@@ -1674,8 +1709,8 @@ async function route() {
     void saveDraft(pending);
   }
   const path = decodeURIComponent(location.hash.slice(2));
-  const requestedSeason = path.startsWith("season/") ? path.slice(7) : path.startsWith("hymn/") ? path.split("/")[1] : null;
-  if (!canEdit && requestedSeason && !["annual", "kiahk"].includes(requestedSeason)) {
+  const requestedSeason = path.startsWith("season/") ? path.slice(7) : path.startsWith("hymn/") || path.startsWith("folder/") ? path.split("/")[1] : null;
+  if (!canEdit && requestedSeason && !seasonIsPublic(requestedSeason)) {
     location.hash = "#/seasons";
     showScreen("seasons");
     return;

@@ -20,7 +20,8 @@
   function collectEntries(index) {
     const seasonName = new Map(seasonsList().map(s => [s.id, s.name]));
     const state = libraryState(), lib = library(), canSeeAll = editor();
-    const visible = id => canSeeAll || PUBLIC_SEASONS.has(id.split("/")[0]);
+    const isPublic = typeof seasonIsPublic === "function" ? seasonIsPublic : season => PUBLIC_SEASONS.has(season);
+    const visible = id => canSeeAll || isPublic(id.split("/")[0]);
     const categoryName = new Map();
     for (const [id, , category] of index.hymns) categoryName.set(id.split("/").slice(0, 2).join("/"), category);
     for (const c of lib.categories || []) categoryName.set(c.season + "/" + c.id, c.name);

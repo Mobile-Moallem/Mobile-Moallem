@@ -118,6 +118,11 @@ async function initializeLibrarySchema(db) {
     title_key TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS season_access (
+    season_id TEXT PRIMARY KEY NOT NULL,
+    locked INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS season_presentation (
     season_id TEXT PRIMARY KEY NOT NULL,
     icon_key TEXT,
@@ -240,6 +245,8 @@ async function listLibrary(request, env) {
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
   const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order FROM hymn_library_presentation").all()).results || [];
   const seasonIcons = Object.fromEntries(Object.entries(await seasonIconKeys(env)).map(([seasonId, icon]) => [seasonId, "/api/media/" + icon.key]));
+  const lockRows = (await env.DB.prepare("SELECT season_id,locked FROM season_access").all()).results || [];
+  const seasonLocks = Object.fromEntries(lockRows.filter(row => validNodeId(row.season_id)).map(row => [row.season_id, Boolean(row.locked)]));
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
@@ -250,6 +257,7 @@ async function listLibrary(request, env) {
     categories: rows.filter(row => row.node_type === "category" && (editor || visibleCategories.has(row.node_id))).map(row => ({ id: row.node_id, season: row.season_id, name: row.name, custom: true, status: row.status })),
     hymnState,
     seasonIcons,
+    seasonLocks,
     hymns: visibleHymns.map(row => ({
       id: row.node_id, name: row.name, season: row.season_id, category: row.category_id, source: "Custom", custom: true,
       project: row.hymn_id ? { hymnId: row.hymn_id, title: row.title, season: row.season, service: row.service, status: row.hymn_status,
@@ -341,6 +349,21 @@ async function serveSeasonIcon(request, env, key) {
   headers.set("cache-control", "public, max-age=31536000, immutable");
   headers.set("x-content-type-options", "nosniff");
   return new Response(request.method === "HEAD" ? null : object.body, { headers });
+}
+
+// Locked seasons show "Coming Soon!" to the public; editors can still open them. Seasons with no
+// saved choice follow the site's default (Annual and Kiahk open, the rest locked).
+async function updateSeasonLock(request, env) {
+  if (!isEditor(request)) return json({ error: "Only an editor can lock or unlock seasons." }, 403);
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid season change." }, 400); }
+  const seasonId = body?.seasonId;
+  if (!validNodeId(seasonId) || typeof body.locked !== "boolean") return json({ error: "Invalid season change." }, 400);
+  await ensureLibrarySchema(env.DB);
+  await env.DB.prepare(`INSERT INTO season_access (season_id,locked,updated_at) VALUES (?,?,?)
+    ON CONFLICT(season_id) DO UPDATE SET locked = excluded.locked, updated_at = excluded.updated_at`).bind(seasonId, body.locked ? 1 : 0, Date.now()).run();
+  return json({ seasonId, locked: body.locked });
 }
 
 async function updateHymnLibraryState(request, env) {
@@ -865,6 +888,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library" && request.method === "GET") return await listLibrary(request, env);
       if (url.pathname === "/api/library/hymn-state" && request.method === "POST") return await updateHymnLibraryState(request, env);
       if (url.pathname === "/api/library/season-icon" && ["PUT", "DELETE"].includes(request.method)) return await updateSeasonIcon(request, env);
+      if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");
       if (url.pathname === "/api/library/category" && request.method === "POST") return await createLibraryNode(request, env, "category");
       if (url.pathname === "/api/library/hymn" && request.method === "POST") return await createLibraryNode(request, env, "hymn");
