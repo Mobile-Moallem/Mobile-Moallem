@@ -160,6 +160,9 @@
       el("a", { className: "update-link", href: "#/updates", text: "See published updates →" }),
       el("p", { className: "pending-status", id: "pendingStatus", role: "status", "aria-live": "polite" }),
       entries.length ? list : el("p", { className: "update-empty", text: "No pending changes. New edits will show up here." }),
+      ...(pendingState.waitingForPush ? [el("p", { className: "update-waiting" },
+        el("span", { text: pendingState.waitingForPush === 1 ? "1 more note is waiting until its change is pushed to the live site." : pendingState.waitingForPush + " more notes are waiting until their changes are pushed to the live site." }), " ",
+        el("a", { className: "update-link", href: "#/sync", text: "Push to live site →" }))] : []),
       addForm,
       approve
     );

@@ -81,7 +81,7 @@ function state(onStaging, onLive, stagingUpdated, liveUpdated) {
   return liveUpdated > stagingUpdated ? "live-newer" : "staging-newer";
 }
 
-export async function compareSites(env) {
+export async function compareSites(env, { media = true } = {}) {
   const [stagingNodes, liveNodes] = await Promise.all([rows(env.DB, "SELECT * FROM library_nodes"), rows(env.LIVE_DB, "SELECT * FROM library_nodes")]);
   const nodeMap = list => new Map(list.map(row => [row.node_id, row]));
   const sNodes = nodeMap(stagingNodes), lNodes = nodeMap(liveNodes);
@@ -98,6 +98,7 @@ export async function compareSites(env) {
       item.staging.push(a); item.live.push(b);
       if (a.size) item.onStaging = true;
       if (b.size) item.onLive = true;
+      if (spec.table === "hymn_projects") item.stagingProject = a.get("") || null;
       for (const row of a.values()) for (const column of MEDIA_COLUMNS) if (row[column]) item.keys.add(row[column]);
     }
   }
@@ -129,18 +130,20 @@ export async function compareSites(env) {
     if (!item.areas.size) continue;
     const stagingUpdated = latest(item.staging), liveUpdated = latest(item.live);
     differences.push({ kind: "hymn", id: item.id, title: title(item.id), season: seasonOf(item.id), state: state(item.onStaging, item.onLive, stagingUpdated, liveUpdated),
-      areas: item.onStaging && item.onLive ? sortAreas(item.areas) : ["Whole hymn"], stagingUpdated: stagingUpdated || null, liveUpdated: liveUpdated || null, keys: [...item.keys] });
+      areas: item.onStaging && item.onLive ? sortAreas(item.areas) : ["Whole hymn"],
+      // A hymn goes live only once it is marked complete on staging.
+      complete: !item.stagingProject || item.stagingProject.status === "complete", stagingUpdated: stagingUpdated || null, liveUpdated: liveUpdated || null, keys: [...item.keys] });
   }
   for (const id of new Set([...sNodes.keys(), ...lNodes.keys()])) {
     const a = sNodes.get(id), b = lNodes.get(id), type = (a || b).node_type;
     if (type === "hymn" || (a && b && comparable(a) === comparable(b))) continue;
     const areas = !a || !b ? ["Added to the library"] : [a.name !== b.name ? "Title" : "Place in the library"];
     differences.push({ kind: type, id, title: (a || b).name, season: (a || b).season_id || null, state: state(Boolean(a), Boolean(b), Number(a?.updated_at) || 0, Number(b?.updated_at) || 0),
-      areas, stagingUpdated: Number(a?.updated_at) || null, liveUpdated: Number(b?.updated_at) || null, keys: [] });
+      areas, complete: true, stagingUpdated: Number(a?.updated_at) || null, liveUpdated: Number(b?.updated_at) || null, keys: [] });
   }
 
   // Recordings and scores that staging's copy uses but the live site's storage doesn't have yet.
-  if (env.LIVE_MEDIA && env.BUCKET) {
+  if (media && env.LIVE_MEDIA && env.BUCKET) {
     let checked = 0;
     for (const item of differences) {
       item.filesToCopy = 0;
@@ -204,7 +207,9 @@ async function copyItem({ from, to }, item, areas, now) {
   for (const spec of tables) {
     const area = column => spec.areas?.[column] || spec.label;
     const [source, target] = await Promise.all([rowsFor(from, spec, item.id), rowsFor(to, spec, item.id)]);
-    const stamp = row => ("updated_at" in row ? { ...row, updated_at: now } : row);
+    // A bring-back marks staging as just changed; a push keeps staging's own times, so the live copy
+    // never looks newer than the staging work it came from.
+    const stamp = row => ("updated_at" in row && now != null ? { ...row, updated_at: now } : row);
     if (spec.many) {
       if (!whole && !areas.has(spec.label)) continue;
       await to.prepare(`DELETE FROM ${spec.table} WHERE ${spec.key} = ?`).bind(item.id).run();
@@ -221,7 +226,7 @@ async function copyItem({ from, to }, item, areas, now) {
       const set = columns.filter(c => c in s);
       if ("updated_at" in t) set.push("updated_at");
       await to.prepare(`UPDATE ${spec.table} SET ${set.map(c => c + " = ?").join(", ")} WHERE ${spec.key} = ?`)
-        .bind(...set.map(c => (c === "updated_at" ? now : s[c] ?? null)), item.id).run();
+        .bind(...set.map(c => (c === "updated_at" ? now ?? s.updated_at ?? t.updated_at : s[c] ?? null)), item.id).run();
     }
     for (const c of MEDIA_COLUMNS) if (s[c] && (whole || columns.includes(c))) keys.add(s[c]);
   }
@@ -247,18 +252,22 @@ async function historyTable(db) {
 // Copy chosen parts of chosen items. direction "bring-back" copies live -> staging (only items whose
 // live copy is newer or live-only); "push" (staging -> live) comes later.
 export async function copyBetweenSites(env, direction, choices, email) {
-  const report = await compareSites(env);
-  const allowed = direction === "bring-back" ? new Set(["live-newer", "live-only"]) : new Set();
+  const report = await compareSites(env, { media: false });
+  const allowed = direction === "bring-back" ? new Set(["live-newer", "live-only"]) : new Set(["staging-newer", "staging-only"]);
+  const stale = direction === "bring-back" ? "The sites changed. Compare again and choose what to bring back." : "The sites changed. Compare again and choose what to push.";
   const byKey = new Map(report.differences.map(item => [item.kind + ":" + item.id, item]));
   const plan = [];
   for (const choice of choices) {
     const item = byKey.get(choice.kind + ":" + choice.id);
-    if (!item || !allowed.has(item.state)) return { error: "The sites changed. Compare again and choose what to bring back.", status: 409 };
+    if (!item || !allowed.has(item.state)) return { error: stale, status: 409 };
     const areas = new Set(choice.areas);
-    if (!areas.size || [...areas].some(area => !item.areas.includes(area))) return { error: "The sites changed. Compare again and choose what to bring back.", status: 409 };
+    if (!areas.size || [...areas].some(area => !item.areas.includes(area))) return { error: stale, status: 409 };
+    if (direction === "push" && !item.complete) return { error: "Mark " + item.title + " complete on staging before pushing it.", status: 409 };
     plan.push({ item, areas });
   }
-  const sites = direction === "bring-back" ? { from: env.LIVE_DB, to: env.DB, fromMedia: env.LIVE_MEDIA, toMedia: env.BUCKET } : null;
+  const sites = direction === "bring-back"
+    ? { from: env.LIVE_DB, to: env.DB, fromMedia: env.LIVE_MEDIA, toMedia: env.BUCKET }
+    : { from: env.DB, to: env.LIVE_DB, fromMedia: env.BUCKET, toMedia: env.LIVE_MEDIA };
   await historyTable(env.DB);
   const batch = crypto.randomUUID(), now = Date.now();
   let files = 0;
@@ -266,7 +275,7 @@ export async function copyBetweenSites(env, direction, choices, email) {
     const saved = await snapshot(sites.to, item);
     await env.DB.prepare("INSERT INTO live_sync_history (batch_id,item_id,kind,direction,snapshot_json,email,created_at) VALUES (?,?,?,?,?,?,?)")
       .bind(batch, item.id, item.kind, direction, JSON.stringify(saved), email || null, now).run();
-    const keys = await copyItem(sites, item, areas, now);
+    const keys = await copyItem(sites, item, areas, direction === "push" ? null : now);
     files += await copyMedia(sites.fromMedia, sites.toMedia, keys);
   }
   return { batch, items: plan.length, files };
@@ -296,15 +305,24 @@ export async function copyResponse(request, env, { isEditor, sameOrigin, json, e
       const result = await undoCopy(env, body.batch);
       return json(result, result.status || 200);
     }
+    const direction = new URL(request.url).pathname.endsWith("/push") ? "push" : "bring-back";
     const items = body?.items;
     const valid = Array.isArray(items) && items.length > 0 && items.length <= 300 && items.every(item =>
       item && typeof item.id === "string" && item.id.length <= 300 && ["hymn", "season", "category"].includes(item.kind) &&
       Array.isArray(item.areas) && item.areas.length <= 30 && item.areas.every(area => typeof area === "string"));
-    if (!valid) return json({ error: "Choose what to bring back." }, 400);
-    const result = await copyBetweenSites(env, "bring-back", items, editorEmail?.(request));
+    if (!valid) return json({ error: direction === "push" ? "Choose what to push." : "Choose what to bring back." }, 400);
+    const result = await copyBetweenSites(env, direction, items, editorEmail?.(request));
     return json(result, result.status || 200);
   } catch (error) {
     console.error("Could not copy between the sites", error);
     return json({ error: "The copy did not finish. Compare again to see where things stand." }, 502);
   }
+}
+
+// Hymns, categories and seasons whose staging changes aren't on the live site yet: their Update Log
+// notes wait until they are pushed.
+export async function waitingTargets(env) {
+  if (!liveSyncAvailable(env)) return null;
+  const { differences } = await compareSites(env, { media: false });
+  return new Set(differences.filter(item => item.state === "staging-only" || item.state === "staging-newer").map(item => item.id));
 }

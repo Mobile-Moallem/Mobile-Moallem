@@ -101,3 +101,72 @@ test('editors bring chosen parts of live-site work back to staging, and can undo
   assert.equal((await post('/api/sync/undo',{batch})).status,404,'a batch is undone once');
   assert.equal(live.db.prepare("SELECT text_content FROM hymn_projects WHERE hymn_id='canticle'").get().text_content,'fixed','the live site is never changed');
 });
+
+test('editors push chosen, complete staging work to the live site, and can undo it',async()=>{
+  const staging=database(),live=database();
+  const BUCKET=memoryBucket(),LIVE_MEDIA=memoryBucket();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET,LIVE_MEDIA,SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={})=>app.fetch(new Request('https://test.local'+path,init),env);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  await call('/api/library',{headers:editor});await app.fetch(new Request('https://test.local/api/library',{headers:editor}),{...env,DB:live.binding});
+  project(staging.db,'retimed',{coptic_timings_json:'[1,2]',coptic_recording_key:'recordings/c.mp3',text_content:'draft words',updated_at:3000});
+  project(live.db,'retimed',{coptic_timings_json:'[1]',text_content:'live words',updated_at:2000});
+  await BUCKET.put('recordings/c.mp3','audio');
+  project(staging.db,'unfinished',{status:'draft'});
+
+  const report=await (await call('/api/sync/compare',{headers:editor})).json();
+  assert.equal(report.differences.find(d=>d.id==='unfinished').complete,false);
+  assert.equal((await post('/api/sync/push',{items:[{id:'unfinished',kind:'hymn',areas:['Whole hymn']}]})).status,409,'a hymn must be complete first');
+  const pushed=await post('/api/sync/push',{items:[{id:'retimed',kind:'hymn',areas:['Coptic timings','Coptic recording']}]});
+  assert.equal(pushed.status,200);
+  const {batch,files}=await pushed.json();assert.equal(files,1);
+  const row=live.db.prepare("SELECT * FROM hymn_projects WHERE hymn_id='retimed'").get();
+  assert.equal(row.coptic_timings_json,'[1,2]');assert.equal(row.coptic_recording_key,'recordings/c.mp3');
+  assert.equal(row.text_content,'live words','parts that were not ticked stay as they are on the live site');
+  assert.equal(LIVE_MEDIA.objects.get('recordings/c.mp3').body,'audio');
+  assert.equal((await post('/api/sync/bring-back',{items:[{id:'retimed',kind:'hymn',areas:['English words']}]})).status,409,'staging is newer, so nothing comes back');
+  assert.equal((await post('/api/sync/undo',{batch})).status,200);
+  assert.equal(live.db.prepare("SELECT coptic_timings_json FROM hymn_projects WHERE hymn_id='retimed'").get().coptic_timings_json,'[1]');
+});
+
+test('the live site cannot be edited, but visitors can still report errors; staging answers them',async()=>{
+  const staging=database(),live=database();
+  const liveEnv={DB:live.binding,BUCKET:memoryBucket(),SITE_ENVIRONMENT:'production',ASSETS:{fetch:()=>new Response('asset')}};
+  const stagingEnv={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(e,path,init={})=>app.fetch(new Request('https://test.local'+path,init),e);
+  const json=(e,path,method,body)=>call(e,path,{method,headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  for(const [method,path,body] of [['PUT','/api/project?hymnId=annual/x/y',{}],['POST','/api/library/hymn',{}],['POST','/api/library/hymn-state',{}],['POST','/api/updates/approve',{}],['POST','/api/recording-clip?hymnId=a',{}]]){
+    const response=await json(liveEnv,path,method,body);
+    assert.equal(response.status,403,path);assert.match((await response.json()).error,/staging/u);
+  }
+  const library=await (await call(liveEnv,'/api/library',{headers:editor})).json();
+  assert.equal(library.editingHere,false);assert.equal(library.liveSync,false);
+  assert.equal((await (await call(stagingEnv,'/api/library',{headers:editor})).json()).editingHere,true);
+  // A visitor's report on the live site shows up for editors on staging.
+  project(live.db,'annual/x/y');
+  const report=await call(liveEnv,'/api/error-reports',{method:'POST',headers:{'content-type':'application/json',origin:'https://test.local','oai-authenticated-user-id':'visitor-1'},body:JSON.stringify({hymnId:'annual/x/y',title:'Y',section:'english',kind:'word',position:3,excerpt:'teh',message:'A typo in verse 2.'})});
+  assert.ok([200,201].includes(report.status),'visitors can still report: '+report.status);
+  const seen=await (await call(stagingEnv,'/api/error-reports',{headers:editor})).json();
+  assert.match(JSON.stringify(seen),/A typo in verse 2/u);
+});
+
+test('Update Log notes wait for their push, and approved updates reach the live site',async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,init),e);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  await call('/api/library',{headers:editor});await call('/api/library',{headers:editor},{...env,DB:live.binding});
+  await call('/api/updates',{},{...env,DB:live.binding});await call('/api/updates');
+  live.db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_at) VALUES ('old',1,4,'[\"Earlier update\"]',1)").run();
+  project(staging.db,'pushed-hymn');project(live.db,'pushed-hymn');
+  project(staging.db,'waiting-hymn',{text_content:'new',updated_at:5000});project(live.db,'waiting-hymn',{updated_at:1});
+  const note=(id,target)=>staging.db.prepare("INSERT INTO change_log (id,kind,target_id,summary,created_at,updated_at) VALUES (?,?,?,?,1,1)").run(id,'hymn-text',target,'Changed '+target);
+  note('n1','pushed-hymn');note('n2','waiting-hymn');
+  const pending=await (await call('/api/updates/pending',{headers:editor})).json();
+  assert.deepEqual(pending.entries.map(e=>e.id),['n1']);assert.equal(pending.waitingForPush,1);
+  assert.equal(pending.nextVersion.minor,'1.5','numbered after the newest update on either site');
+  const approved=await post('/api/updates/approve',{entryIds:['n1'],bump:'minor',expectedVersion:'1.5'});
+  assert.equal(approved.status,200);
+  const shown=await (await call('/api/updates',{},{...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined})).json();
+  assert.deepEqual(shown.updates.map(u=>u.version),['1.5','1.4']);assert.deepEqual(shown.updates[0].notes,['Changed pushed-hymn']);
+});

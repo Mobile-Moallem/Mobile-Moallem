@@ -391,3 +391,7 @@ html:root .sync-bring-area{display:flex;align-items:center;gap:10px;min-height:4
 html:root .sync-bring-area input{width:20px;height:20px;accent-color:var(--gold)}
 html:root .sync-bring-note{margin:4px 0;color:var(--muted);font:500 .9rem var(--ui-font)}
 html:root .sync-bring-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+
+html:root .sync-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px}
+html:root .update-waiting{margin:12px 0;padding:10px 14px;border:1px dashed var(--gold);border-radius:12px;color:var(--text);font:500 1rem var(--ui-font)}
+html:root .reader-actions #pushHymnBtn{text-decoration:none}

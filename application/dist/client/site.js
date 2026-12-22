@@ -1981,10 +1981,10 @@ async function route() {
     await loadProjects();
     return;
   }
-  if (path === "sync") {
+  if (path === "sync" || path.startsWith("sync/")) {
     if (!canEdit || !customLibrary.liveSync) { location.hash = "#/seasons"; return; }
     showScreen("sync");
-    await globalThis.LiveSync?.show();
+    await globalThis.LiveSync?.show(path.slice(5));
     return;
   }
   if (path === "updates" || path === "updates/pending") {
@@ -2015,6 +2015,9 @@ async function route() {
     if (!allHymns().some(h => h.id === id)) { location.hash = "#/season/" + season; return; }
     selectHymn(id);
     showScreen("reader");
+    const pushLink = $("pushHymnBtn");
+    pushLink.hidden = !(canEdit && customLibrary.liveSync);
+    pushLink.href = "#/sync/" + encodeURIComponent(selectedId || "");
     return;
   }
   location.hash = "#/seasons";
@@ -2462,10 +2465,14 @@ async function start() {
     $("signOutLink").hidden = !canEdit;
     $("securityLink").hidden = !canEdit;
     $("accountMenu").hidden = !canEdit;
+    // On the live site editors see the public view: all editing happens on staging.
+    const editingHere = customLibrary.editingHere !== false;
     $("syncLink").hidden = !(canEdit && customLibrary.liveSync);
-    $("libraryTools").hidden = !canEdit;
-    $("timingBtn").hidden = !canEdit;
-    globalThis.UpdateLog?.init(canEdit);
+    $("stagingLink").hidden = !(canEdit && !editingHere);
+    $("projectsLink").hidden = !(canEdit && editingHere);
+    $("libraryTools").hidden = !(canEdit && editingHere);
+    $("timingBtn").hidden = !(canEdit && editingHere);
+    globalThis.UpdateLog?.init(canEdit && editingHere);
     renderSeasons();
     routeReady = true;
     await route();

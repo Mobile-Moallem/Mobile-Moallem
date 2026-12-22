@@ -2,7 +2,7 @@ import { sectionConfig, validateAlignment, catalogSource } from './alignment-pub
 import { errorReports } from './error-reports.js';
 import { referenceAlignment } from './reference-alignment.js';
 import { beforeChange, afterChange, updatesApi } from './change-log.js';
-import { compareSitesResponse, copyResponse, liveSyncAvailable } from './live-sync.js';
+import { compareSitesResponse, copyResponse, liveSyncAvailable, waitingTargets } from './live-sync.js';
 const EDITOR_EMAIL = "mikailzaki48@gmail.com";
 const EDITOR_EMAILS = new Set([EDITOR_EMAIL, "mikezaki174@gmail.com", "jghali514@gmail.com", "davidzaki654@gmail.com", "chrisaawad@gmail.com", "gmmh2006@gmail.com"]);
 const EDITOR_ACCOUNT_ID = "60371ed2-84d3-452f-adf4-74c24c065784";
@@ -262,6 +262,7 @@ async function listLibrary(request, env) {
     seasonLocks: seasonView.locks,
     seasonOrder: seasonView.order,
     liveSync: editor && liveSyncAvailable(env),
+    editingHere: !liveLocked(env),
     seasonEditing,
     seasonDraftChanged,
     hymns: visibleHymns.map(row => ({
@@ -285,6 +286,7 @@ const LEGACY_ICON_MANIFEST = "season-icons/manifest.json";
 const siteName = env => String(env.SITE_ENVIRONMENT || "").toLowerCase();
 // The live site and previews only show the live copy; staging (and a local preview) edits the draft.
 const seasonEditingOn = env => !["production", "preview"].includes(siteName(env));
+const liveLocked = env => siteName(env) === "production";
 const iconBucket = env => env.SEASON_ICONS || env.BUCKET;
 
 function settingsStore(env) {
@@ -999,7 +1001,11 @@ async function handleApi(request, env) {
     if (!env.DB || !env.BUCKET) return json({ error: "Cloud storage is temporarily unavailable." }, 503);
     const hymnId = url.searchParams.get("hymnId") || "";
     try {
-      if (url.pathname === "/api/error-reports") return await errorReports(request, env, { isEditor, validId });
+      // The live site is public-only: every edit is made on staging and pushed. Visitors can still report errors.
+      if (liveLocked(env) && !["GET", "HEAD"].includes(request.method) && url.pathname !== "/api/error-reports")
+        return json({ error: "The live site can't be edited. Make the change on staging.mobilemoallem.com, then push it to the live site." }, 403);
+      // Error reports come in on the live site; staging reads and answers them there.
+      if (url.pathname === "/api/error-reports") return await errorReports(request, liveSyncAvailable(env) ? { ...env, DB: env.LIVE_DB } : env, { isEditor, validId });
       if (url.pathname === "/api/session" && request.method === "GET") return json({ canEdit: isEditor(request) });
       if (url.pathname === "/api/library" && request.method === "GET") return await listLibrary(request, env);
       if (url.pathname === "/api/library/hymn-state" && request.method === "POST") return await updateHymnLibraryState(request, env);
@@ -1007,7 +1013,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library/season-publish" && request.method === "POST") return await publishSeasons(request, env);
       if (url.pathname === "/api/library/season-changes" && request.method === "GET") return await listSeasonChanges(request, env);
       if (url.pathname === "/api/sync/compare" && request.method === "GET") return await compareSitesResponse(request, env, { isEditor, json });
-      if ((url.pathname === "/api/sync/bring-back" || url.pathname === "/api/sync/undo") && request.method === "POST") return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
+      if (["/api/sync/bring-back", "/api/sync/push", "/api/sync/undo"].includes(url.pathname) && request.method === "POST") return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
       if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
       if (url.pathname === "/api/library/season" && request.method === "POST") return await createLibraryNode(request, env, "season");
@@ -1030,7 +1036,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/project" && request.method === "GET") {
         if (!validId(hymnId)) return json({ error: "Invalid hymn." }, 400);
         let row = await getRow(env.DB, hymnId);
-        if (isEditor(request) && sameOrigin(request) && url.searchParams.has("title")) {
+        if (isEditor(request) && sameOrigin(request) && url.searchParams.has("title") && !liveLocked(env)) {
           const initialMedia = row ? {} : {
             recordingUrl: cleanString(url.searchParams.get("recordingUrl"), 1200),
             englishRecordingUrl: cleanString(url.searchParams.get("englishRecordingUrl"), 1200),
@@ -1059,7 +1065,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/upload/hazzat" && request.method === "PUT") return await uploadFile(request, env, hymnId, "hazzat");
       if (url.pathname.startsWith("/api/media/season-icons/") && ["GET","HEAD"].includes(request.method)) return await serveSeasonIcon(request, env, url.pathname.slice(11));
       if (url.pathname.startsWith("/api/media/") && ["GET","HEAD"].includes(request.method)) return await serveMedia(request, env, url.pathname.slice(11));
-      if (url.pathname === "/api/updates" || url.pathname.startsWith("/api/updates/")) return await updatesApi(request, env, { isEditor, sameOrigin });
+      if (url.pathname === "/api/updates" || url.pathname.startsWith("/api/updates/")) return await updatesApi(request, env, { isEditor, sameOrigin, waitingTargets, liveDb: liveSyncAvailable(env) ? env.LIVE_DB : null });
       return json({ error: "Not found." }, 404);
     } catch (error) {
       console.error("Mobile Moallem storage request failed", error);

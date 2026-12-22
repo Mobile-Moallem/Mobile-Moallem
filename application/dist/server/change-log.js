@@ -177,10 +177,25 @@ async function pendingEntries(db) {
   return (await db.prepare("SELECT id,kind,target_id,summary,editor_email,created_at,updated_at FROM change_log WHERE update_id IS NULL AND dismissed = 0 ORDER BY created_at, id").all()).results || [];
 }
 
-export async function updatesApi(request, env, { isEditor, sameOrigin }) {
+// On staging, notes about changes that aren't on the live site yet wait for the push; approved
+// updates are written to the live site too (liveDb), numbered after the newest on either site.
+export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTargets = async () => null, liveDb = null }) {
   const url = new URL(request.url);
   const db = env.DB;
   await ready(db);
+  if (liveDb) await ready(liveDb);
+  const newest = async () => {
+    const a = await latest(db), b = liveDb ? await latest(liveDb) : null;
+    if (!a || !b) return a || b;
+    return b.major > a.major || (b.major === a.major && b.minor > a.minor) ? b : a;
+  };
+  let waiting = null;
+  const pending = async () => {
+    const entries = await pendingEntries(db);
+    if (!liveDb) return entries;
+    waiting ??= await waitingTargets(env) || new Set();
+    return entries.filter(entry => !waiting.has(entry.target_id));
+  };
   if (url.pathname === "/api/updates" && request.method === "GET") {
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 200);
     const rows = (await db.prepare("SELECT major,minor,notes_json,approved_at FROM site_updates ORDER BY major DESC, minor DESC LIMIT ?").bind(limit).all()).results || [];
@@ -188,10 +203,11 @@ export async function updatesApi(request, env, { isEditor, sameOrigin }) {
   }
   if (!isEditor(request)) return json({ error: "Editor access required." }, 403);
   if (url.pathname === "/api/updates/pending" && request.method === "GET") {
-    const next = nextVersions(await latest(db));
-    const entries = await pendingEntries(db);
+    const next = nextVersions(await newest());
+    const entries = await pending();
     return json({
       entries: entries.map(row => ({ id: row.id, kind: row.kind, summary: row.summary, editor: row.editor_email, updatedAt: row.updated_at })),
+      waitingForPush: liveDb ? (await pendingEntries(db)).length - entries.length : 0,
       nextVersion: { minor: version(next.minor), major: version(next.major) }
     });
   }
@@ -225,11 +241,11 @@ export async function updatesApi(request, env, { isEditor, sameOrigin }) {
     const ids = body.entryIds;
     if (!Array.isArray(ids) || !ids.length || ids.length > 300 || !ids.every(id => typeof id === "string" && id.length <= 64) || new Set(ids).size !== ids.length) return json({ error: "Choose the notes to include." }, 400);
     if (!["minor", "major"].includes(body.bump)) return json({ error: "Choose how to number this update." }, 400);
-    const entries = await pendingEntries(db);
+    const entries = await pending();
     const pendingIds = new Set(entries.map(entry => entry.id));
     // Everyone approves exactly what they reviewed: if notes were added, edited away, or approved by someone else meanwhile, reload first.
     if (ids.length !== pendingIds.size || !ids.every(id => pendingIds.has(id))) return json({ error: "The pending changes were updated by someone else. Reload and review them again." }, 409);
-    const target = nextVersions(await latest(db))[body.bump];
+    const target = nextVersions(await newest())[body.bump];
     if (typeof body.expectedVersion === "string" && body.expectedVersion !== version(target)) return json({ error: "Another update was approved meanwhile. Reload to see the new number." }, 409);
     const updateId = crypto.randomUUID();
     const notes = entries.map(entry => entry.summary);
@@ -241,6 +257,14 @@ export async function updatesApi(request, env, { isEditor, sameOrigin }) {
     } catch (error) {
       if (/unique|constraint/iu.test(String(error?.message))) return json({ error: "Another update was approved meanwhile. Reload to see the new number." }, 409);
       throw error;
+    }
+    if (liveDb) {
+      try {
+        await liveDb.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_by,approved_at) VALUES (?,?,?,?,?,?)").bind(updateId, target.major, target.minor, JSON.stringify(notes), editorEmail(request), now).run();
+      } catch (error) {
+        console.error("Update log: could not copy the update to the live site", error);
+        return json({ update: { version: version(target), approvedAt: now, notes }, liveCopied: false, error: "Approved on staging, but it could not be copied to the live site. Try again later." }, 502);
+      }
     }
     return json({ update: { version: version(target), approvedAt: now, notes } });
   }

@@ -87,7 +87,7 @@ async function route(request) {
   const headers=new Headers(request.headers);
   for(const key of [...headers.keys()])if(key.startsWith('oai-authenticated-'))headers.delete(key);
   if(signedIn(request)&&(await editorGate(localEnv,LOCAL_EDITOR,request)).allowed)headers.set('oai-authenticated-user-email',LOCAL_EDITOR);
-  return app.fetch(new Request(request,{headers}),{DB,BUCKET,ASSETS,...liveCopy});
+  return app.fetch(new Request(request,{headers}),{DB,BUCKET,ASSETS,...liveCopy,...(process.env.LOCAL_SITE_ENVIRONMENT?{SITE_ENVIRONMENT:process.env.LOCAL_SITE_ENVIRONMENT}:{})});
 }
 const server=http.createServer(async(req,res)=>{
   try {
