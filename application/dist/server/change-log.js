@@ -43,6 +43,9 @@ const clean = (value, max = MAX_SUMMARY) => typeof value === "string" ? value.re
 const editorEmail = request => (request.headers.get("oai-authenticated-user-email") || "").toLowerCase() || null;
 const prettify = id => clean(String(id || "").split("/").pop().replace(/[-_]+/gu, " ")).replace(/\b\p{Ll}/gu, c => c.toUpperCase());
 const version = row => row.major + "." + row.minor;
+async function ensureBackupTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS site_updates_backup (id TEXT PRIMARY KEY NOT NULL, rows_json TEXT NOT NULL, email TEXT, created_at INTEGER NOT NULL)").run();
+}
 
 async function hymnTitle(db, hymnId, row) {
   const presentation = await db.prepare("SELECT title FROM hymn_library_presentation WHERE hymn_id = ?").bind(hymnId).first().catch(() => null);
@@ -173,22 +176,48 @@ function nextVersions(row) {
   if (!row) return { minor: { major: 1, minor: 0 }, major: { major: 1, minor: 0 } };
   return { minor: { major: row.major, minor: row.minor + 1 }, major: { major: row.major + 1, minor: 0 } };
 }
+// Staging's Update Log is the only one: the live site's copy is overwritten with it and never read.
+// Its updates, oldest first, are numbered 1.0, 1.1, 1.2… jumping to the next whole number at each
+// update marked major.
+async function allUpdates(db) {
+  return (await db.prepare("SELECT id,major,minor,notes_json,approved_by,approved_at FROM site_updates").all()).results || [];
+}
+async function stagingHistory(db) {
+  return (await allUpdates(db)).map(row => ({ id: row.id, row }))
+    .sort((a, b) => a.row.approved_at - b.row.approved_at || a.id.localeCompare(b.id));
+}
+// Replace the live site's Update Log with staging's, in one batch.
+async function mirrorToLive(db, liveDb) {
+  const rows = await allUpdates(db);
+  await liveDb.batch([
+    liveDb.prepare("DELETE FROM site_updates"),
+    ...rows.map(row => liveDb.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_by,approved_at) VALUES (?,?,?,?,?,?)")
+      .bind(row.id, row.major, row.minor, row.notes_json, row.approved_by ?? null, row.approved_at))
+  ]);
+}
+function numberHistory(items, majors) {
+  let major = 1, minor = -1;
+  return items.map((item, index) => {
+    if (index && majors.has(item.id)) { major += 1; minor = 0; } else minor += 1;
+    return { ...item, next: { major, minor } };
+  });
+}
+// Updates that already jump to a new whole number keep that jump.
+const keptMajors = items => new Set(items.filter((item, index) => index && item.row.minor === 0 && item.row.major > 1).map(item => item.id));
+
 async function pendingEntries(db) {
   return (await db.prepare("SELECT id,kind,target_id,summary,editor_email,created_at,updated_at FROM change_log WHERE update_id IS NULL AND dismissed = 0 ORDER BY created_at, id").all()).results || [];
 }
 
-// On staging, notes about changes that aren't on the live site yet wait for the push; approved
-// updates are written to the live site too (liveDb), numbered after the newest on either site.
+// On staging, notes about changes that aren't on the live site yet wait for the push. Notes and
+// numbers come only from staging; after each approval the live site's Update Log is replaced with
+// staging's (liveDb is written to, never read).
 export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTargets = async () => null, liveDb = null }) {
   const url = new URL(request.url);
   const db = env.DB;
   await ready(db);
   if (liveDb) await ready(liveDb);
-  const newest = async () => {
-    const a = await latest(db), b = liveDb ? await latest(liveDb) : null;
-    if (!a || !b) return a || b;
-    return b.major > a.major || (b.major === a.major && b.minor > a.minor) ? b : a;
-  };
+  const newest = () => latest(db);
   let waiting = null;
   const pending = async () => {
     const entries = await pendingEntries(db);
@@ -210,6 +239,16 @@ export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTa
       waitingForPush: liveDb ? (await pendingEntries(db)).length - entries.length : 0,
       nextVersion: { minor: version(next.minor), major: version(next.major) }
     });
+  }
+  if (url.pathname === "/api/updates/history" && request.method === "GET") {
+    const items = await stagingHistory(db);
+    const numbered = numberHistory(items, keptMajors(items));
+    const out = numbered.map(({ id, row, next }) => ({
+      id, approvedAt: row.approved_at, notes: JSON.parse(row.notes_json || "[]"), current: version(row), suggested: version(next), major: Boolean(next.minor === 0 && next.major > 1)
+    }));
+    // Needs fixing when the numbers don't count up in date order (1.0, 1.1, … with jumps only at majors).
+    const needsFix = out.some(item => item.current !== item.suggested);
+    return json({ updates: out, needsFix, copiesToLive: Boolean(liveDb) });
   }
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   let body;
@@ -237,6 +276,30 @@ export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTa
     }
     return json({ error: "Unknown change." }, 400);
   }
+  if (url.pathname === "/api/updates/renumber" && request.method === "POST") {
+    const items = await stagingHistory(db);
+    const order = items.map(item => item.id);
+    if (!Array.isArray(body.order) || JSON.stringify(body.order) !== JSON.stringify(order)) return json({ error: "The updates changed meanwhile. Reload and check the numbers again." }, 409);
+    if (!Array.isArray(body.majors) || body.majors.length > order.length || !body.majors.every(id => order.includes(id))) return json({ error: "Choose which updates are major." }, 400);
+    const numbered = numberHistory(items, new Set(body.majors));
+    await ensureBackupTable(db);
+    const backup = JSON.stringify({ staging: await allUpdates(db) });
+    await db.prepare("INSERT INTO site_updates_backup (id,rows_json,email,created_at) VALUES (?,?,?,?)").bind(crypto.randomUUID(), backup, editorEmail(request), now).run();
+    await db.batch([
+      db.prepare("DELETE FROM site_updates"),
+      ...numbered.map(({ row, next }) => db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_by,approved_at) VALUES (?,?,?,?,?,?)")
+        .bind(row.id, next.major, next.minor, row.notes_json, row.approved_by ?? null, row.approved_at))
+    ]);
+    const latestVersion = numbered.length ? version(numbered.at(-1).next) : null;
+    if (liveDb) {
+      try { await mirrorToLive(db, liveDb); }
+      catch (error) {
+        console.error("Update log: could not copy the list to the live site", error);
+        return json({ renumbered: numbered.length, latest: latestVersion, liveCopied: false, error: "Saved on staging, but the live site could not be updated. Try again." }, 502);
+      }
+    }
+    return json({ renumbered: numbered.length, latest: latestVersion, liveCopied: Boolean(liveDb) });
+  }
   if (url.pathname === "/api/updates/approve" && request.method === "POST") {
     const ids = body.entryIds;
     if (!Array.isArray(ids) || !ids.length || ids.length > 300 || !ids.every(id => typeof id === "string" && id.length <= 64) || new Set(ids).size !== ids.length) return json({ error: "Choose the notes to include." }, 400);
@@ -260,7 +323,7 @@ export async function updatesApi(request, env, { isEditor, sameOrigin, waitingTa
     }
     if (liveDb) {
       try {
-        await liveDb.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_by,approved_at) VALUES (?,?,?,?,?,?)").bind(updateId, target.major, target.minor, JSON.stringify(notes), editorEmail(request), now).run();
+        await mirrorToLive(db, liveDb);
       } catch (error) {
         console.error("Update log: could not copy the update to the live site", error);
         return json({ update: { version: version(target), approvedAt: now, notes }, liveCopied: false, error: "Approved on staging, but it could not be copied to the live site. Try again later." }, 502);

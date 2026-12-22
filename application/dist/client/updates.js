@@ -164,8 +164,10 @@
         el("span", { text: pendingState.waitingForPush === 1 ? "1 more note is waiting until its change is pushed to the live site." : pendingState.waitingForPush + " more notes are waiting until their changes are pushed to the live site." }), " ",
         el("a", { className: "update-link", href: "#/sync", text: "Push to live site →" }))] : []),
       addForm,
-      approve
+      approve,
+      numbersPanel()
     );
+    void fillNumbers();
     setStatus(message, ok);
   }
 
@@ -193,6 +195,61 @@
       catch (error) { setStatus(error.message); }
     });
     return item;
+  }
+
+  // "Update numbers": staging's updates, oldest first, renumbered 1.0, 1.1, 1.2… with a jump to the
+  // next whole number at each one ticked Major. Saving also replaces the live site's Update Log.
+  function numbersPanel() {
+    return el("details", { className: "update-numbers", id: "updateNumbers" },
+      el("summary", {}, el("span", { text: "Update numbers" }), el("span", { className: "update-numbers-flag", id: "updateNumbersFlag", hidden: true, text: "Needs fixing" })),
+      el("div", { id: "updateNumbersBody" }, el("p", { className: "update-empty", text: "Loading updates…" })));
+  }
+  async function fillNumbers() {
+    const box = $("updateNumbersBody");
+    if (!box) return;
+    let data;
+    try { data = await getJson("/api/updates/history"); }
+    catch (error) { box.replaceChildren(el("p", { className: "update-empty", text: error.message })); return; }
+    if (!data.updates.length) { box.replaceChildren(el("p", { className: "update-empty", text: "No updates published yet." })); return; }
+    $("updateNumbersFlag").hidden = !data.needsFix;
+    if (data.needsFix) $("updateNumbers").open = true;
+    const majors = new Set(data.updates.filter(update => update.major).map(update => update.id));
+    const rows = el("ol", { className: "update-numbers-list" });
+    const status = el("p", { className: "pending-status", role: "status", "aria-live": "polite" });
+    const numberFor = () => {
+      let major = 1, minor = -1;
+      return data.updates.map((update, index) => { if (index && majors.has(update.id)) { major += 1; minor = 0; } else minor += 1; return major + "." + minor; });
+    };
+    const draw = () => {
+      const numbers = numberFor();
+      rows.replaceChildren(...data.updates.map((update, index) => {
+        const box = el("input", { type: "checkbox", disabled: index === 0 });
+        box.checked = majors.has(update.id);
+        box.addEventListener("change", () => { if (box.checked) majors.add(update.id); else majors.delete(update.id); draw(); rows.querySelectorAll("input")[index]?.focus(); });
+        const changed = update.current !== numbers[index];
+        return el("li", { className: "update-numbers-row" + (changed ? " is-changed" : "") },
+          el("span", { className: "update-numbers-version" },
+            changed ? el("s", { text: update.current }) : null, changed ? " → " : null, el("strong", { text: numbers[index] })),
+          el("span", { className: "update-numbers-meta" }, el("span", { text: formatDate(update.approvedAt) }), " · ",
+            el("span", { text: update.notes.length === 1 ? "1 change" : update.notes.length + " changes" }), " · ",
+            el("span", { className: "update-numbers-first", lang: "en", dir: "auto", text: update.notes[0] || "" })),
+          el("label", { className: "update-numbers-major" }, box, el("span", { text: "Major" })));
+      }));
+    };
+    draw();
+    const save = el("button", { className: "button button-gold", type: "button", text: data.copiesToLive ? "Save numbers and copy to the live site" : "Save numbers" });
+    save.addEventListener("click", async () => {
+      if (data.copiesToLive && !window.confirm("Save these numbers and replace the live site's Update Log with this list? Anything the live site's log has that isn't in this list is removed from it.")) return;
+      save.disabled = true; status.textContent = "Saving…";
+      try {
+        await postJson("/api/updates/renumber", { order: data.updates.map(update => update.id), majors: [...majors] });
+        pendingState = null;
+        await renderPending(data.copiesToLive ? "Update numbers saved, and the live site now shows this list." : "Update numbers saved.", true);
+      } catch (error) { status.textContent = error.message; save.disabled = false; }
+    });
+    box.replaceChildren(
+      el("p", { className: "update-numbers-help", text: "Updates count up in date order: 1.0, 1.1, 1.2… Tick Major on an update to make it the next whole number (for example 2.0). The live site's Update Log is always a copy of this list." }),
+      rows, el("div", { className: "update-numbers-actions" }, save), status);
   }
 
   // Update Log popup: every published update as a row that unrolls to show its notes.

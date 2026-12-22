@@ -164,9 +164,37 @@ test('Update Log notes wait for their push, and approved updates reach the live 
   note('n1','pushed-hymn');note('n2','waiting-hymn');
   const pending=await (await call('/api/updates/pending',{headers:editor})).json();
   assert.deepEqual(pending.entries.map(e=>e.id),['n1']);assert.equal(pending.waitingForPush,1);
-  assert.equal(pending.nextVersion.minor,'1.5','numbered after the newest update on either site');
-  const approved=await post('/api/updates/approve',{entryIds:['n1'],bump:'minor',expectedVersion:'1.5'});
+  assert.equal(pending.nextVersion.minor,'1.0','numbered from staging alone; the live site is never read');
+  const approved=await post('/api/updates/approve',{entryIds:['n1'],bump:'minor',expectedVersion:'1.0'});
   assert.equal(approved.status,200);
   const shown=await (await call('/api/updates',{},{...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined})).json();
-  assert.deepEqual(shown.updates.map(u=>u.version),['1.5','1.4']);assert.deepEqual(shown.updates[0].notes,['Changed pushed-hymn']);
+  assert.deepEqual(shown.updates.map(u=>u.version),['1.0'],"the live site's own entry is replaced by staging's list");assert.deepEqual(shown.updates[0].notes,['Changed pushed-hymn']);
+});
+
+test("staging's Update Log is the only one: renumbered in date order and copied over the live site's",async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,init),e);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined};
+  await call('/api/updates',{},liveEnv);await call('/api/updates');
+  const add=(db,id,major,minor,at)=>db.prepare("INSERT INTO site_updates (id,major,minor,notes_json,approved_at) VALUES (?,?,?,?,?)").run(id,major,minor,JSON.stringify(['note '+id]),at);
+  // The live site has a stray November "2.0" of its own; staging's numbers are out of date order.
+  add(live.db,'nov',2,0,100);
+  add(staging.db,'d0',1,0,200);add(staging.db,'d1',1,2,300);add(staging.db,'d2',1,1,400);
+  const history=await (await call('/api/updates/history',{headers:editor})).json();
+  assert.equal(history.needsFix,true);
+  assert.deepEqual(history.updates.map(u=>[u.id,u.current,u.suggested]),[['d0','1.0','1.0'],['d1','1.2','1.1'],['d2','1.1','1.2']],'only staging updates are listed');
+  assert.equal((await (await call('/api/updates/pending',{headers:editor})).json()).nextVersion.minor,'1.3','the live site\'s 2.0 is not counted');
+  const order=history.updates.map(u=>u.id);
+  assert.equal((await post('/api/updates/renumber',{order:['d0'],majors:[]})).status,409,'a stale list is refused');
+  assert.equal((await post('/api/updates/renumber',{order,majors:['d2']})).status,200);
+  for(const e of [env,liveEnv]) assert.deepEqual((await (await call('/api/updates',{},e)).json()).updates.map(u=>u.version),['2.0','1.1','1.0'],'both sites show staging\'s list');
+  const again=await (await call('/api/updates/history',{headers:editor})).json();
+  assert.equal(again.needsFix,false);assert.equal(again.updates.at(-1).major,true,'the major jump is kept');
+  assert.equal(staging.db.prepare('SELECT count(*) n FROM site_updates_backup').get().n,1,'the old numbers are kept as a backup');
+  // The live site cannot add, edit, approve or renumber notes.
+  const livePost=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json',origin:'https://test.local'},body:JSON.stringify(body)},liveEnv);
+  for(const [path,body] of [['/api/updates/pending',{action:'add',summary:'x'}],['/api/updates/approve',{entryIds:['a'],bump:'minor'}],['/api/updates/renumber',{order:[],majors:[]}]])
+    assert.equal((await livePost(path,body)).status,403,path);
 });
