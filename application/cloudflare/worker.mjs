@@ -68,6 +68,27 @@ async function adminPage(request,env,url){
  if(file)out.headers.set('cache-control','no-cache');
  return out;
 }
+// Staging and previews are for editors only. Everyone else gets the sign-in page; only the files that
+// page needs (and the sign-in paths handled above) load without a confirmed editor session.
+export function editorsOnlySite(env,url){
+ const name=String(env.SITE_ENVIRONMENT||'').toLowerCase();
+ if(name==='staging'||name==='preview')return true;
+ return url.hostname.startsWith('staging.')||url.hostname.endsWith('.workers.dev');
+}
+const OPEN_ON_STAGING=/^\/(?:api\/session|favicon\.ico|apple-touch-icon\.png|theme\.js|fonts\/[\w.-]+|assets\/(?:mobile-moallem-logo\.png|coptic-letters\.svg)|cdn-cgi\/.*)$/;
+function editorsOnlyResponse(request,url){
+ const headers={'cache-control':'no-store','x-robots-tag':'noindex, nofollow'};
+ if(url.pathname==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers:{...headers,'content-type':'text/plain'}});
+ if(url.pathname.startsWith('/api/'))return Response.json({error:'This staging site is for editors only. Sign in at /admin.'},{status:403,headers});
+ const page=request.method==='GET'&&(request.headers.get('accept')||'').includes('text/html');
+ if(page)return new Response(null,{status:302,headers:{...headers,location:'/admin/'}});
+ return new Response('Editors only.',{status:401,headers:{...headers,'content-type':'text/plain'}});
+}
+function noIndex(response){
+ const out=new Response(response.body,response);
+ out.headers.set('x-robots-tag','noindex, nofollow');
+ return out;
+}
 export default {
  async fetch(request,env,ctx,deps=defaultDeps){
   const url=new URL(request.url);
@@ -96,10 +117,22 @@ export default {
   }
   // Editors who use 2-step sign-in only get editor rights with a confirmed 2-step session.
   const email=auth.request.headers.get('oai-authenticated-user-email');
-  if(email&&url.pathname.startsWith('/api/')&&!(await editorGate(env,email,request)).allowed){
+  const restricted=editorsOnlySite(env,url);
+  // Checked for API calls, and for every request on editor-only sites (live pages and files skip the lookup).
+  const gate=email&&(restricted||url.pathname.startsWith('/api/'))?await editorGate(env,email,request):null;
+  let forwarded=auth.request;
+  if(gate&&!gate.allowed){
    const headers=new Headers(auth.request.headers);headers.delete('oai-authenticated-user-email');
-   return app.fetch(new Request(auth.request,{headers}),env,ctx);
+   forwarded=new Request(auth.request,{headers});
   }
-  return app.fetch(auth.request,env,ctx);
+  if(restricted){
+   if(url.pathname==='/robots.txt')return editorsOnlyResponse(request,url);
+   if(!OPEN_ON_STAGING.test(url.pathname)){
+    const editor=Boolean(gate?.allowed)&&await isEditorEmail(email,url,env,ctx);
+    if(!editor)return editorsOnlyResponse(request,url);
+   }
+   return noIndex(await app.fetch(forwarded,env,ctx));
+  }
+  return app.fetch(forwarded,env,ctx);
  }
 };

@@ -40,7 +40,7 @@ The first way an editor adds also makes 10 single-use recovery codes. Once an ed
 Settings (`wrangler.jsonc` vars unless noted):
 
 - `REQUIRE_2FA`: `"false"` lets each editor opt in. Set `"true"` once everyone has added a way; editors without one are then sent to the Security page and can't edit until they add one.
-- `SITE_ENVIRONMENT`: `staging`, `preview` or `production`. Shows the Staging/Live banner. `LIVE_SITE_URL` and `STAGING_SITE_URL` override the links.
+- `SITE_ENVIRONMENT`: `staging`, `preview` or `production`. Shows the Staging/Live banner. On `staging` and `preview` (and any `staging.` or `workers.dev` host) the whole site is for signed-in editors only: everyone else is sent to `/admin` to sign in, API calls get 403, and pages are marked `noindex`. Season locks (Coming Soon!) only apply on `production`; staging shows every season. `LIVE_SITE_URL` and `STAGING_SITE_URL` override the links.
 - `MFA_ENCRYPTION_KEY` (secret, optional, recommended): 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts authenticator-app secrets in D1. Set it before anyone adds an authenticator app; if it is removed later, those apps stop working.
 - Cloudflare Turnstile (optional): `TURNSTILE_SITE_KEY` (var) and `TURNSTILE_SECRET_KEY` (secret). When both are set, a mostly invisible Cloudflare check runs before any email or text code is sent.
 - Email codes: enable Email Routing on the zone, verify each editor's address as a destination (or use Cloudflare Email Service), add `"send_email": [{ "name": "EMAIL" }]` and set `MFA_EMAIL_FROM` to an address on your domain.

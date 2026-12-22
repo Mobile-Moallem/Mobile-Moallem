@@ -245,7 +245,8 @@ async function listLibrary(request, env) {
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
   const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order FROM hymn_library_presentation").all()).results || [];
   const seasonIcons = Object.fromEntries(Object.entries(await seasonIconKeys(env)).map(([seasonId, icon]) => [seasonId, "/api/media/" + icon.key]));
-  const lockRows = (await env.DB.prepare("SELECT season_id,locked FROM season_access").all()).results || [];
+  const seasonLocking = seasonLockingOn(env);
+  const lockRows = seasonLocking ? (await env.DB.prepare("SELECT season_id,locked FROM season_access").all()).results || [] : [];
   const seasonLocks = Object.fromEntries(lockRows.filter(row => validNodeId(row.season_id)).map(row => [row.season_id, Boolean(row.locked)]));
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
@@ -257,6 +258,7 @@ async function listLibrary(request, env) {
     categories: rows.filter(row => row.node_type === "category" && (editor || visibleCategories.has(row.node_id))).map(row => ({ id: row.node_id, season: row.season_id, name: row.name, custom: true, status: row.status })),
     hymnState,
     seasonIcons,
+    seasonLocking,
     seasonLocks,
     hymns: visibleHymns.map(row => ({
       id: row.node_id, name: row.name, season: row.season_id, category: row.category_id, source: "Custom", custom: true,
@@ -353,8 +355,11 @@ async function serveSeasonIcon(request, env, key) {
 
 // Locked seasons show "Coming Soon!" to the public; editors can still open them. Seasons with no
 // saved choice follow the site's default (Annual and Kiahk open, the rest locked).
+// Locks only apply on the live site: staging and previews are editor-only, so every season is open there.
+const seasonLockingOn = env => !["staging", "preview"].includes(String(env.SITE_ENVIRONMENT || "").toLowerCase());
 async function updateSeasonLock(request, env) {
   if (!isEditor(request)) return json({ error: "Only an editor can lock or unlock seasons." }, 403);
+  if (!seasonLockingOn(env)) return json({ error: "Seasons are locked and unlocked on the live site, mobilemoallem.com." }, 403);
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid season change." }, 400); }

@@ -118,3 +118,18 @@ test('editors lock and unlock seasons; the library reports the choice to everyon
   const log=f.db.prepare("SELECT target_id,summary FROM change_log WHERE kind='season-lock' ORDER BY target_id").all().map(row=>row.target_id+': '+row.summary);
   assert.deepEqual(log,['kiahk: Opened the season Kiahk to everyone','nayrouz: Opened the season Nayrouz to everyone']);
 });
+
+test('season locks only apply on the live site; staging opens every season',async()=>{
+  const f=fixture();
+  const lock=()=>f.call('/api/library/season-lock',{method:'POST',headers:{...f.editor,'content-type':'application/json'},body:JSON.stringify({seasonId:'kiahk',locked:true})});
+  assert.equal((await lock()).status,200);
+  for(const site of ['staging','preview']){
+    f.env.SITE_ENVIRONMENT=site;
+    const library=await (await f.call('/api/library')).json();
+    assert.equal(library.seasonLocking,false);assert.deepEqual(library.seasonLocks,{});
+    assert.equal((await lock()).status,403);
+  }
+  f.env.SITE_ENVIRONMENT='production';
+  const library=await (await f.call('/api/library')).json();
+  assert.equal(library.seasonLocking,true);assert.equal(library.seasonLocks.kiahk,true);
+});
