@@ -425,3 +425,8 @@ html:root .update-numbers-major{display:flex;align-items:center;gap:6px;min-heig
 html:root .update-numbers-major input{width:20px;height:20px}
 html:root .update-numbers-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 @media (max-width:640px){html:root .update-numbers-row{grid-template-columns:1fr auto}html:root .update-numbers-meta{grid-column:1/-1;grid-row:2;white-space:normal}}
+
+html:root .season-title-row{display:flex;align-items:center;gap:clamp(14px,2.5vw,28px)}
+html:root .season-title-row h1{margin:0;min-width:0;overflow-wrap:anywhere}
+html:root .season-title-icon{flex:none;display:block;width:clamp(64px,9vw,112px);height:clamp(64px,9vw,112px);margin:0;border:1.5px solid var(--gold);border-radius:50%;background:var(--surf);overflow:hidden;box-shadow:var(--shadow)}
+html:root .season-title-icon[hidden]{display:none}

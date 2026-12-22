@@ -1393,6 +1393,10 @@ function renderLibrary() {
   }
   $("hymnCount").textContent = String(count);
   $("seasonTitle").textContent = inFolder ? "Doxologies" : allSeasons().find(s => s.id === selectedSeason)?.name || "Hymns";
+  // The season's icon beside its title: the same saved icon as its card on the home page.
+  const titleIcon = $("seasonTitleIcon"), iconUrl = inFolder ? null : customLibrary.seasonIcons?.[selectedSeason];
+  titleIcon.hidden = !iconUrl;
+  if (iconUrl && titleIcon.firstElementChild.getAttribute("src") !== iconUrl) titleIcon.firstElementChild.src = iconUrl;
   $("libraryEyebrow").textContent = inFolder ? "Annual · Matins" : "Season";
   $("librarySummary").textContent = inFolder ? "Choose an individual doxology." : count + " hymns";
   $("libraryBack").href = inFolder ? "#/season/annual" : "#/seasons";
