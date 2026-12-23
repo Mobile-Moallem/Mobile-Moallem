@@ -1124,6 +1124,7 @@ const seasonName = id => allSeasons({ deleted: true }).find(season => season.id 
 function describeSeasonChange(change) {
   const name = seasonName(change.seasonId);
   if (change.kind === "icon") return { title: !change.after ? "Remove the icon from " + name : change.before ? "Change the icon of " + name : "Add an icon to " + name };
+  if (change.kind === "add") return { title: "New season: " + (change.name || name), detail: "A new season on the live site. It shows Coming Soon! until it is unlocked." };
   if (change.kind === "name") return { title: change.after ? "Rename " + (change.before || originalSeasonName(change.seasonId)) + " to " + change.after : "Change " + change.before + " back to " + originalSeasonName(change.seasonId) };
   if (change.kind === "delete") return change.after
     ? { title: "Delete " + name, detail: "Hidden from the live site with its hymns. It can be restored." }
@@ -3100,7 +3101,11 @@ async function createLibraryItem(event) {
     const response = await fetch("/api/library/" + mode, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not add this item.");
-    if (mode === "season") customLibrary.seasons.push({ ...data.node, id: data.node.id, name: data.node.name });
+    if (mode === "season") {
+      customLibrary.seasons.push({ ...data.node, id: data.node.id, name: data.node.name });
+      // A new season waits in the season draft until it is pushed to the live site.
+      if (customLibrary.liveSync) customLibrary.seasonDraftChanged = true;
+    }
     if (mode === "category") { customLibrary.categories.push({ ...data.node, id: data.node.id, season: data.node.season, name: data.node.name }); seasonCache.delete(data.node.season); }
     if (mode === "hymn") {
       customLibrary.hymns.push({ id: data.node.id, name: data.node.name, season: data.node.season, category: data.node.category, custom: true, project: data.project });

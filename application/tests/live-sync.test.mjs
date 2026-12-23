@@ -268,3 +268,24 @@ test('pushing a hymn in a new season takes the season and category along, and th
   assert.equal((await post('/api/sync/push',{items:[{kind:'season',id:'apostles-feast',areas:['Added to the library']}]})).status,200);
   assert.deepEqual((await (await call('/api/library',{},liveEnv)).json()).seasons.map(s=>s.name).sort(),["Apostles' Feast",'Thomas Sunday']);
 });
+
+test('a season created on staging is a change in the season checklist; pushing season changes creates it on the live site',async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,init),e);
+  const post=(path,body)=>call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...env,SITE_ENVIRONMENT:'production',DB:live.binding,LIVE_DB:undefined};
+  await call('/api/library',{headers:editor});await call('/api/library',{headers:editor},liveEnv);
+  const made=await (await post('/api/library/season',{name:'Thomas Sunday'})).json();
+  const id=made.node.id;
+  assert.equal((await (await call('/api/library',{headers:editor})).json()).seasonDraftChanged,true,'the draft bar shows');
+  const changes=(await (await call('/api/library/season-changes',{headers:editor})).json()).changes;
+  assert.deepEqual(changes.map(c=>[c.id,c.name]),[['add:'+id,'Thomas Sunday']]);
+  // Discarding the draft keeps the new season; pushing creates it on the live site, with no hymns yet.
+  assert.equal((await post('/api/library/season-publish',{action:'discard'})).status,200);
+  assert.equal((await (await call('/api/library/season-changes',{headers:editor})).json()).changes.length,1);
+  assert.equal((await post('/api/library/season-publish',{changes:['add:'+id]})).status,200);
+  assert.deepEqual((await (await call('/api/library',{},liveEnv)).json()).seasons.map(s=>s.name),['Thomas Sunday']);
+  assert.deepEqual((await (await call('/api/library/season-changes',{headers:editor})).json()).changes,[]);
+  assert.equal((await (await call('/api/library',{headers:editor})).json()).seasonDraftChanged,false);
+});

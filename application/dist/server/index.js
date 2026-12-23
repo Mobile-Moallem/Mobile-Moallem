@@ -336,6 +336,7 @@ async function seasonSettings(env, which) {
   return cleanSettings(value);
 }
 async function seasonDraftDiffers(env) {
+  if ((await newSeasons(env)).length) return true;
   return !sameSettings(await seasonSettings(env, "draft"), await seasonSettings(env, "live"));
 }
 
@@ -469,10 +470,22 @@ function withChanges(target, source, ids) {
   return next;
 }
 
+// Seasons created on staging that the live site doesn't have yet: each is a change ("add:<season>")
+// in the same checklist, so pushing season changes also creates the season on the live site.
+async function newSeasons(env) {
+  if (!liveSyncAvailable(env)) return [];
+  await ensureLibrarySchema(env.DB);
+  await ensureLibrarySchema(env.LIVE_DB);
+  const staged = (await env.DB.prepare("SELECT * FROM library_nodes WHERE node_type = 'season' AND owner_email = ? ORDER BY updated_at").bind(EDITOR_EMAIL).all()).results || [];
+  const live = new Set(((await env.LIVE_DB.prepare("SELECT node_id FROM library_nodes WHERE node_type = 'season'").all()).results || []).map(row => row.node_id));
+  return staged.filter(row => !live.has(row.node_id)).map(row => ({ id: "add:" + row.node_id, kind: "add", seasonId: row.node_id, name: row.name, row }));
+}
+const publicChange = ({ row, ...change }) => change;
+
 async function listSeasonChanges(request, env) {
   if (!isEditor(request)) return json({ error: "Only an editor can change seasons." }, 403);
   if (!seasonEditingOn(env)) return json({ changes: [] });
-  return json({ changes: seasonChanges(await seasonSettings(env, "draft"), await seasonSettings(env, "live")) });
+  return json({ changes: [...(await newSeasons(env)).map(publicChange), ...seasonChanges(await seasonSettings(env, "draft"), await seasonSettings(env, "live"))] });
 }
 
 // Push to live site (or, with action "discard", throw draft changes away). "changes" picks which
@@ -484,19 +497,27 @@ async function publishSeasons(request, env) {
   try { body = await request.json(); } catch {}
   const store = settingsStore(env);
   const draft = await seasonSettings(env, "draft"), live = await seasonSettings(env, "live");
-  const available = seasonChanges(draft, live).map(change => change.id);
+  const added = await newSeasons(env);
+  const available = [...added.map(change => change.id), ...seasonChanges(draft, live).map(change => change.id)];
   let ids = available;
   if (body?.changes !== undefined) {
     if (!Array.isArray(body.changes) || !body.changes.length || body.changes.length > 1100 || !body.changes.every(id => typeof id === "string")) return json({ error: "Choose at least one change." }, 400);
     if (!body.changes.every(id => available.includes(id))) return json({ error: "The draft changed. Open the list again and choose what to push." }, 409);
     ids = [...new Set(body.changes)];
   }
+  const settingIds = ids.filter(id => !id.startsWith("add:"));
   if (body?.action === "discard") {
+    // A new season isn't a draft setting: it stays until it is pushed (or deleted with Delete season).
+    ids = settingIds;
     await store.put(SEASON_DRAFT, withChanges(draft, live, ids));
     await removeUnusedIcons(env, Object.values(draft.icons));
     return json({ published: false, discarded: true, remaining: available.length - ids.length });
   }
-  await store.put(SEASON_LIVE, withChanges(live, draft, ids));
+  for (const change of added.filter(change => ids.includes(change.id))) {
+    const columns = Object.keys(change.row);
+    await env.LIVE_DB.prepare(`INSERT OR REPLACE INTO library_nodes (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`).bind(...columns.map(column => change.row[column])).run();
+  }
+  await store.put(SEASON_LIVE, withChanges(live, draft, settingIds));
   await store.put(SEASON_DRAFT, draft);
   await removeUnusedIcons(env, Object.values(live.icons));
   return json({ published: true, pushed: ids.length, remaining: available.length - ids.length });
