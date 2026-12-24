@@ -63,3 +63,18 @@ html:root .editor-drawer-foot .button.full{margin:0;min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){html:root .editor-drawer,html:root .editor-section{animation:none}}
 html:root .editor-drawer #sectionRepeatHelp,html:root .editor-drawer .repeat-alignment-help,html:root .editor-drawer .hymn-settings-status{margin:2px 0 12px;color:var(--muted);font:400 .84rem/1.45 var(--ui-font)}
+
+/* Language switches above the Text view: a plain row of light chips (no box around them). */
+html:root .text-language-wrap.language-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:auto;max-width:100%;margin:14px 0 16px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+html:root .text-language-wrap.language-chips[hidden]{display:none}
+html:root .language-chips .language-chips-label{margin:0 4px 0 0;color:var(--muted);font:600 .74rem/1 var(--ui-font);letter-spacing:.16em;text-transform:uppercase}
+html:root .language-chips .language-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:0;height:36px;min-height:36px;padding:0 14px 0 11px;margin:0;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--muted);font:600 .9rem/1 var(--ui-font);white-space:nowrap;box-shadow:none;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
+html:root .language-chips .language-chip[hidden]{display:none}
+html:root .language-chips .language-chip::before{content:"";flex:none;width:15px;height:15px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:4px;background:transparent}
+html:root .language-chips .language-chip[aria-pressed="true"]{border-color:color-mix(in srgb,var(--gold) 70%,transparent);background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--text);box-shadow:none}
+html:root .language-chips .language-chip[aria-pressed="true"]::before{border-color:var(--gold);background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314263d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/10px no-repeat}
+html:root .language-chips .language-chip:hover:not(:disabled){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent);color:var(--text)}
+html:root .language-chips .language-chip[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--gold) 20%,transparent)}
+html:root .language-chips .language-chip:disabled{opacity:.45;cursor:not-allowed}
+html:root .language-chips .language-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-width:560px){html:root .language-chips .language-chips-label{flex-basis:100%;margin-bottom:2px}html:root .language-chips .language-chip{height:34px;min-height:34px;padding:0 12px 0 10px;font-size:.86rem}}

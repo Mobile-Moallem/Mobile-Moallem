@@ -156,8 +156,10 @@
     tools.append(rename, remove);
     return tools;
   }
-  function editBar(body) {
+  // The bar above the cards: Add cantor (only on the main Cantor's Corner page), Push and a status line.
+  function editBar(body, { allowAdd = true } = {}) {
     const bar = el("div", "cantor-edit-bar");
+    if (allowAdd) {
     const add = el("button", "button button-outline", "+ Add cantor"); add.type = "button";
     add.addEventListener("click", () => {
       const name = (prompt("The cantor's name:") || "").replace(/\s+/gu, " ").trim();
@@ -166,6 +168,7 @@
       void act(() => cantorRequest({ cantor: name, name }).then(data => { customLibrary.cantorNames = { ...(customLibrary.cantorNames || {}), [cantorKeyOf(name)]: data.name }; }), name + " added. Name them as a hymn's cantor in its editor.")();
     });
     bar.append(add);
+    }
     if (customLibrary.seasonDraftChanged) {
       const push = el("button", "button button-gold", "Push to live site"); push.type = "button";
       push.addEventListener("click", () => document.getElementById("seasonDraftPush")?.click());
@@ -226,7 +229,7 @@
     const hero = el("div", "cantor-hero");
     hero.append(cantorPhoto(cantor, "large"));
     body.append(hero);
-    if (editing) { editBar(body); hero.append(cantorTools(cantor)); if (keepStatus) $("cantorStatus").textContent = keepStatus; }
+    if (editing) { editBar(body, { allowAdd: false }); hero.append(cantorTools(cantor)); if (keepStatus) $("cantorStatus").textContent = keepStatus; }
     if (!cantor.hymns.size) { body.append(el("p", "page-empty", "No hymns name this cantor yet.")); return; }
     const groups = new Map();
     for (const id of cantor.hymns.keys()) {
