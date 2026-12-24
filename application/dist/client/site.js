@@ -3616,3 +3616,69 @@ $("copticEnglishFill").addEventListener("click", () => {
   $("copticEnglishInput").value = coptic.split("\n").map(line => globalThis.CopticEnglish.line(line).join(" ")).join("\n");
   $("copticEnglishInput").dispatchEvent(new Event("input", { bubbles: true }));
 });
+// Editor drawer: tabs (Sync, Recordings, Words & Hazzat, Settings), a close button, drop zones and Paste buttons.
+(() => {
+  const tabs = [...document.querySelectorAll("[data-editor-tab]")];
+  const choose = (name, focus = false) => {
+    for (const tab of tabs) {
+      const active = tab.dataset.editorTab === name;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focus) tab.focus();
+    }
+    for (const section of document.querySelectorAll("[data-editor-section]")) section.hidden = section.dataset.editorSection !== name;
+    document.querySelector(".editor-scroll")?.scrollTo({ top: 0 });
+    try { sessionStorage.setItem("mm-editor-tab", name); } catch {}
+  };
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => choose(tab.dataset.editorTab));
+    tab.addEventListener("keydown", event => {
+      const index = tabs.indexOf(tab);
+      const next = event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(index - 1 + tabs.length) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1) : null;
+      if (!next) return;
+      event.preventDefault();
+      choose(next.dataset.editorTab, true);
+    });
+  }
+  try { const saved = sessionStorage.getItem("mm-editor-tab"); if (saved && tabs.some(tab => tab.dataset.editorTab === saved)) choose(saved); } catch {}
+  $("editorCloseBtn")?.addEventListener("click", () => { if (workspace.classList.contains("editing")) $("timingBtn").click(); });
+
+  // Upload boxes are drop zones: the file input covers the whole box, so a dropped file lands in it.
+  for (const label of document.querySelectorAll(".editor-drawer .upload-label")) {
+    const input = label.querySelector("input[type=file]");
+    if (!input) continue;
+    label.classList.add("drop-zone");
+    const name = document.createElement("span");
+    name.className = "drop-zone-hint";
+    name.textContent = "Drop a file here or click to choose";
+    label.append(name);
+    for (const type of ["dragenter", "dragover"]) label.addEventListener(type, () => label.classList.add("is-dragging"));
+    for (const type of ["dragleave", "drop"]) label.addEventListener(type, () => label.classList.remove("is-dragging"));
+    input.addEventListener("change", () => { name.textContent = input.files?.[0] ? input.files[0].name : "Drop a file here or click to choose"; });
+  }
+
+  // A Paste button on each text box, for pasting copied words without a keyboard shortcut.
+  for (const area of document.querySelectorAll(".editor-drawer .editor-field textarea")) {
+    if (area.id === "pasteTimingsInput") continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "paste-button";
+    button.textContent = "Paste";
+    button.setAttribute("aria-label", "Paste into " + (area.closest("label")?.firstChild?.textContent?.trim() || "this box"));
+    button.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text) return;
+        area.value = area.value.trim() ? area.value.replace(/\s*$/u, "\n") + text : text;
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        area.focus();
+      } catch {
+        area.focus();
+        button.textContent = "Press Ctrl+V";
+        setTimeout(() => { button.textContent = "Paste"; }, 1800);
+      }
+    });
+    area.closest("label").classList.add("has-paste");
+    area.before(button);
+  }
+})();
