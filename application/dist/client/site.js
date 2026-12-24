@@ -1398,6 +1398,7 @@ function renderLibrary() {
   const titleIcon = $("seasonTitleIcon"), iconUrl = inFolder ? null : customLibrary.seasonIcons?.[selectedSeason];
   titleIcon.hidden = !iconUrl;
   if (iconUrl && titleIcon.firstElementChild.getAttribute("src") !== iconUrl) titleIcon.firstElementChild.src = iconUrl;
+  fitSeasonTitle();
   $("libraryEyebrow").textContent = inFolder ? "Annual · Matins" : "Season";
   $("librarySummary").textContent = inFolder ? "Choose an individual doxology." : count + " hymns";
   $("libraryBack").href = inFolder ? "#/season/annual" : "#/seasons";
@@ -2661,6 +2662,23 @@ function changeReaderScale(amount) {
   $("increaseSize").disabled = readerScale >= 2;
 }
 window.addEventListener("hashchange", route);
+// A title that wraps keeps a box as wide as the column, which pushed the season icon far from the words.
+// Shrink the box to its widest line so the icon always sits the same distance from the title.
+function fitSeasonTitle() {
+  const title = $("seasonTitle");
+  if (!title) return;
+  title.style.width = "";
+  if (!title.offsetParent) return;
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  const lines = [...range.getClientRects()].filter(rect => rect.width);
+  if (lines.length < 2) return;
+  const width = Math.max(...lines.map(rect => rect.right)) - Math.min(...lines.map(rect => rect.left));
+  title.style.width = Math.ceil(width) + 1 + "px";
+}
+window.addEventListener("resize", () => requestAnimationFrame(fitSeasonTitle));
+document.fonts?.ready.then(fitSeasonTitle);
+new MutationObserver(() => requestAnimationFrame(fitSeasonTitle)).observe($("seasonTitle"), { childList: true, characterData: true, subtree: true });
 // Another tab or editor may have renamed, added or removed hymns: refresh the library when this tab is shown again.
 async function refreshLibraryState() {
   if (editingLibrary || document.visibilityState !== "visible") return;

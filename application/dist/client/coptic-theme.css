@@ -498,3 +498,18 @@ html:root .player{padding:20px 26px 18px}
 html:root .player-controls{flex-wrap:wrap;row-gap:10px}
 html:root .player-controls input[type=range]{flex:1 1 160px;min-width:120px}
 @media (max-width:640px){html:root .player{padding:16px 18px 14px}}
+
+/* Season title icon: a little bigger, and the same gap from the title in every season (site.js shrinks a wrapped title's box to its words). */
+html:root .season-title-row{display:flex;align-items:center;gap:24px}
+html:root .season-title-row h1{flex:0 1 auto}
+html:root .season-title-icon{width:clamp(76px,10vw,128px);height:clamp(76px,10vw,128px)}
+@media (max-width:640px){html:root .season-title-row{gap:16px}}
+html:root .season-title-row h1{overflow-wrap:break-word;hyphens:manual}
+@media (max-width:640px){html:root .season-title-icon{width:60px;height:60px}}
+
+/* Words view: Coptic, English and Arabic at one size (Hazzat view keeps its own sizes). */
+html:root .words-grid{--words-size:.84em}
+html:root .words-grid .coptic-row,html:root .words-grid .word-cell-coptic,html:root .words-grid .word-cell-english,html:root .words-grid .word-row:not(.coptic-row),html:root .words-grid .word-cell-arabic{font-size:var(--words-size)}
+html:root .words-grid .coptic-row .word{font-size:1em}
+html:root .words-grid .word-cell-english,html:root .words-grid .word-row:not(.coptic-row){line-height:1.6}
+html:root .words-grid .word-cell-arabic{line-height:1.7}
