@@ -449,3 +449,47 @@ html:root .update-numbers-chevron{margin-left:auto;display:grid;place-items:cent
 html:root .update-numbers[open] .update-numbers-chevron{transform:rotate(180deg)}
 html[dir="rtl"]:root .update-numbers-chevron{margin-left:0;margin-right:auto}
 @media (prefers-reduced-motion:reduce){html:root .update-numbers-chevron{transition:none}}
+
+/* Hymn page toolbar: Report error on its own; the editor's tools in one framed group. */
+html:root .reader-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin:0}
+html:root .reader-actions .reader-action{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font:600 .95rem var(--ui-font);white-space:nowrap}
+html:root .reader-action-icon{display:inline-grid;place-items:center;color:var(--gold-text)}
+html:root .reader-editor-actions{display:inline-flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surf);box-shadow:var(--shadow)}
+html:root .reader-editor-actions:not(:has(> :not([hidden]))){display:none}
+html:root .reader-tool{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--text);font:600 .9rem var(--ui-font);text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+html:root .reader-tool[hidden]{display:none}
+html:root .reader-tool svg{color:var(--gold-text);flex:none}
+html:root .reader-tool:hover{background:var(--surf-hover)}
+html:root .reader-tool:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html:root .reader-tool + .reader-tool:not(.reader-tool-gold)::before{content:"";width:1px;height:18px;margin:0 10px 0 -8px;background:var(--line-strong)}
+html:root .reader-tool-gold{background:var(--gold);color:#14263d}
+html:root .reader-tool-gold svg{color:#14263d}
+html:root .reader-tool-gold:hover{background:var(--gold-text);color:#fff}
+html:root .reader-tool-gold:hover svg{color:#fff}
+html[data-theme="dark"]:root .reader-tool-gold:hover{background:#e7c784;color:#14263d}
+html[data-theme="dark"]:root .reader-tool-gold:hover svg{color:#14263d}
+html:root .reader-tool[aria-pressed="true"],html:root #timingBtn.is-open{background:var(--surf-hover)}
+@media (max-width:640px){
+  html:root .reader-actions{justify-content:flex-start}
+  html:root .reader-editor-actions{flex-wrap:wrap;border-radius:18px}
+  html:root .reader-tool + .reader-tool:not(.reader-tool-gold)::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){html:root .reader-tool{transition:none}}
+
+/* Playback speed and recording menus: their own arrow, with room from the border. */
+html:root .player-controls select,html:root .recording-picker{-webkit-appearance:none;appearance:none;padding:6px 34px 6px 12px;border-radius:10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8862b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:14px 14px;cursor:pointer}
+html[data-theme="dark"]:root .player-controls select,html[data-theme="dark"]:root .recording-picker{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b36a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:14px 14px}
+html[dir="rtl"]:root .player-controls select,html[dir="rtl"]:root .recording-picker{padding:6px 12px 6px 34px;background-position:left 11px center}
+html:root .player-controls select::-ms-expand{display:none}
+/* The toolbar gets its own row under the title: one clean line on wide screens. */
+html:root .reader-head{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+html:root .reader-head .reader-actions{justify-content:flex-start;margin:0}
+@media (max-width:640px){
+  html:root .reader-actions{display:grid;grid-template-columns:1fr;gap:10px}
+  html:root .reader-actions .reader-action{justify-content:center;width:100%}
+  html:root .reader-editor-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;border-radius:20px}
+  html:root .reader-editor-actions:not(:has(> :not([hidden]))){display:none}
+  html:root .reader-tool{justify-content:center;min-height:42px}
+  html:root .reader-tool-gold{grid-column:1/-1}
+  html:root .reader-editor-actions > .reader-tool:only-of-type,html:root .reader-editor-actions > :not([hidden]):last-child:nth-child(odd):not(.reader-tool-gold){grid-column:1/-1}
+}

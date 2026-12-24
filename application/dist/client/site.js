@@ -2119,7 +2119,7 @@ function showScreen(name) {
     clipEnd = null;
     aligning = false;
     workspace.classList.remove("editing");
-    $("timingBtn").textContent = "Edit hymn";
+    $("timingLabel").textContent = "Edit hymn";
   }
   window.scrollTo(0, 0);
 }
@@ -2684,7 +2684,7 @@ $("increaseSize").addEventListener("click", () => changeReaderScale(0.125));
 $("timingBtn").addEventListener("click", () => {
   workspace.classList.toggle("editing");
   if (workspace.classList.contains("editing")) globalThis.AlignmentReview?.syncChannel();
-  $("timingBtn").textContent = workspace.classList.contains("editing") ? "Close editor" : "Edit hymn";
+  $("timingLabel").textContent = workspace.classList.contains("editing") ? "Close editor" : "Edit hymn";
   if (!workspace.classList.contains("editing")) { stopRepeatAlignment(); hidePlayer(); }
   renderReader();
 });
@@ -3264,7 +3264,7 @@ document.body.append(reportDialog);
 let reportTarget = null;
 function stopReporting() {
   reportingError = false;
-  $("reportErrorBtn").textContent = "Report error";
+  $("reportErrorLabel").textContent = "Report error";
   $("reportErrorBtn").setAttribute("aria-pressed", "false");
   $("readerContent").classList.remove("report-selecting");
 }
@@ -3272,7 +3272,7 @@ $("reportErrorBtn").onclick = () => {
   if (!current()) return;
   if (reportingError) { stopReporting(); return; }
   reportingError = true;
-  $("reportErrorBtn").textContent = "Cancel · select a part below";
+  $("reportErrorLabel").textContent = "Cancel · select a part below";
   $("reportErrorBtn").setAttribute("aria-pressed", "true");
   $("readerContent").classList.add("report-selecting");
 };
