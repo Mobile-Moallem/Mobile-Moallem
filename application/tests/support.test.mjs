@@ -67,6 +67,12 @@ test('the reader views and the cantor are saved per hymn on staging',async()=>{
   const state=(await (await f.call(f.stagingEnv,'/api/library',{headers:f.editor})).json()).hymnState['annual/vespers-psalmody/psalm-116'];
   assert.equal(state.views,'text');
   assert.equal(state.cantor,'Ibrahim Ayad');
+  // The Hazzat recording can be sung by someone else.
+  assert.equal((await post({action:'cantor',part:'hazzat',hymnId:'annual/vespers-psalmody/psalm-116',cantor:'Zaher'})).status,200);
+  assert.equal((await post({action:'cantor',part:'words',hymnId:'annual/vespers-psalmody/psalm-116',cantor:'Zaher'})).status,400);
+  const both=(await (await f.call(f.stagingEnv,'/api/library',{headers:f.editor})).json()).hymnState['annual/vespers-psalmody/psalm-116'];
+  assert.equal(both.cantor,'Ibrahim Ayad');
+  assert.equal(both.hazzatCantor,'Zaher');
   await post({action:'views',hymnId:'annual/vespers-psalmody/psalm-116',views:null});
   assert.equal((await (await f.call(f.stagingEnv,'/api/library',{headers:f.editor})).json()).hymnState['annual/vespers-psalmody/psalm-116'].views,undefined);
   const refused=await f.call(f.liveEnv,'/api/library/hymn-state',{method:'POST',headers:{...f.editor,'content-type':'application/json'},body:JSON.stringify({action:'cantor',hymnId:'annual/vespers-psalmody/psalm-116',cantor:'X'})});

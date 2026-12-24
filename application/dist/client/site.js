@@ -1050,7 +1050,7 @@ async function encodeIcon(picture, crop) {
   return blob;
 }
 // Opens the crop dialog; resolves with the cropped icon, or null if cancelled.
-function cropSeasonIcon(picture, season) {
+function cropSeasonIcon(picture, season, title) {
   const dialog = $("seasonIconCropper"), canvas = $("iconCropCanvas"), zoom = $("iconCropZoom");
   const opener = document.activeElement;
   const minZoom = Math.min(picture.width, picture.height) / Math.max(picture.width, picture.height);
@@ -1058,7 +1058,7 @@ function cropSeasonIcon(picture, season) {
   const crop = { zoom: 1, x: 0, y: 0 };
   const paint = () => { zoom.value = String(crop.zoom); $("iconCropZoomValue").textContent = Math.round(crop.zoom * 100) + "%"; drawIcon(canvas, picture, crop); };
   const nudge = (dx, dy) => { crop.x = Math.max(-1, Math.min(1, crop.x + dx)); crop.y = Math.max(-1, Math.min(1, crop.y + dy)); paint(); };
-  $("iconCropTitle").textContent = "Crop the icon for " + season.name;
+  $("iconCropTitle").textContent = title || "Crop the icon for " + season.name;
   dialog.hidden = false;
   paint();
   canvas.focus();
@@ -1205,6 +1205,15 @@ function sectionTools(service, header) {
   return tools;
 }
 function describeSeasonChange(change) {
+  if (change.kind === "cantorPhoto") { const who = cantorDisplay(change.cantor); return { title: !change.after ? "Remove the photo of " + who : change.before ? "Change the photo of " + who : "Add a photo of " + who, detail: "Cantor's Corner" }; }
+  if (change.kind === "cantorName") {
+    const original = cantorOriginal(change.cantor);
+    if (!original) return { title: change.after ? (change.before ? "Rename the cantor " + change.before + " to " + change.after : "Add the cantor " + change.after) : "Remove the cantor " + change.before, detail: "Cantor's Corner" };
+    return { title: change.after ? "Rename the cantor " + (change.before || original) + " to " + change.after : "Change the cantor " + change.before + " back to " + original, detail: "Cantor's Corner" };
+  }
+  if (change.kind === "cantorDelete") return change.after
+    ? { title: "Delete the cantor " + cantorDisplay(change.cantor), detail: "Hidden from Cantor's Corner and the hymns. It can be restored." }
+    : { title: "Restore the cantor " + cantorDisplay(change.cantor), detail: "Shown in Cantor's Corner again" };
   const name = seasonName(change.seasonId);
   if (change.kind === "icon") return { title: !change.after ? "Remove the icon from " + name : change.before ? "Change the icon of " + name : "Add an icon to " + name };
   if (change.kind === "addSection") return { title: "New section: " + change.name + " (" + name + ")", detail: "A new section on the live site." };
@@ -2841,13 +2850,37 @@ function changeReaderScale(amount) {
   $("increaseSize").disabled = readerScale >= 2;
 }
 window.addEventListener("hashchange", route);
-// Hymn settings in the editor: which views the reader offers and the cantor's name. Saved straight away.
+// Cantors: a hymn names who sings its Text recording (cantor) and its Hazzat recording (hazzatCantor).
+// Cantor's Corner (staging) can rename, delete or give a photo to a cantor; those are keyed by the name in lower case.
+const cantorKeyOf = name => String(name || "").replace(/\s+/gu, " ").trim().toLowerCase();
+const cantorHidden = name => Boolean(customLibrary.cantorDeleted?.[cantorKeyOf(name)]);
+// The name as a hymn spells it (the settings only keep it in lower case).
+function cantorOriginal(key) {
+  for (const state of Object.values(hymnLibraryState)) for (const name of [state?.cantor, state?.hazzatCantor]) if (name && cantorKeyOf(name) === key) return name.replace(/\s+/gu, " ").trim();
+  return null;
+}
+const cantorDisplay = name => customLibrary.cantorNames?.[cantorKeyOf(name)] || cantorOriginal(cantorKeyOf(name)) || String(name || "").replace(/\s+/gu, " ").trim();
+// The cantor for what's on screen: the Hazzat view shows the Hazzat cantor (or the Text cantor if there is none).
+function shownCantor(state) {
+  const name = view === "hazzat" ? state.hazzatCantor || state.cantor : state.cantor || state.hazzatCantor;
+  return name && !cantorHidden(name) ? name : "";
+}
+// Hymn settings in the editor: which views the reader offers and the cantors' names. Saved straight away.
 function fillHymnSettings(h) {
   const state = hymnLibraryState[h.id] || {};
   if (document.activeElement !== $("hymnViewsSelect")) $("hymnViewsSelect").value = state.views || "";
   if (document.activeElement !== $("hymnCantorInput")) $("hymnCantorInput").value = state.cantor || "";
-  const cantor = $("hymnCantorLine");
-  if (cantor) { cantor.hidden = !state.cantor; cantor.querySelector("a").textContent = state.cantor || ""; cantor.querySelector("a").href = "#/cantors/" + encodeURIComponent(state.cantor || ""); }
+  if (document.activeElement !== $("hymnHazzatCantorInput")) $("hymnHazzatCantorInput").value = state.hazzatCantor || "";
+  // Suggest the names already in use, so a cantor is spelled the same way on every hymn.
+  const list = $("cantorNameList"), names = [...new Set(Object.values(hymnLibraryState).flatMap(item => [item?.cantor, item?.hazzatCantor]).filter(Boolean).concat(Object.values(customLibrary.cantorNames || {})))].sort();
+  if (list && list.childElementCount !== names.length) list.replaceChildren(...names.map(value => Object.assign(document.createElement("option"), { value })));
+  const cantor = $("hymnCantorLine"), name = shownCantor(state);
+  if (cantor) {
+    cantor.hidden = !name;
+    $("hymnCantorPart").textContent = state.cantor && state.hazzatCantor && cantorKeyOf(state.cantor) !== cantorKeyOf(state.hazzatCantor) ? (view === "hazzat" ? "Hazzat sung by" : "Text sung by") : "Sung by";
+    cantor.querySelector("a").textContent = cantorDisplay(name);
+    cantor.querySelector("a").href = "#/cantors/" + encodeURIComponent(cantorKeyOf(name));
+  }
 }
 async function saveHymnSetting(change, message) {
   const h = current();
@@ -2856,7 +2889,7 @@ async function saveHymnSetting(change, message) {
   status.textContent = "Saving…";
   try {
     const data = await saveHymnLibraryChange({ hymnId: h.id, ...change });
-    hymnLibraryState[h.id] = { ...(hymnLibraryState[h.id] || {}), ...("views" in change ? { views: data.views || undefined } : { cantor: data.cantor || undefined }) };
+    hymnLibraryState[h.id] = { ...(hymnLibraryState[h.id] || {}), ...("views" in change ? { views: data.views || undefined } : change.part === "hazzat" ? { hazzatCantor: data.cantor || undefined } : { cantor: data.cantor || undefined }) };
     status.textContent = message;
     renderReader();
   } catch (error) {
@@ -2864,7 +2897,8 @@ async function saveHymnSetting(change, message) {
   }
 }
 $("hymnViewsSelect").addEventListener("change", event => void saveHymnSetting({ action: "views", views: event.target.value || null }, "Saved. Visitors see this once the hymn is pushed to the live site."));
-$("hymnCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", cantor: event.target.value }, "Cantor saved."));
+$("hymnCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "text", cantor: event.target.value }, "Text cantor saved."));
+$("hymnHazzatCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "hazzat", cantor: event.target.value }, "Hazzat cantor saved."));
 // A title that wraps keeps a box as wide as the column, which pushed the season icon far from the words.
 // Shrink the box to its widest line so the icon always sits the same distance from the title.
 function fitSeasonTitle() {
@@ -3345,10 +3379,11 @@ async function createLibraryItem(event) {
       customLibrary.hymns.push({ id: data.node.id, name: data.node.name, season: data.node.season, category: data.node.category, custom: true, project: data.project });
       seasonCache.delete(data.node.season);
       // What the reader shows, and the cantor, chosen while adding the hymn.
-      const views = $("libraryViewsSelect").value, cantor = $("libraryCantorInput").value.trim();
+      const views = $("libraryViewsSelect").value, cantor = $("libraryCantorInput").value.trim(), hazzatCantor = $("libraryHazzatCantorInput").value.trim();
       try {
         if (views) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "views", views }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), views: saved.views || undefined }; }
-        if (cantor) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "cantor", cantor }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), cantor: saved.cantor || undefined }; }
+        if (cantor) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "cantor", part: "text", cantor }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), cantor: saved.cantor || undefined }; }
+        if (hazzatCantor) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "cantor", part: "hazzat", cantor: hazzatCantor }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), hazzatCantor: saved.cantor || undefined }; }
       } catch {
         // The hymn exists; these can be set again from the editor's Settings tab.
       }

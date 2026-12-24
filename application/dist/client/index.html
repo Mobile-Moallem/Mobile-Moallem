@@ -31,16 +31,16 @@
   <script src="./theme.js?v=3" defer></script>
   <script src="./topbar.js?v=1" defer></script>
   <script src="./sync.js?v=3" defer></script>
-  <script src="./language.js?v=30" defer></script>
+  <script src="./language.js?v=33" defer></script>
   <script src="./updates.js?v=8" defer></script>
   <script src="./coptic-english.js?v=2" defer></script>
-  <script src="./site.js?v=116" defer></script>
+  <script src="./site.js?v=118" defer></script>
   <script src="./search.js?v=3" defer></script>
   <script src="./credits.js?v=1" defer></script>
-  <script src="./pages.js?v=2" defer></script>
+  <script src="./pages.js?v=4" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
-  <link rel="stylesheet" href="./pages.css?v=2">
+  <link rel="stylesheet" href="./pages.css?v=3">
   <link rel="stylesheet" href="./coptic-theme.css?v=22">
   <link rel="stylesheet" href="./editor.css?v=2">
   <script src="./paste-timings.js?v=1" defer></script>
@@ -141,7 +141,7 @@
       <section class="main-panel" aria-label="Hymn reader">
         <a id="backToHymns" class="back-link" href="#/season/annual">← Hymns</a>
         <div class="reader-head">
-          <div><p id="hymnCategory" class="eyebrow">Library</p><h2 id="hymnTitle">Loading hymns…</h2><p id="hymnCantorLine" class="hymn-cantor" hidden>Sung by <a href="#/cantors"></a></p><p id="hymnSubtitle" class="subtitle">Preparing the seasonal library.</p></div>
+          <div><p id="hymnCategory" class="eyebrow">Library</p><h2 id="hymnTitle">Loading hymns…</h2><p id="hymnCantorLine" class="hymn-cantor" hidden><span id="hymnCantorPart">Sung by</span> <a href="#/cantors"></a></p><p id="hymnSubtitle" class="subtitle">Preparing the seasonal library.</p></div>
           <div class="reader-actions"><button id="reportErrorBtn" class="button button-outline reader-action" type="button"><span class="reader-action-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></span><span id="reportErrorLabel">Report error</span></button><div class="reader-editor-actions" role="group" aria-label="Editor tools"><button id="reportInboxBtn" class="reader-tool" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l1 8v6H4v-6z"/></svg><span>Error reports</span></button><button id="timingBtn" class="reader-tool" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span id="timingLabel">Edit hymn</span></button><a id="pushHymnBtn" class="reader-tool reader-tool-gold" href="#/sync" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>Push to live site</span></a></div></div>
         </div>
         <div id="readerToolbar" class="reader-toolbar">
@@ -253,7 +253,7 @@
         </section>
         <section id="editorSettings" class="editor-section" role="tabpanel" aria-labelledby="editorTabSettings" data-editor-section="settings" hidden>
             <section class="hymn-settings" aria-labelledby="hymnSettingsTitle">
-              <h3 id="hymnSettingsTitle" class="editor-subheading">Reader and cantor</h3>
+              <h3 id="hymnSettingsTitle" class="editor-subheading">Reader and cantors</h3>
               <label class="editor-field" for="hymnViewsSelect">Reader shows
                 <select id="hymnViewsSelect" class="recording-picker">
                   <option value="">Automatic (whatever this hymn has)</option>
@@ -262,7 +262,9 @@
                   <option value="both">Text and Hazzat (with the switch)</option>
                 </select>
               </label>
-              <label class="editor-field" for="hymnCantorInput">Cantor<input id="hymnCantorInput" class="editor-text-input" type="text" maxlength="120" autocomplete="off" placeholder="Who sings this hymn's recording"></label>
+              <label class="editor-field" for="hymnCantorInput">Text cantor<input id="hymnCantorInput" class="editor-text-input" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Who sings the Text recording"></label>
+              <label class="editor-field" for="hymnHazzatCantorInput">Hazzat cantor<input id="hymnHazzatCantorInput" class="editor-text-input" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Leave blank if it's the same cantor"></label>
+              <datalist id="cantorNameList"></datalist>
               <p id="hymnSettingsStatus" class="panel-copy hymn-settings-status" role="status" aria-live="polite"></p>
             </section>
           <div class="editor-card">
@@ -339,7 +341,8 @@
         </div>
         <div id="libraryStep2" class="dialog-fields" hidden>
           <div class="field"><label for="libraryViewsSelect">Reader shows</label><select id="libraryViewsSelect"><option value="">Automatic (whatever this hymn has)</option><option value="text">Text only</option><option value="hazzat">Hazzat only</option><option value="both">Text and Hazzat (with the switch)</option></select><span class="field-hint">You can change this later in the hymn editor's Settings tab.</span></div>
-          <div class="field"><label for="libraryCantorInput">Cantor <span class="field-optional">Optional</span></label><input id="libraryCantorInput" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Ibrahim Ayad"></div>
+          <div class="field"><label for="libraryCantorInput">Text cantor <span class="field-optional">Optional</span></label><input id="libraryCantorInput" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Who sings the Text recording"></div>
+          <div class="field"><label for="libraryHazzatCantorInput">Hazzat cantor <span class="field-optional">Optional</span></label><input id="libraryHazzatCantorInput" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Leave blank if it's the same cantor"></div>
           <div id="libraryEnglishField" class="field"><label for="libraryEnglishText">English text <span class="field-optional">Optional</span></label><textarea id="libraryEnglishText" rows="6" placeholder="Paste the English words"></textarea></div>
           <div id="libraryCopticField" class="field"><label for="libraryCopticText">Coptic text <span class="field-optional">Optional</span></label><textarea id="libraryCopticText" rows="6" placeholder="Paste the Coptic words"></textarea></div>
           <div id="libraryHazzatField" class="field"><label for="libraryHazzatText">Hazzat <span class="field-optional">Optional</span></label><textarea id="libraryHazzatText" rows="6" placeholder="Paste Hazzat as plain text or HTML"></textarea><span class="field-hint">You can also upload Hazzat pages later from the hymn editor.</span></div>

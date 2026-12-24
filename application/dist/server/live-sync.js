@@ -19,7 +19,7 @@ const HYMN_TABLES = [
     notation_html: "Hazzat notation", notation_key: "Hazzat notation"
   } },
   { table: "hymn_library_state", key: "hymn_id", label: "Position", areas: { is_removed: "Removed from the library" } },
-  { table: "hymn_library_presentation", key: "hymn_id", label: "Position", areas: { title: "Title" } },
+  { table: "hymn_library_presentation", key: "hymn_id", label: "Position", areas: { title: "Title", views: "Reader shows", cantor: "Cantor", hazzat_cantor: "Cantor" } },
   { table: "hymn_repeat_sections", key: "hymn_id", label: "Repeat sections" },
   { table: "hymn_recording_clips", key: "hymn_id", label: "Recording clips", many: ["section"] },
   { table: "hazzat_score_active", key: "hymn_id", label: "Hazzat score" },
@@ -27,7 +27,7 @@ const HYMN_TABLES = [
   { table: "hymn_title_inheritance", key: "target_hymn_id", label: "Title" }
 ];
 const MEDIA_COLUMNS = ["recording_key", "english_recording_key", "coptic_recording_key", "notation_key", "object_key"];
-const AREA_ORDER = ["Added to the library", "Title", "Place in the library", "Position", "Removed from the library", "Details",
+const AREA_ORDER = ["Added to the library", "Title", "Place in the library", "Position", "Removed from the library", "Reader shows", "Cantor", "Details",
   "English words", "Coptic words", "Arabic words", "Coptic English", "English timings", "Coptic timings", "Hazzat timings", "English recording", "Coptic recording",
   "Hazzat recording", "Recording clips", "Hazzat notation", "Hazzat score", "Repeat sections", "Complete status"];
 

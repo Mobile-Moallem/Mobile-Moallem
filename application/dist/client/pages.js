@@ -29,45 +29,193 @@
     const season = allSeasons().find(item => item.id === id);
     return season ? season.name : id;
   }
-  function cantorList() {
-    const byName = new Map();
+  // Every cantor named on a hymn (its Text or its Hazzat recording), plus cantors added in Cantor's Corner.
+  // Renames, deletions and photos come from the season settings (staging's draft, the live copy on live).
+  const editingCantors = () => typeof seasonEditingAllowed === "function" && seasonEditingAllowed();
+  function cantorList({ withDeleted = false } = {}) {
+    const byKey = new Map();
+    const entry = (name) => {
+      const key = cantorKeyOf(name);
+      if (!byKey.has(key)) byKey.set(key, { key, original: name.replace(/\s+/gu, " ").trim(), hymns: new Map() });
+      return byKey.get(key);
+    };
     for (const [id, state] of Object.entries(hymnLibraryState || {})) {
-      if (!state?.cantor || state.removed) continue;
+      if (!state || state.removed) continue;
       const season = id.split("/")[0];
       if (!session.canEdit && !seasonIsPublic(season)) continue;
-      const key = state.cantor.toLocaleLowerCase();
-      if (!byName.has(key)) byName.set(key, { name: state.cantor, hymns: [] });
-      byName.get(key).hymns.push(id);
+      for (const [name, part] of [[state.cantor, "Text"], [state.hazzatCantor, "Hazzat"]]) {
+        if (!name) continue;
+        const item = entry(name);
+        if (!item.hymns.has(id)) item.hymns.set(id, new Set());
+        item.hymns.get(id).add(part);
+      }
     }
-    return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+    for (const [key, name] of Object.entries(customLibrary.cantorNames || {})) if (!byKey.has(key)) byKey.set(key, { key, original: name, hymns: new Map() });
+    return [...byKey.values()]
+      .map(item => ({ ...item, name: customLibrary.cantorNames?.[item.key] || item.original, photo: customLibrary.cantorPhotos?.[item.key] || null, deleted: Boolean(customLibrary.cantorDeleted?.[item.key]) }))
+      .filter(item => withDeleted || !item.deleted)
+      .sort((x, y) => x.name.localeCompare(y.name));
   }
   const initials = name => name.split(/\s+/u).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
-  async function showCantors(name) {
+  const countText = count => count === 1 ? "1 recording" : count + " recordings";
+  function cantorPhoto(cantor, size) {
+    const circle = el("span", "cantor-photo" + (cantor.photo ? " has-image" : "") + (size ? " cantor-photo-" + size : ""));
+    circle.setAttribute("aria-hidden", "true");
+    if (cantor.photo) { const img = el("img"); img.src = cantor.photo; img.alt = ""; img.loading = "lazy"; circle.append(img); }
+    else circle.textContent = initials(cantor.name);
+    return circle;
+  }
+
+  // ----- Editing on staging: like seasons, every change waits in the draft until "Push to live site".
+  const cantorStatus = text => { const status = $("cantorStatus"); if (status) status.textContent = text; };
+  async function cantorRequest(body) {
+    const response = await fetch("/api/library/cantor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not save. Try again.");
+    customLibrary.seasonDraftChanged = true;
+    return data;
+  }
+  async function renameCantor(cantor, value) {
+    const data = await cantorRequest({ cantor: cantor.key, name: value === cantor.original ? null : value });
+    customLibrary.cantorNames = { ...(customLibrary.cantorNames || {}) };
+    if (data.name) customLibrary.cantorNames[cantor.key] = data.name; else delete customLibrary.cantorNames[cantor.key];
+  }
+  async function deleteCantor(cantor, deleted) {
+    await cantorRequest({ cantor: cantor.key, deleted });
+    customLibrary.cantorDeleted = { ...(customLibrary.cantorDeleted || {}) };
+    if (deleted) customLibrary.cantorDeleted[cantor.key] = true; else delete customLibrary.cantorDeleted[cantor.key];
+  }
+  async function saveCantorPhoto(cantor, file) {
+    let body = null;
+    if (file) {
+      let picture;
+      try { picture = await loadIconImage(file); } catch (error) { cantorStatus(error.message); return; }
+      try { body = await cropSeasonIcon(picture, { name: cantor.name }, "Crop the photo of " + cantor.name); } finally { URL.revokeObjectURL(picture.url); }
+      if (!body) return;
+      if (body.size > 2_000_000) { cantorStatus("This image is too large. Try a smaller one."); return; }
+    }
+    cantorStatus(file ? "Saving photo…" : "Removing photo…");
+    const response = await fetch("/api/library/cantor-photo?" + new URLSearchParams({ cantor: cantor.key }), body ? { method: "PUT", headers: { "content-type": body.type }, body } : { method: "DELETE" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The photo could not be saved. Try again.");
+    customLibrary.cantorPhotos = { ...(customLibrary.cantorPhotos || {}) };
+    if (data.photo) customLibrary.cantorPhotos[cantor.key] = data.photo; else delete customLibrary.cantorPhotos[cantor.key];
+    customLibrary.seasonDraftChanged = true;
+    cantorStatus(data.photo ? "Photo saved for " + cantor.name + "." : "Photo removed from " + cantor.name + ".");
+  }
+  // Run a change, then redraw the page; errors show in the status line.
+  const act = (task, done) => async () => {
+    try { await task(); if (done) cantorStatus(done); } catch (error) { cantorStatus(error.message || "Could not save. Try again."); }
+    void showCantors(currentCantorPath);
+  };
+  function cantorTools(cantor) {
+    const tools = el("div", "cantor-tools");
+    const photoLabel = el("label", "section-tool cantor-photo-tool");
+    photoLabel.append(document.createTextNode(cantor.photo ? "Change photo" : "Add photo"));
+    const input = el("input");
+    input.type = "file"; input.accept = "image/*"; input.className = "visually-hidden";
+    input.addEventListener("change", () => { const file = input.files?.[0]; if (file) void act(() => saveCantorPhoto(cantor, file))(); });
+    photoLabel.append(input);
+    tools.append(photoLabel);
+    if (cantor.photo) {
+      const remove = el("button", "section-tool", "Remove photo"); remove.type = "button";
+      remove.addEventListener("click", act(() => saveCantorPhoto(cantor, null)));
+      tools.append(remove);
+    }
+    const rename = el("button", "section-tool", "Rename"); rename.type = "button";
+    rename.addEventListener("click", () => {
+      const form = el("form", "section-title-form cantor-rename");
+      const field = el("input"); field.type = "text"; field.maxLength = 80; field.value = cantor.name; field.setAttribute("aria-label", "Cantor's name");
+      const save = el("button", "section-tool", "Save"); save.type = "submit";
+      const cancel = el("button", "section-tool", "Cancel"); cancel.type = "button";
+      cancel.addEventListener("click", () => void showCantors(currentCantorPath));
+      form.addEventListener("submit", event => { event.preventDefault(); const value = field.value.replace(/\s+/gu, " ").trim(); if (!value) return field.focus(); void act(() => renameCantor(cantor, value), "Renamed. It goes live when you push.")(); });
+      form.append(field, save, cancel);
+      tools.replaceWith(form);
+      field.focus(); field.select();
+    });
+    const remove = el("button", "section-tool section-tool-danger", "Delete"); remove.type = "button";
+    remove.addEventListener("click", () => {
+      if (!confirm("Delete " + cantor.name + " from Cantor's Corner? Their name is also hidden on the hymns. You can restore them.")) return;
+      void act(() => deleteCantor(cantor, true), cantor.name + " deleted. It goes live when you push.")();
+    });
+    tools.append(rename, remove);
+    return tools;
+  }
+  function editBar(body) {
+    const bar = el("div", "cantor-edit-bar");
+    const add = el("button", "button button-outline", "+ Add cantor"); add.type = "button";
+    add.addEventListener("click", () => {
+      const name = (prompt("The cantor's name:") || "").replace(/\s+/gu, " ").trim();
+      if (!name) return;
+      if (cantorList({ withDeleted: true }).some(item => item.key === cantorKeyOf(name))) { cantorStatus(name + " is already here."); return; }
+      void act(() => cantorRequest({ cantor: name, name }).then(data => { customLibrary.cantorNames = { ...(customLibrary.cantorNames || {}), [cantorKeyOf(name)]: data.name }; }), name + " added. Name them as a hymn's cantor in its editor.")();
+    });
+    bar.append(add);
+    if (customLibrary.seasonDraftChanged) {
+      const push = el("button", "button button-gold", "Push to live site"); push.type = "button";
+      push.addEventListener("click", () => document.getElementById("seasonDraftPush")?.click());
+      bar.append(push);
+    }
+    const status = el("p", "cantor-status"); status.id = "cantorStatus"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+    bar.append(status);
+    body.append(bar);
+  }
+
+  let currentCantorPath = "";
+  async function showCantors(path) {
+    currentCantorPath = path || "";
     const body = $("pageBody");
+    const keepStatus = $("cantorStatus")?.textContent || "";
     body.replaceChildren();
-    const cantors = cantorList();
-    if (!name) {
-      setHeading("Cantor's Corner", "Cantor's Corner", "Every cantor on Mobile Moallem and the hymn recordings they sing.");
-      if (!cantors.length) { body.append(el("p", "page-empty", "No cantors have been added yet. Editors add a cantor's name to a hymn in its editor.")); return; }
+    const editing = editingCantors();
+    const all = cantorList({ withDeleted: true });
+    const cantors = all.filter(item => !item.deleted);
+    const wanted = cantorKeyOf(path || "");
+    if (!wanted) {
+      setHeading("Cantor's Corner", "Cantor's Corner", "The cantors behind the recordings on Mobile Moallem. We chose each recording for clear sound and for accuracy with the Hazzat, so these are the versions we use, not everything each cantor has recorded.");
+      if (editing) editBar(body);
+      if (!cantors.length) body.append(el("p", "page-empty", editing ? "No cantors yet. Add one here, or name a hymn's cantor in its editor." : "No cantors have been added yet."));
       const grid = el("div", "cantor-grid");
       for (const cantor of cantors) {
-        const card = el("a", "cantor-card");
-        card.href = "#/cantors/" + encodeURIComponent(cantor.name);
-        const avatar = el("span", "cantor-avatar", initials(cantor.name));
-        avatar.setAttribute("aria-hidden", "true");
+        const card = el("article", "cantor-card");
+        const link = el("a", "cantor-card-link");
+        link.href = "#/cantors/" + encodeURIComponent(cantor.key);
         const text = el("span", "cantor-card-text");
-        text.append(el("strong", "", cantor.name), el("span", "", cantor.hymns.length === 1 ? "1 recording" : cantor.hymns.length + " recordings"));
-        card.append(avatar, text);
+        const parts = new Set([...cantor.hymns.values()].flatMap(set => [...set]));
+        text.append(el("strong", "", cantor.name), el("span", "", countText(cantor.hymns.size) + (parts.size ? " · " + [...parts].sort().reverse().join(" and ") : "")));
+        link.append(cantorPhoto(cantor), text);
+        card.append(link);
+        if (editing) card.append(cantorTools(cantor));
         grid.append(card);
       }
       body.append(grid);
+      const removed = all.filter(item => item.deleted);
+      if (editing && removed.length) {
+        const panel = el("details", "removed-sections");
+        panel.append(el("summary", "", "Deleted cantors (" + removed.length + ")"));
+        for (const cantor of removed) {
+          const row = el("div", "removed-section-row");
+          const restore = el("button", "section-tool", "Restore"); restore.type = "button";
+          restore.addEventListener("click", act(() => deleteCantor(cantor, false), cantor.name + " restored. It goes live when you push."));
+          row.append(el("span", "", cantor.name), restore);
+          panel.append(row);
+        }
+        body.append(panel);
+      }
+      if (keepStatus && $("cantorStatus")) $("cantorStatus").textContent = keepStatus;
       return;
     }
-    const cantor = cantors.find(item => item.name.toLocaleLowerCase() === name.toLocaleLowerCase());
-    setHeading("Cantor's Corner", cantor?.name || name, cantor ? (cantor.hymns.length === 1 ? "1 recording on Mobile Moallem." : cantor.hymns.length + " recordings on Mobile Moallem.") : "No recordings by this cantor yet.", "#/cantors", "← All cantors");
+    const cantor = cantors.find(item => item.key === wanted);
+    setHeading("Cantor's Corner", cantor?.name || path, cantor ? countText(cantor.hymns.size) + " on Mobile Moallem." : "No recordings by this cantor yet.", "#/cantors", "← All cantors");
     if (!cantor) return;
+    const hero = el("div", "cantor-hero");
+    hero.append(cantorPhoto(cantor, "large"));
+    body.append(hero);
+    if (editing) { editBar(body); hero.append(cantorTools(cantor)); if (keepStatus) $("cantorStatus").textContent = keepStatus; }
+    if (!cantor.hymns.size) { body.append(el("p", "page-empty", "No hymns name this cantor yet.")); return; }
     const groups = new Map();
-    for (const id of cantor.hymns) {
+    for (const id of cantor.hymns.keys()) {
       const season = id.split("/")[0];
       if (!groups.has(season)) groups.set(season, []);
       groups.get(season).push(id);
@@ -80,7 +228,7 @@
         const card = el("article", "hymn-card");
         const link = el("a", "hymn-card-link");
         link.href = "#/hymn/" + id;
-        link.append(el("strong", "", "…"), el("span", "", "Recording"));
+        link.append(el("strong", "", "…"), el("span", "", [...cantor.hymns.get(id)].sort().reverse().join(" and ") + " recording"));
         hymnName(id).then(title => { link.firstChild.textContent = title; });
         card.append(link);
         grid.append(card);
@@ -99,7 +247,7 @@
     ["How do I make the words bigger?", "Use Size − and + above the hymn. It changes the words and the Hazzat together."],
     ["Can I slow a recording down or repeat a part?", "Yes. Use the speed menu next to the recording (0.5× to 2×), and Repeat part to loop the section you're practising."],
     ["I found a mistake in a hymn. How do I tell you?", "Open the hymn, choose Report error, tap the word or Hazzat line that's wrong, and describe the problem. It goes straight to our editors."],
-    ["What is Cantor's Corner?", "A page for every cantor whose recordings are on Mobile Moallem, listing the hymns each of them sings."],
+    ["What is Cantor's Corner?", "A page for every cantor whose recordings we use on Mobile Moallem, with the hymns we have from each of them. Many cantors have recorded the same hymns; we chose these recordings for clear sound and for accuracy with the Hazzat. A hymn's Text and Hazzat recordings can be by different cantors."],
     ["Some seasons say Coming Soon!", "We're still preparing those seasons. They open as soon as their hymns are ready. Check the Update Log to see what's new."],
     ["Does it work on my phone?", "Yes. Mobile Moallem works in any modern browser on phones, tablets and computers. You can also add it to your home screen from your browser's share menu."],
     ["Is it free?", "Yes, completely free. It is made by the Mobile Moallem Team to serve the Coptic Orthodox Church."],

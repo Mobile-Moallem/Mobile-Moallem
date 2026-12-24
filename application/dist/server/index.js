@@ -80,7 +80,7 @@ async function initializeLibrarySchema(db) {
   // Per-hymn choices made in the editor: which views the reader offers (Text, Hazzat or both) and the cantor's name.
   let presentationColumns = null;
   try { presentationColumns = new Set(((await db.prepare("PRAGMA table_info(hymn_library_presentation)").all()).results || []).map(column => column.name)); } catch (error) { if (!(error instanceof TypeError)) throw error; }
-  for (const [column, type] of presentationColumns ? [["views", "TEXT"], ["cantor", "TEXT"]] : []) {
+  for (const [column, type] of presentationColumns ? [["views", "TEXT"], ["cantor", "TEXT"], ["hazzat_cantor", "TEXT"]] : []) {
     if (!presentationColumns.has(column)) await db.prepare(`ALTER TABLE hymn_library_presentation ADD COLUMN ${column} ${type}`).run();
   }
   // A hymn's Arabic words and its Coptic English (the Coptic sounded out), typed or pasted by an editor.
@@ -260,13 +260,13 @@ async function listLibrary(request, env) {
       FROM library_nodes n LEFT JOIN hymn_projects p ON p.hymn_id = n.node_id
       WHERE n.owner_email = ? ORDER BY n.updated_at DESC`).bind(EDITOR_EMAIL).all()).results || [];
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
-  const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order,views,cantor FROM hymn_library_presentation").all()).results || [];
+  const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order,views,cantor,hazzat_cantor FROM hymn_library_presentation").all()).results || [];
   const seasonView = await seasonSettings(env, seasonEditingOn(env) ? "draft" : "live");
   const seasonIcons = Object.fromEntries(Object.entries(seasonView.icons).map(([seasonId, key]) => [seasonId, "/api/media/" + key]));
   const seasonEditing = seasonEditingOn(env);
   const seasonDraftChanged = seasonEditing && editor ? await seasonDraftDiffers(env) : false;
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
-  for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order, views: row.views || undefined, cantor: row.cantor || undefined };
+  for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order, views: row.views || undefined, cantor: row.cantor || undefined, hazzatCantor: row.hazzat_cantor || undefined };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
   const visibleCategories = new Set(visibleHymns.map(row => row.category_id));
   return json({
@@ -275,6 +275,9 @@ async function listLibrary(request, env) {
     categories: rows.filter(row => row.node_type === "category" && (editor || visibleCategories.has(row.node_id))).map(row => ({ id: row.node_id, season: row.season_id, name: row.name, custom: true, status: row.status })),
     hymnState,
     seasonIcons,
+    cantorNames: seasonView.cantorNames,
+    cantorDeleted: seasonView.cantorDeleted,
+    cantorPhotos: Object.fromEntries(Object.entries(seasonView.cantorPhotos).map(([key, value]) => [key, "/api/media/" + value])),
     seasonLocks: seasonView.locks,
     seasonOrder: seasonView.order,
     seasonNames: seasonView.names,
@@ -341,12 +344,20 @@ function cleanSettings(value) {
   const sectionMap = (item, check) => item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).filter(([key, v]) => validSectionKey(key) && check(v)).slice(0, 2000)) : {};
   const sectionNames = Object.fromEntries(Object.entries(sectionMap(object.sectionNames, v => typeof v === "string")).map(([key, v]) => [key, seasonTitle(v)]).filter(([, v]) => v));
-  return { icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true), sectionNames, sectionDeleted: sectionMap(object.sectionDeleted, v => v === true) };
+  // Cantor photos are keyed by the cantor's name in lower case (see cantorKey).
+  const cantorPhotos = object.cantorPhotos && typeof object.cantorPhotos === "object" && !Array.isArray(object.cantorPhotos)
+    ? Object.fromEntries(Object.entries(object.cantorPhotos).filter(([key, v]) => validCantorKey(key) && seasonIconKey(v)).slice(0, 1000)) : {};
+  const cantorMap = (item, check) => item && typeof item === "object" && !Array.isArray(item)
+    ? Object.fromEntries(Object.entries(item).filter(([key, v]) => validCantorKey(key) && check(v)).slice(0, 1000)) : {};
+  const cantorNames = Object.fromEntries(Object.entries(cantorMap(object.cantorNames, v => typeof v === "string")).map(([key, v]) => [key, seasonTitle(v)]).filter(([, v]) => v));
+  return { cantorPhotos, cantorNames, cantorDeleted: cantorMap(object.cantorDeleted, v => v === true), icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true), sectionNames, sectionDeleted: sectionMap(object.sectionDeleted, v => v === true) };
 }
+const cantorKey = name => typeof name === "string" ? name.replace(/\s+/gu, " ").trim().toLowerCase() : "";
+const validCantorKey = key => typeof key === "string" && key.length > 0 && key.length <= 120 && key === cantorKey(key) && !/[:/\u0000-\u001f]/u.test(key);
 const validSectionKey = key => typeof key === "string" && key.split("/").length === 2 && key.split("/").every(validNodeId);
 const seasonTitle = value => typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
 const sameSettings = (a, b) => {
-  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort(), sectionNames: Object.entries(value.sectionNames).sort(), sectionDeleted: Object.entries(value.sectionDeleted).sort() });
+  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort(), sectionNames: Object.entries(value.sectionNames).sort(), sectionDeleted: Object.entries(value.sectionDeleted).sort(), cantorPhotos: Object.entries(value.cantorPhotos).sort(), cantorNames: Object.entries(value.cantorNames).sort(), cantorDeleted: Object.entries(value.cantorDeleted).sort() });
   return canonical(a) === canonical(b);
 };
 
@@ -366,7 +377,7 @@ async function seasonDraftDiffers(env) {
 // Drop icon files that neither the draft nor the live copy uses any more.
 async function removeUnusedIcons(env, keys) {
   const [draft, live] = [await seasonSettings(env, "draft"), await seasonSettings(env, "live")];
-  const used = new Set([...Object.values(draft.icons), ...Object.values(live.icons)]);
+  const used = new Set([...Object.values(draft.icons), ...Object.values(live.icons), ...Object.values(draft.cantorPhotos), ...Object.values(live.cantorPhotos)]);
   for (const key of new Set(keys)) {
     if (!seasonIconKey(key) || used.has(key)) continue;
     try { await iconBucket(env).delete(key); } catch (error) { console.error("Could not delete an old season icon", error); }
@@ -386,11 +397,15 @@ async function saveDraft(env, change) {
   return draft;
 }
 
-async function updateSeasonIcon(request, env) {
+// A cantor's photo for Cantor's Corner: stored like a season icon, and pushed to the live site with the season changes.
+async function updateCantorPhoto(request, env) { return updateSeasonIcon(request, env, "cantor"); }
+async function updateSeasonIcon(request, env, target = "season") {
   const refused = seasonEditGuard(request, env);
   if (refused) return refused;
-  const seasonId = new URL(request.url).searchParams.get("season") || "";
-  if (!validNodeId(seasonId)) return json({ error: "Invalid season." }, 400);
+  const params = new URL(request.url).searchParams;
+  const seasonId = target === "cantor" ? cantorKey(params.get("cantor") || "") : params.get("season") || "";
+  if (target === "cantor" ? !validCantorKey(seasonId) : !validNodeId(seasonId)) return json({ error: target === "cantor" ? "Invalid cantor." : "Invalid season." }, 400);
+  const field = target === "cantor" ? "cantorPhotos" : "icons";
   let key = null;
   if (request.method === "PUT") {
     const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -404,11 +419,11 @@ async function updateSeasonIcon(request, env) {
   }
   let previous = null;
   await saveDraft(env, draft => {
-    previous = draft.icons[seasonId] || null;
-    if (key) draft.icons[seasonId] = key; else delete draft.icons[seasonId];
+    previous = draft[field][seasonId] || null;
+    if (key) draft[field][seasonId] = key; else delete draft[field][seasonId];
   });
   await removeUnusedIcons(env, [previous]);
-  return json({ seasonId, icon: key ? "/api/media/" + key : null });
+  return json(target === "cantor" ? { cantor: seasonId, photo: key ? "/api/media/" + key : null } : { seasonId, icon: key ? "/api/media/" + key : null });
 }
 
 async function updateSeasonLock(request, env) {
@@ -467,6 +482,27 @@ async function updateSection(request, env) {
   return json({ key, deleted: body.deleted });
 }
 
+// Cantor's Corner on staging: add a cantor (a name with no recordings yet), rename one (how the name is
+// shown everywhere; an empty name goes back to the name on the hymns), or delete/restore one (hidden
+// from Cantor's Corner and the hymns). These wait in the draft until they are pushed, like season changes.
+async function updateCantor(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid cantor change." }, 400); }
+  const key = cantorKey(body?.cantor);
+  if (!validCantorKey(key)) return json({ error: "Enter a cantor's name up to 120 characters, without : or /." }, 400);
+  if (body.name !== undefined) {
+    if (body.name !== null && typeof body.name !== "string") return json({ error: "Invalid cantor change." }, 400);
+    const name = seasonTitle(body.name);
+    await saveDraft(env, draft => { if (name) draft.cantorNames[key] = name; else delete draft.cantorNames[key]; });
+    return json({ cantor: key, name: name || null });
+  }
+  if (typeof body.deleted !== "boolean") return json({ error: "Invalid cantor change." }, 400);
+  await saveDraft(env, draft => { if (body.deleted) draft.cantorDeleted[key] = true; else delete draft.cantorDeleted[key]; });
+  return json({ cantor: key, deleted: body.deleted });
+}
+
 async function updateSeasonOrder(request, env) {
   const refused = seasonEditGuard(request, env);
   if (refused) return refused;
@@ -510,6 +546,18 @@ function seasonChanges(draft, live) {
     const [seasonId, sectionId] = key.split("/");
     if (before !== after) changes.push({ id: "sdelete:" + key, kind: "sectionDelete", seasonId, sectionId, before, after });
   }
+  for (const key of [...new Set([...Object.keys(draft.cantorPhotos), ...Object.keys(live.cantorPhotos)])].sort()) {
+    const before = live.cantorPhotos[key] ?? null, after = draft.cantorPhotos[key] ?? null;
+    if (before !== after) changes.push({ id: "cphoto:" + key, kind: "cantorPhoto", cantor: key, before: before && "/api/media/" + before, after: after && "/api/media/" + after });
+  }
+  for (const key of [...new Set([...Object.keys(draft.cantorNames), ...Object.keys(live.cantorNames)])].sort()) {
+    const before = live.cantorNames[key] ?? null, after = draft.cantorNames[key] ?? null;
+    if (before !== after) changes.push({ id: "cname:" + key, kind: "cantorName", cantor: key, before, after });
+  }
+  for (const key of [...new Set([...Object.keys(draft.cantorDeleted), ...Object.keys(live.cantorDeleted)])].sort()) {
+    const before = Boolean(live.cantorDeleted[key]), after = Boolean(draft.cantorDeleted[key]);
+    if (before !== after) changes.push({ id: "cdelete:" + key, kind: "cantorDelete", cantor: key, before, after });
+  }
   if (JSON.stringify(draft.order) !== JSON.stringify(live.order)) changes.push({ id: "order", kind: "order", before: live.order, after: draft.order });
   return changes;
 }
@@ -518,7 +566,7 @@ function withChanges(target, source, ids) {
   const next = cleanSettings(JSON.parse(JSON.stringify(target)));
   for (const id of ids) {
     if (id === "order") { next.order = [...source.order]; continue; }
-    const [kind, seasonId] = id.split(":"), key = { icon: "icons", lock: "locks", name: "names", delete: "deleted", sname: "sectionNames", sdelete: "sectionDeleted" }[kind];
+    const [kind, seasonId] = id.split(":"), key = { icon: "icons", lock: "locks", name: "names", delete: "deleted", sname: "sectionNames", sdelete: "sectionDeleted", cphoto: "cantorPhotos", cname: "cantorNames", cdelete: "cantorDeleted" }[kind];
     if (seasonId in source[key]) next[key][seasonId] = source[key][seasonId]; else delete next[key][seasonId];
   }
   return next;
@@ -569,7 +617,7 @@ async function publishSeasons(request, env) {
     // A new season isn't a draft setting: it stays until it is pushed (or deleted with Delete season).
     ids = settingIds;
     await store.put(SEASON_DRAFT, withChanges(draft, live, ids));
-    await removeUnusedIcons(env, Object.values(draft.icons));
+    await removeUnusedIcons(env, [...Object.values(draft.icons), ...Object.values(draft.cantorPhotos)]);
     return json({ published: false, discarded: true, remaining: available.length - ids.length });
   }
   for (const change of added.filter(change => ids.includes(change.id))) {
@@ -578,14 +626,15 @@ async function publishSeasons(request, env) {
   }
   await store.put(SEASON_LIVE, withChanges(live, draft, settingIds));
   await store.put(SEASON_DRAFT, draft);
-  await removeUnusedIcons(env, Object.values(live.icons));
+  await removeUnusedIcons(env, [...Object.values(live.icons), ...Object.values(live.cantorPhotos)]);
   return json({ published: true, pushed: ids.length, remaining: available.length - ids.length });
 }
 
 async function serveSeasonIcon(request, env, key) {
   if (!seasonIconKey(key)) return new Response("Not found", { status: 404 });
   const [draft, live] = [await seasonSettings(env, "draft"), await seasonSettings(env, "live")];
-  const visible = Object.values(live.icons).includes(key) || (seasonEditingOn(env) && Object.values(draft.icons).includes(key));
+  const uses = settings => [...Object.values(settings.icons), ...Object.values(settings.cantorPhotos)];
+  const visible = uses(live).includes(key) || (seasonEditingOn(env) && uses(draft).includes(key));
   if (!visible) return new Response("Not found", { status: 404 });
   const object = await iconBucket(env).get(key);
   if (!object?.body) return new Response("Not found", { status: 404 });
@@ -624,13 +673,16 @@ async function updateHymnLibraryState(request, env) {
       ON CONFLICT(hymn_id) DO UPDATE SET views=excluded.views,updated_at=excluded.updated_at`).bind(body.hymnId,views,now).run();
     return json({ saved: true, hymnId: body.hymnId, views });
   }
-  // The cantor singing this hymn's recording (shown on the hymn and in Cantor's Corner).
+  // The cantor singing this hymn's Text recording, or (part "hazzat") its Hazzat recording, which can be someone else.
+  // Shown on the hymn and in Cantor's Corner.
   if (body.action === "cantor") {
     const cantor = typeof body.cantor === "string" ? body.cantor.replace(/\s+/gu, " ").trim() : "";
-    if (!validId(body.hymnId) || cantor.length > 120) return json({ error: "Enter a cantor's name up to 120 characters." }, 400);
-    await env.DB.prepare(`INSERT INTO hymn_library_presentation (hymn_id,cantor,updated_at) VALUES (?,?,?)
-      ON CONFLICT(hymn_id) DO UPDATE SET cantor=excluded.cantor,updated_at=excluded.updated_at`).bind(body.hymnId,cantor || null,now).run();
-    return json({ saved: true, hymnId: body.hymnId, cantor: cantor || null });
+    const hazzat = body.part === "hazzat";
+    if (!validId(body.hymnId) || cantor.length > 120 || (body.part != null && !["text", "hazzat"].includes(body.part))) return json({ error: "Enter a cantor's name up to 120 characters." }, 400);
+    const column = hazzat ? "hazzat_cantor" : "cantor";
+    await env.DB.prepare(`INSERT INTO hymn_library_presentation (hymn_id,${column},updated_at) VALUES (?,?,?)
+      ON CONFLICT(hymn_id) DO UPDATE SET ${column}=excluded.${column},updated_at=excluded.updated_at`).bind(body.hymnId,cantor || null,now).run();
+    return json({ saved: true, hymnId: body.hymnId, part: hazzat ? "hazzat" : "text", cantor: cantor || null });
   }
   if (body.action === "reorder" && body.folderId === "doxologies") {
     const ids = body.hymnIds;
@@ -1152,6 +1204,8 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library" && request.method === "GET") return await listLibrary(request, env);
       if (url.pathname === "/api/library/hymn-state" && request.method === "POST") return await updateHymnLibraryState(request, env);
       if (url.pathname === "/api/library/season-icon" && ["PUT", "DELETE"].includes(request.method)) return await updateSeasonIcon(request, env);
+      if (url.pathname === "/api/library/cantor-photo" && ["PUT", "DELETE"].includes(request.method)) return await updateCantorPhoto(request, env);
+      if (url.pathname === "/api/library/cantor" && request.method === "POST") return await updateCantor(request, env);
       if (url.pathname === "/api/library/season-publish" && request.method === "POST") return await publishSeasons(request, env);
       if (url.pathname === "/api/library/season-changes" && request.method === "GET") return await listSeasonChanges(request, env);
       if (url.pathname === "/api/sync/compare" && request.method === "GET") return await compareSitesResponse(request, env, { isEditor, json });

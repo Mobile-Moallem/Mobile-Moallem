@@ -240,3 +240,33 @@ test('sections inside a season: rename and delete are drafts on staging, pushed 
   const refused=await live('/api/library/section',{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify({seasonId:'annual',sectionId:'matins-11',deleted:true})});
   assert.equal(refused.status,403);
 });
+
+test("Cantor's Corner: photos, renames, deletions and added cantors are drafts on staging, pushed with the season changes",async()=>{
+  const f=fixture(memoryBucket());
+  const editor=f.editor;
+  const post=(path,body)=>f.call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...f.env,SITE_ENVIRONMENT:'production'};
+  const live=(path,init={})=>app.fetch(new Request('https://test.local'+path,init),liveEnv);
+  // A photo, keyed by the name in lower case.
+  const photo=await f.call('/api/library/cantor-photo?cantor='+encodeURIComponent('Ibrahim  Ayad'),{method:'PUT',headers:{...editor,'content-type':'image/webp'},body:png});
+  assert.equal(photo.status,200);
+  const {photo:url}=await photo.json();
+  assert.equal((await f.call(url)).status,200,'staging shows the draft photo');
+  assert.equal((await live(url)).status,404,'live does not show it before the push');
+  assert.equal((await post('/api/library/cantor',{cantor:'Zaher',name:'Mo3alem Zaher'})).status,200);
+  assert.equal((await post('/api/library/cantor',{cantor:'Old Name',deleted:true})).status,200);
+  assert.equal((await post('/api/library/cantor',{cantor:'a:b',deleted:true})).status,400);
+  let library=await (await f.call('/api/library',{headers:editor})).json();
+  assert.deepEqual(Object.keys(library.cantorPhotos),['ibrahim ayad']);
+  assert.deepEqual(library.cantorNames,{zaher:'Mo3alem Zaher'});
+  assert.deepEqual(library.cantorDeleted,{'old name':true});
+  const changes=(await (await f.call('/api/library/season-changes',{headers:editor})).json()).changes.map(c=>c.id).sort();
+  assert.deepEqual(changes,['cdelete:old name','cname:zaher','cphoto:ibrahim ayad']);
+  assert.equal((await post('/api/library/season-publish',{changes:['cphoto:ibrahim ayad','cname:zaher']})).status,200);
+  library=await (await live('/api/library')).json();
+  assert.deepEqual(library.cantorNames,{zaher:'Mo3alem Zaher'});
+  assert.deepEqual(library.cantorDeleted,{},'the deletion waits in the draft');
+  assert.equal((await live(url)).status,200,'the pushed photo shows on live');
+  // The live site can't change cantors.
+  assert.equal((await live('/api/library/cantor',{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify({cantor:'Zaher',deleted:true})})).status,403);
+});
