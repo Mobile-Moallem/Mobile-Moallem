@@ -84,6 +84,20 @@ let hazzatImportPages = [];
 let selectedId = null;
 let view = "words";
 let textLanguage = "coptic";
+// Which languages the Text view shows; each reader's choice is remembered on their device.
+const shownLanguages = (() => {
+  const all = { coptic: true, copticEnglish: true, english: true, arabic: true };
+  try { return { ...all, ...JSON.parse(localStorage.getItem("mm-shown-languages") || "{}") }; } catch { return all; }
+})();
+function hymnArabicText(h) { return h.arabicTextOverride || catalogText(h, "arabic"); }
+// Coptic English for one Coptic line: the editor's version where they wrote one, otherwise sounded out automatically.
+function copticEnglishWords(h, lineIndex, copticLine) {
+  const own = (h.copticEnglishOverride || "").split("\n")[lineIndex];
+  const auto = globalThis.CopticEnglish ? globalThis.CopticEnglish.line(copticLine) : [];
+  if (!own || !own.trim()) return auto;
+  const mine = own.trim().split(/\s+/u);
+  return words(copticLine).map((_, index) => mine[index] ?? auto[index] ?? "");
+}
 let openingViewPending = false;
 let activePlaybackKind = null;
 let aligning = false;
@@ -137,7 +151,7 @@ function customHymnsForSeason(seasonId) { return (customLibrary.hymns || []).fil
 function applyCustomProject(hymn) {
   const project = hymn.project;
   if (!project) return hymn;
-  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
+  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", arabicTextOverride: project.arabicText || "", copticEnglishOverride: project.copticEnglishText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
 }
 function shortSlug(value) {
   return value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "").slice(0, 70) || "recording";
@@ -1948,15 +1962,20 @@ function renderReader() {
   $("hazzatTab").classList.toggle("active", view === "hazzat");
   $("wordsTab").setAttribute("aria-selected", String(view === "words"));
   $("hazzatTab").setAttribute("aria-selected", String(view === "hazzat"));
+  // The words that play along are Coptic when it's shown, otherwise English.
+  const copticShown = copticText.trim() && shownLanguages.coptic, englishShown = englishText.trim() && shownLanguages.english;
+  if (!aligning) textLanguage = copticShown ? "coptic" : englishShown ? "english" : copticText.trim() ? "coptic" : "english";
   if (textLanguage === "english" && !englishText.trim()) textLanguage = "coptic";
   if (textLanguage === "coptic" && !copticText.trim()) textLanguage = "english";
-  $("textLanguageWrap").hidden = view !== "words" || !englishText.trim() || !copticText.trim();
-  $("englishLanguageBtn").hidden = !englishText.trim();
-  $("copticLanguageBtn").hidden = !copticText.trim();
-  $("englishLanguageBtn").disabled = !englishText.trim();
-  $("copticLanguageBtn").disabled = !copticText.trim();
-  $("englishLanguageBtn").setAttribute("aria-pressed", String(textLanguage === "english"));
-  $("copticLanguageBtn").setAttribute("aria-pressed", String(textLanguage === "coptic"));
+  const arabicAvailable = hymnArabicText(h).split("\n").some(line => line.trim());
+  const chips = { coptic: Boolean(copticText.trim()), copticEnglish: Boolean(copticText.trim()), english: Boolean(englishText.trim()), arabic: arabicAvailable };
+  for (const [language, present] of Object.entries(chips)) {
+    const chip = $(language + "LanguageBtn");
+    chip.hidden = !present;
+    chip.setAttribute("aria-pressed", String(Boolean(shownLanguages[language])));
+    chip.disabled = language === "copticEnglish" && !shownLanguages.coptic;
+  }
+  $("textLanguageWrap").hidden = view !== "words" || Object.values(chips).filter(Boolean).length < 2;
   $("hazzatRecordingLabel").textContent = hasHazzat ? "Hazzat recording" : "Recording";
   showPlayer(visiblePlayerKind(h));
   if (view === "hazzat") {
@@ -2001,10 +2020,14 @@ function renderReader() {
     const copticLines = copticText.split("\n");
     const choice = textLanguage;
     // Arabic comes from the library text, paragraph by paragraph; show it only while it still lines up.
-    const arabicLines = catalogText(h, "arabic").split("\n");
+    const arabicLines = hymnArabicText(h).split("\n");
     const lineCount = Math.max(englishLines.length, copticLines.length);
-    const hasArabic = arabicLines.length === lineCount && arabicLines.some(line => line.trim());
-    const columns = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+    // An editor's own Arabic is shown line by line; library Arabic only while it still lines up.
+    const hasArabic = arabicLines.some(line => line.trim()) && (Boolean(h.arabicTextOverride) || arabicLines.length === lineCount);
+    const available = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+    let columns = available.filter(column => shownLanguages[column]);
+    if (!columns.length) columns = available.slice(0, 1);
+    const showCopticEnglish = columns.includes("coptic") && shownLanguages.copticEnglish;
     const columnTemplate = columns.map(column => column === "coptic" ? "minmax(0,1.25fr)" : "minmax(0,1fr)").join(" ");
     block.style.setProperty("--word-columns", columnTemplate);
     const head = document.createElement("div");
@@ -2014,7 +2037,7 @@ function renderReader() {
     for (const column of columns) {
       const label = document.createElement("span");
       label.className = "words-column-label words-column-" + column;
-      label.textContent = column === "coptic" ? "Coptic" : column === "english" ? "English" : "Arabic";
+      label.textContent = column === "coptic" ? (showCopticEnglish ? "Coptic · Coptic English" : "Coptic") : column === "english" ? "English" : "Arabic";
       head.append(label);
     }
     if (columns.length > 1) content.append(head);
@@ -2024,9 +2047,22 @@ function renderReader() {
       if (language === "coptic" && h.textEncoding === "unicode") cell.classList.add("coptic-unicode");
       cell.lang = language === "coptic" ? "cop" : language === "arabic" ? "ar" : "en";
       if (language === "arabic") cell.dir = "rtl";
-      cell.textContent = line.trim();
+      if (language === "coptic" && showCopticEnglish) {
+        const sounded = copticEnglishWords(h, staticLineIndex, line);
+        words(line).forEach((word, index) => {
+          const stack = document.createElement("span");
+          stack.className = "word-stack";
+          const glyphs = document.createElement("span");
+          glyphs.textContent = word;
+          const english = document.createElement("span");
+          english.className = "word-ce"; english.lang = "en"; english.textContent = sounded[index] || "";
+          stack.append(glyphs, english);
+          cell.append(stack, " ");
+        });
+      } else cell.textContent = line.trim();
       return cell;
     };
+    let staticLineIndex = 0;
     let englishIndex = 0;
     let copticIndex = 0;
     const addRow = (holder, line, language, firstWord, otherFirstWord, lineIndex) => {
@@ -2037,6 +2073,8 @@ function renderReader() {
       row.lang = language === "coptic" ? "cop" : "en";
       row.dataset.position = String(firstWord);
       let index = firstWord;
+      const sounded = language === "coptic" && showCopticEnglish ? copticEnglishWords(h, lineIndex, line) : null;
+      if (sounded) row.classList.add("with-coptic-english");
       for (const word of words(line)) {
         const position = index++;
         const button = document.createElement("button");
@@ -2052,7 +2090,16 @@ function renderReader() {
           }
           activateTiming(h, key, position);
         });
-        row.append(button, document.createTextNode(" "));
+        if (sounded) {
+          // Coptic English sits under its Coptic word.
+          const stack = document.createElement("span");
+          stack.className = "word-stack";
+          const english = document.createElement("span");
+          english.className = "word-ce"; english.lang = "en"; english.setAttribute("aria-hidden", "true");
+          english.textContent = sounded[position - firstWord] || "";
+          stack.append(button, english);
+          row.append(stack, document.createTextNode(" "));
+        } else row.append(button, document.createTextNode(" "));
       }
       if (index === firstWord) return;
       row.setAttribute("role", "button");
@@ -2081,6 +2128,7 @@ function renderReader() {
       pair.className = "bilingual-pair";
       if (columns.some(column => lines[column].trim())) {
         // The language chosen above is the one that plays along; the others sit beside it as plain text.
+        staticLineIndex = i;
         for (const column of columns) {
           if (column === choice && lines[column].trim()) addRow(pair, lines[column], column, column === "coptic" ? copticIndex : englishIndex, column === "coptic" ? englishIndex : copticIndex, i);
           else pair.append(staticCell(lines[column], column));
@@ -2222,6 +2270,8 @@ function selectHymn(id) {
   const h = current();
   $("textInput").value = h?.textOverride || "";
   $("copticInput").value = h?.copticTextOverride || "";
+  $("arabicInput").value = h?.arabicTextOverride || "";
+  $("copticEnglishInput").value = h?.copticEnglishOverride || "";
   $("notationInput").value = notationForEditor(h?.notationHtml || "");
   const track = h && (h.trackMeta || chosenAudio.get(h.id) || audioMatches[h.id]);
   for (const kind of Object.keys(players)) setPlayerSource(h, kind);
@@ -2354,6 +2404,8 @@ function applyProject(h, project) {
   h.notationHtml = project.notationHtml || "";
   h.textOverride = project.textContent || "";
   h.copticTextOverride = project.copticText || "";
+  h.arabicTextOverride = project.arabicText || "";
+  h.copticEnglishOverride = project.copticEnglishText || "";
   h.notationKey = project.notationKey || "";
   h.repeatSections = project.repeatSections || [];
   h.recordingClips = project.recordingClips || {};
@@ -2362,6 +2414,8 @@ function applyProject(h, project) {
   if (h.id !== selectedId) return;
   $("textInput").value = h.textOverride;
   $("copticInput").value = h.copticTextOverride;
+  $("arabicInput").value = h.arabicTextOverride;
+  $("copticEnglishInput").value = h.copticEnglishOverride;
   $("notationInput").value = notationForEditor(h.notationHtml);
   renderClipControls(h);
   for (const kind of Object.keys(players)) if (players[kind].getAttribute("src") !== audioFor(h, kind)) setPlayerSource(h, kind);
@@ -2412,7 +2466,8 @@ async function saveDraft(h = current()) {
         title: h.name, season: h.season, service: h.category, repeatSections: h.repeatSections || [],
         timings: h.timings || [], copticTimings: h.copticTimings || [], hazzatTimings: h.hazzatTimings || [], hazzatLineTimings: h.hazzatLineTimings || [],
         recordingUrl: audioFor(h), englishRecordingUrl: audioFor(h, "english"), copticRecordingUrl: audioFor(h, "coptic"), notationHtml: h.notationHtml || "", notationKey: h.notationKey || "",
-        textContent: h.textOverride || "", copticText: h.copticTextOverride || ""
+        textContent: h.textOverride || "", copticText: h.copticTextOverride || "",
+        arabicText: h.arabicTextOverride || "", copticEnglishText: h.copticEnglishOverride || ""
       })
     });
     const data = await readProjectResponse(response);
@@ -2856,11 +2911,18 @@ $("timingBtn").addEventListener("click", () => {
 });
 $("wordsTab").addEventListener("click", () => { if (view !== "words") { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); } openingViewPending = false; view = "words"; renderReader(); });
 $("hazzatTab").addEventListener("click", () => { if (view !== "hazzat") { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); } openingViewPending = false; view = "hazzat"; renderReader(); });
-for (const language of ["coptic", "english"]) $(language + "LanguageBtn").addEventListener("click", () => {
-  if (textLanguage !== language) { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); }
+// Language switches: turn Coptic, Coptic English, English and Arabic on or off (at least one stays on).
+for (const language of ["coptic", "copticEnglish", "english", "arabic"]) $(language + "LanguageBtn").addEventListener("click", () => {
+  const next = { ...shownLanguages, [language]: !shownLanguages[language] };
+  const h = current();
+  const present = { coptic: Boolean(h && hymnCopticText(h).trim()), english: Boolean(h && hymnText(h).trim()), arabic: Boolean(h && hymnArabicText(h).trim()) };
+  if (!["coptic", "english", "arabic"].some(name => next[name] && present[name])) return;
+  const before = textLanguage;
+  Object.assign(shownLanguages, next);
+  try { localStorage.setItem("mm-shown-languages", JSON.stringify(shownLanguages)); } catch {}
   openingViewPending = false;
-  textLanguage = language;
   renderReader();
+  if (textLanguage !== before) { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); renderReader(); }
 });
 for (const kind of Object.keys(players)) {
   const suffix = kind[0].toUpperCase() + kind.slice(1);
@@ -3530,3 +3592,27 @@ async function loadOpenReports(reset = false) {
 function openReportInbox() { if(!inboxDialog.open) inboxDialog.showModal(); void loadOpenReports(true); }
 for(const id of ["reportInboxBtn","homeReportsBtn","projectReportsBtn"]) $(id).onclick=openReportInbox;
 moreReports.onclick=()=>loadOpenReports();
+// Editor: a hymn's own Arabic and Coptic English. Saved with the hymn like the other text.
+$("arabicInput").addEventListener("input", event => {
+  const h = current();
+  if (!h || !canEdit) return;
+  h.arabicTextOverride = event.target.value;
+  markUnsaved();
+  renderReader();
+});
+$("copticEnglishInput").addEventListener("input", event => {
+  const h = current();
+  if (!h || !canEdit) return;
+  h.copticEnglishOverride = event.target.value;
+  markUnsaved();
+  renderReader();
+});
+$("copticEnglishFill").addEventListener("click", () => {
+  const h = current();
+  if (!h || !canEdit || !globalThis.CopticEnglish) return;
+  const coptic = hymnCopticText(h);
+  if (!coptic.trim()) { $("projectState").textContent = "Add the Coptic text first."; return; }
+  if ($("copticEnglishInput").value.trim() && !confirm("Replace the Coptic English you've written with a fresh copy from the Coptic?")) return;
+  $("copticEnglishInput").value = coptic.split("\n").map(line => globalThis.CopticEnglish.line(line).join(" ")).join("\n");
+  $("copticEnglishInput").dispatchEvent(new Event("input", { bubbles: true }));
+});

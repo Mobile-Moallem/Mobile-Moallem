@@ -31,16 +31,17 @@
   <script src="./theme.js?v=3" defer></script>
   <script src="./topbar.js?v=1" defer></script>
   <script src="./sync.js?v=3" defer></script>
-  <script src="./language.js?v=27" defer></script>
+  <script src="./language.js?v=28" defer></script>
   <script src="./updates.js?v=8" defer></script>
-  <script src="./site.js?v=111" defer></script>
+  <script src="./coptic-english.js?v=2" defer></script>
+  <script src="./site.js?v=113" defer></script>
   <script src="./search.js?v=3" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <script src="./pages.js?v=2" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
   <link rel="stylesheet" href="./pages.css?v=2">
-  <link rel="stylesheet" href="./coptic-theme.css?v=20">
+  <link rel="stylesheet" href="./coptic-theme.css?v=22">
   <script src="./paste-timings.js?v=1" defer></script>
 </head>
 <body>
@@ -149,7 +150,7 @@
           </div>
           <div class="size-controls" aria-label="Text and Hazzat size"><span>Size</span><button id="decreaseSize" type="button" aria-label="Make text smaller">−</button><output id="sizeValue">100%</output><button id="increaseSize" type="button" aria-label="Make text larger">+</button></div>
         </div>
-        <div id="textLanguageWrap" class="text-language-wrap" role="group" aria-label="Words language" hidden><button id="copticLanguageBtn" type="button" aria-pressed="true">Coptic</button><button id="englishLanguageBtn" type="button" aria-pressed="false">English</button></div>
+        <div id="textLanguageWrap" class="text-language-wrap language-chips" role="group" aria-label="Languages to show" hidden><span class="language-chips-label">Show</span><button id="copticLanguageBtn" class="language-chip" type="button" aria-pressed="true">Coptic</button><button id="copticEnglishLanguageBtn" class="language-chip" type="button" aria-pressed="true">Coptic English</button><button id="englishLanguageBtn" class="language-chip" type="button" aria-pressed="true">English</button><button id="arabicLanguageBtn" class="language-chip" type="button" aria-pressed="true">Arabic</button></div>
         <div id="recordingGrid" class="recording-grid player-top-position" role="region" aria-label="Selected recording" hidden>
           <div class="player" data-recording-section="hazzat" hidden>
             <div class="player-top"><div><p id="hazzatRecordingLabel" class="eyebrow">Hazzat recording</p><strong id="audioName">No recording attached</strong></div></div>
@@ -233,6 +234,9 @@
         <label class="editor-field" for="textInput">Hymn text<textarea id="textInput" rows="5" placeholder="Type or paste the hymn words here. Leave blank to use the library text."></textarea></label>
         <label class="editor-field" for="copticInput">Coptic hymn text<textarea id="copticInput" rows="5" placeholder="Type or paste the Coptic words here. Leave blank to use the library Coptic text."></textarea></label>
         <label class="upload-label">Or upload Coptic text<input id="copticUpload" type="file" accept=".txt,text/plain"></label>
+        <label class="editor-field" for="copticEnglishInput">Coptic English<textarea id="copticEnglishInput" rows="5" spellcheck="false" placeholder="Leave blank to sound out the Coptic automatically. One line per Coptic line, one word per Coptic word."></textarea></label>
+        <button id="copticEnglishFill" class="button button-outline full" type="button">Fill in from the Coptic</button>
+        <label class="editor-field" for="arabicInput">Arabic text<textarea id="arabicInput" rows="5" dir="rtl" lang="ar" placeholder="الصق النص العربي هنا. سطر لكل فقرة. Paste the Arabic here, one line per paragraph."></textarea></label>
         <label class="editor-field" for="notationInput">Hazzat text or HTML<textarea id="notationInput" rows="6" placeholder="Type or paste Hazzat here. Leave blank to use the library notation."></textarea></label>
         <label class="upload-label">Or upload Hazzat text or HTML<input id="hazzatUpload" type="file" accept=".txt,.html,text/plain,text/html"></label>
         <label class="upload-label">Or upload a Hazzat scan (PDF or image)<input id="hazzatScoreUpload" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"></label>

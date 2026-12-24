@@ -10,7 +10,7 @@ const NOT_COMPARED = new Set(["updated_at", "owner_email"]);
 const HYMN_TABLES = [
   { table: "hymn_projects", key: "hymn_id", label: "Details", areas: {
     title: "Title", season: "Details", service: "Details", status: "Complete status", completed_at: "Complete status",
-    text_content: "English words", coptic_text: "Coptic words",
+    text_content: "English words", coptic_text: "Coptic words", arabic_text: "Arabic words", coptic_english_text: "Coptic English",
     timings_json: "English timings", coptic_timings_json: "Coptic timings",
     hazzat_timings_json: "Hazzat timings", hazzat_line_timings_json: "Hazzat timings",
     recording_url: "Hazzat recording", recording_key: "Hazzat recording",
@@ -28,7 +28,7 @@ const HYMN_TABLES = [
 ];
 const MEDIA_COLUMNS = ["recording_key", "english_recording_key", "coptic_recording_key", "notation_key", "object_key"];
 const AREA_ORDER = ["Added to the library", "Title", "Place in the library", "Position", "Removed from the library", "Details",
-  "English words", "Coptic words", "English timings", "Coptic timings", "Hazzat timings", "English recording", "Coptic recording",
+  "English words", "Coptic words", "Arabic words", "Coptic English", "English timings", "Coptic timings", "Hazzat timings", "English recording", "Coptic recording",
   "Hazzat recording", "Recording clips", "Hazzat notation", "Hazzat score", "Repeat sections", "Complete status"];
 
 export const liveSyncAvailable = env => Boolean(env.LIVE_DB) && !["production", "preview"].includes(String(env.SITE_ENVIRONMENT || "").toLowerCase());

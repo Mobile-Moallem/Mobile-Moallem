@@ -531,3 +531,23 @@ html:root .removed-sections{margin:6px 0 24px;padding:12px 16px;border:1px dashe
 html:root .removed-sections summary{cursor:pointer;font:600 .95rem var(--ui-font)}
 html:root .removed-section{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 html:root .removed-section:first-of-type{margin-top:10px}
+
+/* Language switches above the Text view. */
+html:root .language-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 14px}
+html:root .language-chips[hidden]{display:none}
+html:root .language-chips-label{margin-right:4px;color:var(--muted);font:600 .8rem var(--ui-font);letter-spacing:.12em;text-transform:uppercase}
+html:root .language-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--muted);font:600 .9rem var(--ui-font);cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+html:root .language-chip[hidden]{display:none}
+html:root .language-chip::before{content:"";width:14px;height:14px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:4px;transition:background-color .15s ease}
+html:root .language-chip[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--text)}
+html:root .language-chip[aria-pressed="true"]::before{border-color:var(--gold);background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314263d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/11px no-repeat}
+html:root .language-chip:disabled{opacity:.45;cursor:not-allowed}
+html:root .language-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html:root .language-chip,html:root .language-chip::before{transition:none}}
+
+/* Coptic English: small, under each Coptic word. */
+html:root .word-stack{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;margin-bottom:.15em}
+html:root .word-stack > .word{margin:0}
+html:root .word-ce{display:block;margin-top:.05em;color:var(--muted);font:500 .55em/1.25 var(--ui-font);letter-spacing:.01em;white-space:nowrap;font-style:normal}
+html:root .word-cell-coptic .word-stack > span:first-child{line-height:1.3}
+html:root .words-grid .with-coptic-english{line-height:1.25}
