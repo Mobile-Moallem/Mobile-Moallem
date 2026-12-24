@@ -493,3 +493,8 @@ html:root .reader-head .reader-actions{justify-content:flex-start;margin:0}
   html:root .reader-tool-gold{grid-column:1/-1}
   html:root .reader-editor-actions > .reader-tool:only-of-type,html:root .reader-editor-actions > :not([hidden]):last-child:nth-child(odd):not(.reader-tool-gold){grid-column:1/-1}
 }
+/* Recording cards: more room inside, so the controls don't crowd the rounded edge. */
+html:root .player{padding:20px 26px 18px}
+html:root .player-controls{flex-wrap:wrap;row-gap:10px}
+html:root .player-controls input[type=range]{flex:1 1 160px;min-width:120px}
+@media (max-width:640px){html:root .player{padding:16px 18px 14px}}
