@@ -213,3 +213,30 @@ test('editors rename and delete seasons in the draft; each is its own change to 
   const after=await library(live);
   assert.deepEqual(after.seasonNames,{});assert.deepEqual(after.seasonDeleted,{});
 });
+
+test('sections inside a season: rename and delete are drafts on staging, pushed with the season changes',async()=>{
+  const f=fixture(memoryBucket());
+  const editor=f.editor;
+  const post=(path,body)=>f.call(path,{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify(body)});
+  const liveEnv={...f.env,SITE_ENVIRONMENT:'production'};
+  const live=(path,init={})=>app.fetch(new Request('https://test.local'+path,init),liveEnv);
+  assert.equal((await post('/api/library/section',{seasonId:'annual',sectionId:'vespers-psalmody',name:'Vespers'})).status,200);
+  assert.equal((await post('/api/library/section',{seasonId:'annual',sectionId:'matins-11',deleted:true})).status,200);
+  assert.equal((await post('/api/library/section',{seasonId:'annual',sectionId:'bad id',deleted:true})).status,400);
+  let library=await (await f.call('/api/library',{headers:editor})).json();
+  assert.deepEqual(library.sectionNames,{'annual/vespers-psalmody':'Vespers'});
+  assert.deepEqual(library.sectionDeleted,{'annual/matins-11':true});
+  assert.equal(library.seasonDraftChanged,true);
+  const changes=(await (await f.call('/api/library/season-changes',{headers:editor})).json()).changes.map(c=>c.id).sort();
+  assert.deepEqual(changes,['sdelete:annual/matins-11','sname:annual/vespers-psalmody']);
+  assert.equal((await post('/api/library/season-publish',{changes:['sname:annual/vespers-psalmody']})).status,200);
+  library=await (await live('/api/library')).json();
+  assert.deepEqual(library.sectionNames,{'annual/vespers-psalmody':'Vespers'});
+  assert.deepEqual(library.sectionDeleted,{},'the deletion stays in the draft until it is pushed');
+  // An empty name goes back to the original title.
+  await post('/api/library/section',{seasonId:'annual',sectionId:'vespers-psalmody',name:''});
+  assert.deepEqual((await (await f.call('/api/library',{headers:editor})).json()).sectionNames,{});
+  // The live site can't change sections.
+  const refused=await live('/api/library/section',{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify({seasonId:'annual',sectionId:'matins-11',deleted:true})});
+  assert.equal(refused.status,403);
+});

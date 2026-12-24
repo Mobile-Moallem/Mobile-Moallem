@@ -263,6 +263,8 @@ async function listLibrary(request, env) {
     seasonOrder: seasonView.order,
     seasonNames: seasonView.names,
     seasonDeleted: seasonView.deleted,
+    sectionNames: seasonView.sectionNames,
+    sectionDeleted: seasonView.sectionDeleted,
     liveSync: editor && liveSyncAvailable(env),
     editingHere: !liveLocked(env),
     seasonEditing,
@@ -319,11 +321,16 @@ function cleanSettings(value) {
     ? Object.fromEntries(Object.entries(item).filter(([seasonId, v]) => validNodeId(seasonId) && check(v))) : {};
   const order = Array.isArray(object.order) && object.order.length <= 500 && object.order.every(validNodeId) && new Set(object.order).size === object.order.length ? object.order : [];
   const names = Object.fromEntries(Object.entries(map(object.names, v => typeof v === "string")).map(([id, v]) => [id, seasonTitle(v)]).filter(([, v]) => v));
-  return { icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true) };
+  // Sections are keyed "<season>/<section>".
+  const sectionMap = (item, check) => item && typeof item === "object" && !Array.isArray(item)
+    ? Object.fromEntries(Object.entries(item).filter(([key, v]) => validSectionKey(key) && check(v)).slice(0, 2000)) : {};
+  const sectionNames = Object.fromEntries(Object.entries(sectionMap(object.sectionNames, v => typeof v === "string")).map(([key, v]) => [key, seasonTitle(v)]).filter(([, v]) => v));
+  return { icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true), sectionNames, sectionDeleted: sectionMap(object.sectionDeleted, v => v === true) };
 }
+const validSectionKey = key => typeof key === "string" && key.split("/").length === 2 && key.split("/").every(validNodeId);
 const seasonTitle = value => typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
 const sameSettings = (a, b) => {
-  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort() });
+  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort(), sectionNames: Object.entries(value.sectionNames).sort(), sectionDeleted: Object.entries(value.sectionDeleted).sort() });
   return canonical(a) === canonical(b);
 };
 
@@ -424,6 +431,26 @@ async function updateSeasonDeleted(request, env) {
   return json({ seasonId, deleted: body.deleted });
 }
 
+// A section inside a season: rename it (an empty name goes back to the original) or delete/restore it.
+// Like season changes, these wait in the draft until they are pushed to the live site.
+async function updateSection(request, env) {
+  const refused = seasonEditGuard(request, env);
+  if (refused) return refused;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid section change." }, 400); }
+  const key = validNodeId(body?.seasonId) && validNodeId(body?.sectionId) ? body.seasonId + "/" + body.sectionId : null;
+  if (!key) return json({ error: "Invalid section change." }, 400);
+  if (body.name !== undefined) {
+    if (body.name !== null && typeof body.name !== "string") return json({ error: "Invalid section change." }, 400);
+    const name = seasonTitle(body.name);
+    await saveDraft(env, draft => { if (name) draft.sectionNames[key] = name; else delete draft.sectionNames[key]; });
+    return json({ key, name: name || null });
+  }
+  if (typeof body.deleted !== "boolean") return json({ error: "Invalid section change." }, 400);
+  await saveDraft(env, draft => { if (body.deleted) draft.sectionDeleted[key] = true; else delete draft.sectionDeleted[key]; });
+  return json({ key, deleted: body.deleted });
+}
+
 async function updateSeasonOrder(request, env) {
   const refused = seasonEditGuard(request, env);
   if (refused) return refused;
@@ -456,6 +483,17 @@ function seasonChanges(draft, live) {
     const before = Boolean(live.deleted[seasonId]), after = Boolean(draft.deleted[seasonId]);
     if (before !== after) changes.push({ id: "delete:" + seasonId, kind: "delete", seasonId, before, after });
   }
+  const sections = kind => [...new Set([...Object.keys(draft[kind]), ...Object.keys(live[kind])])].sort();
+  for (const key of sections("sectionNames")) {
+    const before = live.sectionNames[key] ?? null, after = draft.sectionNames[key] ?? null;
+    const [seasonId, sectionId] = key.split("/");
+    if (before !== after) changes.push({ id: "sname:" + key, kind: "sectionName", seasonId, sectionId, before, after });
+  }
+  for (const key of sections("sectionDeleted")) {
+    const before = Boolean(live.sectionDeleted[key]), after = Boolean(draft.sectionDeleted[key]);
+    const [seasonId, sectionId] = key.split("/");
+    if (before !== after) changes.push({ id: "sdelete:" + key, kind: "sectionDelete", seasonId, sectionId, before, after });
+  }
   if (JSON.stringify(draft.order) !== JSON.stringify(live.order)) changes.push({ id: "order", kind: "order", before: live.order, after: draft.order });
   return changes;
 }
@@ -464,7 +502,7 @@ function withChanges(target, source, ids) {
   const next = cleanSettings(JSON.parse(JSON.stringify(target)));
   for (const id of ids) {
     if (id === "order") { next.order = [...source.order]; continue; }
-    const [kind, seasonId] = id.split(":"), key = { icon: "icons", lock: "locks", name: "names", delete: "deleted" }[kind];
+    const [kind, seasonId] = id.split(":"), key = { icon: "icons", lock: "locks", name: "names", delete: "deleted", sname: "sectionNames", sdelete: "sectionDeleted" }[kind];
     if (seasonId in source[key]) next[key][seasonId] = source[key][seasonId]; else delete next[key][seasonId];
   }
   return next;
@@ -476,9 +514,11 @@ async function newSeasons(env) {
   if (!liveSyncAvailable(env)) return [];
   await ensureLibrarySchema(env.DB);
   await ensureLibrarySchema(env.LIVE_DB);
-  const staged = (await env.DB.prepare("SELECT * FROM library_nodes WHERE node_type = 'season' AND owner_email = ? ORDER BY updated_at").bind(EDITOR_EMAIL).all()).results || [];
-  const live = new Set(((await env.LIVE_DB.prepare("SELECT node_id FROM library_nodes WHERE node_type = 'season'").all()).results || []).map(row => row.node_id));
-  return staged.filter(row => !live.has(row.node_id)).map(row => ({ id: "add:" + row.node_id, kind: "add", seasonId: row.node_id, name: row.name, row }));
+  const staged = (await env.DB.prepare("SELECT * FROM library_nodes WHERE node_type IN ('season','category') AND owner_email = ? ORDER BY node_type DESC, updated_at").bind(EDITOR_EMAIL).all()).results || [];
+  const live = new Set(((await env.LIVE_DB.prepare("SELECT node_id FROM library_nodes WHERE node_type IN ('season','category')").all()).results || []).map(row => row.node_id));
+  return staged.filter(row => !live.has(row.node_id)).map(row => row.node_type === "season"
+    ? { id: "add:" + row.node_id, kind: "add", seasonId: row.node_id, name: row.name, row }
+    : { id: "add:" + row.node_id, kind: "addSection", seasonId: row.season_id, sectionId: row.node_id, name: row.name, row });
 }
 const publicChange = ({ row, ...change }) => change;
 
@@ -504,6 +544,9 @@ async function publishSeasons(request, env) {
     if (!Array.isArray(body.changes) || !body.changes.length || body.changes.length > 1100 || !body.changes.every(id => typeof id === "string")) return json({ error: "Choose at least one change." }, 400);
     if (!body.changes.every(id => available.includes(id))) return json({ error: "The draft changed. Open the list again and choose what to push." }, 409);
     ids = [...new Set(body.changes)];
+    // A new section needs its season on the live site: a season that isn't there yet goes with it.
+    for (const change of added) if (change.kind === "addSection" && ids.includes(change.id) && available.includes("add:" + change.seasonId)) ids.push("add:" + change.seasonId);
+    ids = [...new Set(ids)];
   }
   const settingIds = ids.filter(id => !id.startsWith("add:"));
   if (body?.action === "discard") {
@@ -1072,6 +1115,7 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library/season-changes" && request.method === "GET") return await listSeasonChanges(request, env);
       if (url.pathname === "/api/sync/compare" && request.method === "GET") return await compareSitesResponse(request, env, { isEditor, json });
       if (["/api/sync/bring-back", "/api/sync/push", "/api/sync/undo"].includes(url.pathname) && request.method === "POST") return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
+      if (url.pathname === "/api/library/section" && request.method === "POST") return await updateSection(request, env);
       if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);
       if (url.pathname === "/api/library/season-name" && request.method === "POST") return await updateSeasonName(request, env);

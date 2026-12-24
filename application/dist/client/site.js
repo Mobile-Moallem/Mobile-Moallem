@@ -1121,9 +1121,86 @@ async function saveSeasonIcon(season, file) {
 // "Push to live site": lists every change in the draft with a checkbox, so the editor picks what
 // goes live. Unticked changes stay in the draft. Resolves to the chosen change ids, or null.
 const seasonName = id => allSeasons({ deleted: true }).find(season => season.id === id)?.name || id;
+// Sections inside a season: renamed and deleted ones come from the season settings ("<season>/<section>").
+const knownSectionNames = new Map();
+const sectionKey = (seasonId, sectionId) => seasonId + "/" + sectionId;
+function originalSectionName(seasonId, sectionId) {
+  return knownSectionNames.get(sectionKey(seasonId, sectionId))
+    || customLibrary.categories?.find(category => category.id === sectionId)?.name
+    || sectionId.replace(/^custom-category-/u, "").replace(/-[a-z0-9]{6,}$/u, "").replace(/-/gu, " ").replace(/^./u, letter => letter.toUpperCase());
+}
+function sectionName(seasonId, sectionId) {
+  return customLibrary.sectionNames?.[sectionKey(seasonId, sectionId)] || originalSectionName(seasonId, sectionId);
+}
+const sectionDeleted = (seasonId, sectionId) => Boolean(customLibrary.sectionDeleted?.[sectionKey(seasonId, sectionId)]);
+async function saveSection(seasonId, sectionId, change, message) {
+  const status = $("libraryEditStatus");
+  status.textContent = "Saving draft…";
+  try {
+    const data = await seasonRequest("/api/library/section", { seasonId, sectionId, ...change });
+    const key = sectionKey(seasonId, sectionId);
+    if ("name" in change) { customLibrary.sectionNames = { ...(customLibrary.sectionNames || {}) }; if (data.name) customLibrary.sectionNames[key] = data.name; else delete customLibrary.sectionNames[key]; }
+    if ("deleted" in change) { customLibrary.sectionDeleted = { ...(customLibrary.sectionDeleted || {}) }; if (data.deleted) customLibrary.sectionDeleted[key] = true; else delete customLibrary.sectionDeleted[key]; }
+    customLibrary.seasonDraftChanged = true;
+    renderLibrary();
+    $("libraryEditStatus").textContent = message + " Saved as a draft: push it to the live site from Edit seasons.";
+  } catch (error) {
+    status.textContent = error.message || "The change could not be saved. Try again.";
+  }
+}
+function editSectionName(service, header) {
+  const seasonId = selectedSeason;
+  const input = document.createElement("input");
+  input.type = "text"; input.className = "section-title-input"; input.maxLength = 80;
+  input.value = sectionName(seasonId, service.id);
+  input.setAttribute("aria-label", "Section title");
+  const save = document.createElement("button");
+  save.type = "button"; save.className = "button button-gold section-title-save"; save.textContent = "Save";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.className = "button button-outline section-title-save"; cancel.textContent = "Cancel";
+  const form = document.createElement("div");
+  form.className = "section-title-form";
+  form.append(input, save, cancel);
+  header.replaceWith(form);
+  input.focus(); input.select();
+  const done = () => {
+    const value = input.value.replace(/\s+/gu, " ").trim();
+    if (!value) { alert("Type a title for this section."); input.focus(); return; }
+    const original = originalSectionName(seasonId, service.id);
+    void saveSection(seasonId, service.id, { name: value === original ? null : value }, "Section renamed.");
+  };
+  save.onclick = done;
+  cancel.onclick = () => renderLibrary();
+  input.addEventListener("keydown", event => { if (event.key === "Enter") done(); if (event.key === "Escape") renderLibrary(); });
+}
+function sectionTools(service, header) {
+  const tools = document.createElement("div");
+  tools.className = "section-tools";
+  const rename = document.createElement("button");
+  rename.type = "button"; rename.className = "section-tool"; rename.textContent = "Rename";
+  rename.setAttribute("aria-label", "Rename the section " + sectionName(selectedSeason, service.id));
+  rename.onclick = () => editSectionName(service, header.parentElement);
+  const remove = document.createElement("button");
+  remove.type = "button"; remove.className = "section-tool section-tool-danger"; remove.textContent = "Delete section";
+  remove.setAttribute("aria-label", "Delete the section " + sectionName(selectedSeason, service.id));
+  remove.onclick = () => {
+    if (!confirm("Delete the section \u201c" + sectionName(selectedSeason, service.id) + "\u201d? Its hymns are hidden with it. You can restore it later.")) return;
+    void saveSection(selectedSeason, service.id, { deleted: true }, "Section deleted.");
+  };
+  tools.append(rename, remove);
+  return tools;
+}
 function describeSeasonChange(change) {
   const name = seasonName(change.seasonId);
   if (change.kind === "icon") return { title: !change.after ? "Remove the icon from " + name : change.before ? "Change the icon of " + name : "Add an icon to " + name };
+  if (change.kind === "addSection") return { title: "New section: " + change.name + " (" + name + ")", detail: "A new section on the live site." };
+  if (change.kind === "sectionName") {
+    const original = originalSectionName(change.seasonId, change.sectionId);
+    return { title: change.after ? "Rename the section " + (change.before || original) + " to " + change.after : "Change the section " + change.before + " back to " + original, detail: name };
+  }
+  if (change.kind === "sectionDelete") return change.after
+    ? { title: "Delete the section " + sectionName(change.seasonId, change.sectionId), detail: name + " · hidden from the live site with its hymns. It can be restored." }
+    : { title: "Restore the section " + sectionName(change.seasonId, change.sectionId), detail: name + " · shown on the live site again" };
   if (change.kind === "add") return { title: "New season: " + (change.name || name), detail: "A new season on the live site. It shows Coming Soon! until it is unlocked." };
   if (change.kind === "name") return { title: change.after ? "Rename " + (change.before || originalSeasonName(change.seasonId)) + " to " + change.after : "Change " + change.before + " back to " + originalSeasonName(change.seasonId) };
   if (change.kind === "delete") return change.after
@@ -1279,19 +1356,25 @@ function renderLibrary() {
   $("editLibraryBtn").setAttribute("aria-label", edit ? "Done editing hymn boxes" : "Edit hymn boxes");
   $("editLibraryLabel").textContent = edit ? "Done" : "Edit";
   $("libraryEditHelp").hidden = !edit;
-  const services = inFolder ? [{ id: "doxologies", name: "Doxologies", hymns: doxologies }] : seasonServices.filter(service => !(service.id === "doxologies" && service.replacesDoxologies));
+  const allServices = inFolder ? [{ id: "doxologies", name: "Doxologies", hymns: doxologies }] : seasonServices.filter(service => !(service.id === "doxologies" && service.replacesDoxologies));
+  for (const service of allServices) knownSectionNames.set(sectionKey(selectedSeason, service.id), service.name);
+  const sectionEditing = edit && !inFolder && customLibrary.seasonEditing && customLibrary.editingHere !== false;
+  const removedSections = inFolder ? [] : allServices.filter(service => sectionDeleted(selectedSeason, service.id));
+  const services = allServices.filter(service => !removedSections.includes(service));
   for (const service of services) {
     const visible = service.hymns.filter(h => !hymnLibraryState[h.id]?.removed && (edit || readerLibraryHymn(h))).map((h, index) => ({ h, index, order: hymnLibraryState[h.id]?.[inFolder ? "folderOrder" : "order"] }));
     visible.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || a.index - b.index);
     const matches = visible.map(row => row.h).filter(h => displayHymnName(h).toLocaleLowerCase().includes(query));
     const showFolder = !inFolder && selectedSeason === "annual" && service.id === "matins-11" && (!query || "doxologies".includes(query) || doxologies.some(h => h.name.toLocaleLowerCase().includes(query)));
-    if (!matches.length && !showFolder) continue;
+    // While editing, an empty section still shows so a new one can be renamed or deleted.
+    if (!matches.length && !showFolder && !(sectionEditing && !query && !service.hymns.length)) continue;
     const combinedOffices = !inFolder && selectedSeason === "annual" && /^(Vespers|Matins)$/iu.test(service.name);
     const group = combinedOffices && officesGroup ? officesGroup : document.createElement("section");
     group.className = "service-group";
     const header = document.createElement("h3");
     header.className = "service-name";
-    header.textContent = combinedOffices ? "Vespers and Matins" : edit ? service.name : service.name.replace(/^Recordings · /u, "");
+    const shownName = sectionName(selectedSeason, service.id);
+    header.textContent = combinedOffices ? "Vespers and Matins" : edit ? shownName : shownName.replace(/^Recordings · /u, "");
     const grid = document.createElement("div");
     grid.className = "hymn-grid";
     for (const h of matches) {
@@ -1381,9 +1464,40 @@ function renderLibrary() {
       // Keep each source category's reorder controls bound to its own hymns.
       grid.style.display = "contents";
       officesGrid.append(grid);
+    } else if (sectionEditing) {
+      const bar = document.createElement("div");
+      bar.className = "section-head";
+      bar.append(header, sectionTools(service, header));
+      group.append(bar, grid);
+      list.append(group);
     } else {
       group.append(header, grid);
       list.append(group);
+    }
+  }
+  if (sectionEditing) {
+    const add = document.createElement("button");
+    add.type = "button"; add.className = "button button-outline section-add"; add.textContent = "+ Add section";
+    add.onclick = () => openLibraryDialog("category", selectedSeason);
+    list.append(add);
+    if (removedSections.length) {
+      const panel = document.createElement("details");
+      panel.className = "removed-sections";
+      const summary = document.createElement("summary");
+      summary.textContent = "Deleted sections (" + removedSections.length + ")";
+      panel.append(summary);
+      for (const service of removedSections) {
+        const row = document.createElement("div");
+        row.className = "removed-section";
+        const label = document.createElement("span");
+        label.textContent = sectionName(selectedSeason, service.id);
+        const restore = document.createElement("button");
+        restore.type = "button"; restore.className = "section-tool"; restore.textContent = "Restore";
+        restore.onclick = () => void saveSection(selectedSeason, service.id, { deleted: false }, "Section restored.");
+        row.append(label, restore);
+        panel.append(row);
+      }
+      list.append(panel);
     }
   }
   if (!count && !folderShown) {
@@ -1798,7 +1912,8 @@ function renderReader() {
     return;
   }
   $("timingBtn").disabled = $("exportBtn").disabled = false;
-  $("hymnCategory").textContent = h.category || "Hymn";
+  const section = seasonServices.find(service => service.hymns.includes(h));
+  $("hymnCategory").textContent = section && h.season ? sectionName(h.season, section.id).replace(/^Recordings · /u, "") : h.category || "Hymn";
   $("hymnTitle").textContent = displayHymnName(h);
   const englishText = hymnText(h);
   const copticText = hymnCopticText(h);
@@ -3079,10 +3194,10 @@ function openLibraryDialog(mode) {
   if (!canEdit) return;
   libraryDialogMode = mode;
   $("libraryForm").reset();
-  $("libraryDialogTitle").textContent = mode === "season" ? "Add a season" : mode === "category" ? "Add a category" : "Add a hymn";
+  $("libraryDialogTitle").textContent = mode === "season" ? "Add a season" : mode === "category" ? "Add a section" : "Add a hymn";
   $("librarySeasonField").hidden = mode === "season";
   $("libraryCategoryField").hidden = mode !== "hymn";
-  $("libraryNameLabel").textContent = mode === "season" ? "Season name" : mode === "category" ? "Category name" : "Hymn name";
+  $("libraryNameLabel").textContent = mode === "season" ? "Season name" : mode === "category" ? "Section name" : "Hymn name";
   $("libraryName").placeholder = mode === "season" ? "e.g. Feast of Saint Mark" : mode === "category" ? "e.g. Vespers" : "e.g. Tenen";
   $("libraryNameHint").textContent = mode === "hymn" ? "Use the name people search for, e.g. its Coptic title." : "";
   refreshLibrarySeasonOptions();
@@ -3124,7 +3239,13 @@ async function createLibraryItem(event) {
       // A new season waits in the season draft until it is pushed to the live site.
       if (customLibrary.liveSync) customLibrary.seasonDraftChanged = true;
     }
-    if (mode === "category") { customLibrary.categories.push({ ...data.node, id: data.node.id, season: data.node.season, name: data.node.name }); seasonCache.delete(data.node.season); }
+    if (mode === "category") {
+      customLibrary.categories.push({ ...data.node, id: data.node.id, season: data.node.season, name: data.node.name });
+      seasonCache.delete(data.node.season);
+      if (customLibrary.liveSync) customLibrary.seasonDraftChanged = true;
+      // Show the new section straight away when it was added from inside its season.
+      if (!$("hymnsView").hidden && selectedSeason === data.node.season) void loadSeason(selectedSeason, routeSequence);
+    }
     if (mode === "hymn") {
       customLibrary.hymns.push({ id: data.node.id, name: data.node.name, season: data.node.season, category: data.node.category, custom: true, project: data.project });
       seasonCache.delete(data.node.season);
