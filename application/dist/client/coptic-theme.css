@@ -551,3 +551,21 @@ html:root .word-stack > .word{margin:0}
 html:root .word-ce{display:block;margin-top:.05em;color:var(--muted);font:500 .55em/1.25 var(--ui-font);letter-spacing:.01em;white-space:nowrap;font-style:normal}
 html:root .word-cell-coptic .word-stack > span:first-child{line-height:1.3}
 html:root .words-grid .with-coptic-english{line-height:1.25}
+
+/* Small pill buttons (section and cantor tools): text always centred, the same height whether the
+   element is a button or a label, with a clean modern finish. */
+html:root .section-tool{display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;height:36px;min-height:36px;padding:0 15px;margin:0;line-height:1;white-space:nowrap;vertical-align:middle;text-decoration:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line-strong);border-radius:999px;background:var(--surf);color:var(--text);font:600 .86rem/1 var(--ui-font);letter-spacing:.01em;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:border-color .15s ease,background-color .15s ease,color .15s ease,transform .12s ease,box-shadow .15s ease}
+html:root .section-tool:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--surf));box-shadow:0 3px 10px rgba(0,0,0,.12)}
+html:root .section-tool:active{transform:translateY(1px);box-shadow:none}
+html:root .section-tool svg{flex:none;width:15px;height:15px}
+html:root .section-tool-danger:hover{border-color:currentColor;background:color-mix(in srgb,currentColor 10%,var(--surf))}
+html:root .section-tool:focus-visible,html:root .section-tool:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+html:root .cantor-tools{align-items:center;gap:8px}
+html:root .cantor-card .cantor-tools{padding-top:14px;border-top:1px solid var(--line);margin:0 24px 18px;padding-left:0;padding-right:0}
+html:root .cantor-rename input{box-sizing:border-box;height:36px;padding:0 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surf);color:var(--text);font:500 .95rem var(--ui-font)}
+html:root .cantor-rename input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+html:root .cantor-rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html:root .cantor-edit-bar .button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 20px;line-height:1}
+html:root .section-tool.section-tool-danger{color:#b3261e;border-color:color-mix(in srgb,#b3261e 40%,transparent)}
+html[data-theme="dark"]:root .section-tool.section-tool-danger{color:#ff8a80;border-color:color-mix(in srgb,#ff8a80 40%,transparent)}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]):root .section-tool.section-tool-danger{color:#ff8a80;border-color:color-mix(in srgb,#ff8a80 40%,transparent)}}

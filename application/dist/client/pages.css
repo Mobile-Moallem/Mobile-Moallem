@@ -121,3 +121,6 @@ html:root .cantor-status{flex:1 1 220px;margin:0;color:var(--muted);font:500 .92
 html:root .cantor-hero{display:flex;flex-wrap:wrap;align-items:center;gap:20px;margin:0 0 22px}
 html:root .cantor-hero .cantor-tools{padding:0}
 @media (max-width:560px){html:root .cantor-card-link{gap:16px;padding:18px}html:root .cantor-photo{width:76px;height:76px;font-size:1.4rem}html:root .cantor-card-text strong{font-size:1.2rem}html:root .cantor-tools{padding:0 18px 16px}}
+html:root .cantor-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:20px}
+html:root .cantor-card{align-items:stretch}
+html:root .cantor-card-link{justify-content:flex-start}

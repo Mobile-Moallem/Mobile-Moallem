@@ -108,21 +108,35 @@
     try { await task(); if (done) cantorStatus(done); } catch (error) { cantorStatus(error.message || "Could not save. Try again."); }
     void showCantors(currentCantorPath);
   };
+  const ICONS = {
+    photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    remove: '<path d="M6 6l12 12M18 6 6 18"/>',
+    rename: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    restore: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>'
+  };
+  // A pill button (or a label, for the photo picker) with a small line icon before its text.
+  function toolButton(text, icon, className = "section-tool", tag = "button") {
+    const node = el(tag, className);
+    if (tag === "button") node.type = "button";
+    node.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[icon] + "</svg>");
+    node.append(el("span", "", text));
+    return node;
+  }
   function cantorTools(cantor) {
     const tools = el("div", "cantor-tools");
-    const photoLabel = el("label", "section-tool cantor-photo-tool");
-    photoLabel.append(document.createTextNode(cantor.photo ? "Change photo" : "Add photo"));
+    const photoLabel = toolButton(cantor.photo ? "Change photo" : "Add photo", "photo", "section-tool cantor-photo-tool", "label");
     const input = el("input");
     input.type = "file"; input.accept = "image/*"; input.className = "visually-hidden";
     input.addEventListener("change", () => { const file = input.files?.[0]; if (file) void act(() => saveCantorPhoto(cantor, file))(); });
     photoLabel.append(input);
     tools.append(photoLabel);
     if (cantor.photo) {
-      const remove = el("button", "section-tool", "Remove photo"); remove.type = "button";
+      const remove = toolButton("Remove photo", "remove");
       remove.addEventListener("click", act(() => saveCantorPhoto(cantor, null)));
       tools.append(remove);
     }
-    const rename = el("button", "section-tool", "Rename"); rename.type = "button";
+    const rename = toolButton("Rename", "rename");
     rename.addEventListener("click", () => {
       const form = el("form", "section-title-form cantor-rename");
       const field = el("input"); field.type = "text"; field.maxLength = 80; field.value = cantor.name; field.setAttribute("aria-label", "Cantor's name");
@@ -134,7 +148,7 @@
       tools.replaceWith(form);
       field.focus(); field.select();
     });
-    const remove = el("button", "section-tool section-tool-danger", "Delete"); remove.type = "button";
+    const remove = toolButton("Delete", "trash", "section-tool section-tool-danger");
     remove.addEventListener("click", () => {
       if (!confirm("Delete " + cantor.name + " from Cantor's Corner? Their name is also hidden on the hymns. You can restore them.")) return;
       void act(() => deleteCantor(cantor, true), cantor.name + " deleted. It goes live when you push.")();
@@ -173,7 +187,7 @@
     const cantors = all.filter(item => !item.deleted);
     const wanted = cantorKeyOf(path || "");
     if (!wanted) {
-      setHeading("Cantor's Corner", "Cantor's Corner", "The cantors behind the recordings on Mobile Moallem. We chose each recording for clear sound and for accuracy with the Hazzat, so these are the versions we use, not everything each cantor has recorded.");
+      setHeading("Cantor's Corner", "Cantor's Corner", "The cantors behind the recordings on Mobile Moallem.");
       if (editing) editBar(body);
       if (!cantors.length) body.append(el("p", "page-empty", editing ? "No cantors yet. Add one here, or name a hymn's cantor in its editor." : "No cantors have been added yet."));
       const grid = el("div", "cantor-grid");
@@ -196,7 +210,7 @@
         panel.append(el("summary", "", "Deleted cantors (" + removed.length + ")"));
         for (const cantor of removed) {
           const row = el("div", "removed-section-row");
-          const restore = el("button", "section-tool", "Restore"); restore.type = "button";
+          const restore = toolButton("Restore", "restore");
           restore.addEventListener("click", act(() => deleteCantor(cantor, false), cantor.name + " restored. It goes live when you push."));
           row.append(el("span", "", cantor.name), restore);
           panel.append(row);
@@ -247,7 +261,7 @@
     ["How do I make the words bigger?", "Use Size − and + above the hymn. It changes the words and the Hazzat together."],
     ["Can I slow a recording down or repeat a part?", "Yes. Use the speed menu next to the recording (0.5× to 2×), and Repeat part to loop the section you're practising."],
     ["I found a mistake in a hymn. How do I tell you?", "Open the hymn, choose Report error, tap the word or Hazzat line that's wrong, and describe the problem. It goes straight to our editors."],
-    ["What is Cantor's Corner?", "A page for every cantor whose recordings we use on Mobile Moallem, with the hymns we have from each of them. Many cantors have recorded the same hymns; we chose these recordings for clear sound and for accuracy with the Hazzat. A hymn's Text and Hazzat recordings can be by different cantors."],
+    ["What is Cantor's Corner?", "A page for every cantor whose recordings are on Mobile Moallem, with the hymns we have from each of them. A hymn's Text and Hazzat recordings can be by different cantors."],
     ["Some seasons say Coming Soon!", "We're still preparing those seasons. They open as soon as their hymns are ready. Check the Update Log to see what's new."],
     ["Does it work on my phone?", "Yes. Mobile Moallem works in any modern browser on phones, tablets and computers. You can also add it to your home screen from your browser's share menu."],
     ["Is it free?", "Yes, completely free. It is made by the Mobile Moallem Team to serve the Coptic Orthodox Church."],
