@@ -1,0 +1,99 @@
+/* Cantor's Corner, FAQ, Contact Support, support inbox, notifications bell, footer. */
+.page-body{display:grid;gap:22px;margin-top:8px}
+.page-empty{color:var(--muted,#6b7a86);font-family:var(--ui-font)}
+
+/* Cantor's Corner */
+.cantor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cantor-card{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid var(--line-strong);border-radius:18px;background:var(--surf);color:var(--text);text-decoration:none;box-shadow:var(--shadow);transition:transform .18s ease,border-color .18s ease}
+.cantor-card:hover{transform:translateY(-2px);border-color:var(--gold)}
+.cantor-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.cantor-avatar{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1.5px solid var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold-text);font:700 1.1rem var(--ui-font);letter-spacing:.04em}
+.cantor-card-text{display:grid;gap:3px;min-width:0}
+.cantor-card-text strong{font:600 1.1rem var(--ui-font);overflow-wrap:anywhere}
+.cantor-card-text span{color:var(--muted,#6b7a86);font:500 .9rem var(--ui-font)}
+.hymn-cantor{margin:6px 0 0;font:500 1rem var(--ui-font);color:var(--muted,#6b7a86)}
+.hymn-cantor a{color:var(--gold-text);font-weight:600;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--gold) 55%,transparent)}
+.hymn-cantor a:hover{border-bottom-color:var(--gold)}
+
+/* FAQ */
+.faq-list{display:grid;gap:10px;max-width:860px}
+.faq-item{border:1px solid var(--line-strong);border-radius:16px;background:var(--surf);overflow:hidden}
+.faq-item summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;cursor:pointer;font:600 1.05rem var(--ui-font);list-style:none}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--gold-text);border-bottom:2px solid var(--gold-text);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s ease}
+.faq-item[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.faq-item summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.faq-item p{margin:0;padding:0 20px 18px;color:var(--text);font:400 1.02rem/1.6 var(--ui-font)}
+.faq-more{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font:500 1rem var(--ui-font)}
+
+/* Contact Support */
+.support-form{display:grid;gap:16px;max-width:760px;padding:24px;border:1px solid var(--line-strong);border-radius:20px;background:var(--surf);box-shadow:var(--shadow)}
+.support-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.support-field{display:grid;gap:7px;font:600 .95rem var(--ui-font);color:var(--text)}
+.support-optional{font-weight:400;color:var(--muted,#6b7a86)}
+.support-field input,.support-field select,.support-field textarea{width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg,transparent);color:var(--text);font:400 1rem var(--ui-font)}
+.support-field textarea{resize:vertical;min-height:140px;line-height:1.5}
+.support-field input:focus,.support-field select:focus,.support-field textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+.support-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.support-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.support-status{margin:0;font:500 .95rem var(--ui-font)}
+.support-done h2{margin:0 0 6px;font:600 1.5rem var(--ui-font)}
+.support-done p{margin:0;font:400 1.05rem var(--ui-font)}
+@media (max-width:640px){.support-row{grid-template-columns:1fr}.support-form{padding:18px}}
+
+/* Support inbox */
+.support-inbox-group{display:grid;gap:12px}
+.support-inbox-title{margin:8px 0 0;font:600 1.15rem var(--ui-font)}
+.ticket-card{display:grid;gap:10px;padding:18px 20px;border:1px solid var(--line-strong);border-radius:16px;background:var(--surf)}
+.ticket-card.is-resolved{opacity:.75}
+.ticket-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;font-family:var(--ui-font)}
+.ticket-topic{padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold-text);font:600 .8rem var(--ui-font)}
+.ticket-time{margin-left:auto;color:var(--muted,#6b7a86);font-size:.85rem}
+.ticket-message{margin:0;white-space:pre-wrap;font:400 1rem/1.55 var(--ui-font)}
+.ticket-meta{margin:0;color:var(--muted,#6b7a86);font:400 .9rem var(--ui-font);overflow-wrap:anywhere}
+.ticket-meta a{color:var(--gold-text)}
+.ticket-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.ticket-note{flex:1 1 260px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:var(--text);font:400 .95rem var(--ui-font)}
+
+/* Notifications bell */
+.notify-wrap{position:relative}
+.notify-button{position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line-strong);border-radius:50%;background:transparent;color:var(--text);cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.notify-button[hidden]{display:none}
+.notify-button:hover,.notify-button[aria-expanded="true"]{border-color:var(--gold);background:var(--surf)}
+.notify-button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.notify-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#c62828;color:#fff;font:700 .72rem/20px var(--ui-font);text-align:center;box-shadow:0 0 0 2px var(--bg,#fff)}
+.notify-badge[hidden]{display:none}
+.notify-panel{position:absolute;top:calc(100% + 10px);right:0;z-index:60;width:min(400px,calc(100vw - 24px));max-height:min(70vh,560px);display:flex;flex-direction:column;border:1px solid var(--line-strong);border-radius:18px;background:var(--surf);box-shadow:0 18px 48px rgba(0,0,0,.28);overflow:hidden;animation:notify-in .18s ease}
+.notify-panel[hidden]{display:none}
+@keyframes notify-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.notify-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);font-family:var(--ui-font)}
+.notify-inbox-link{color:var(--gold-text);font:600 .88rem var(--ui-font);text-decoration:none}
+.notify-list{overflow:auto;padding:6px 0}
+.notify-empty{margin:0;padding:22px 18px;color:var(--muted,#6b7a86);font:400 .95rem/1.5 var(--ui-font)}
+.notify-item{display:grid;gap:4px;padding:12px 18px;border-bottom:1px solid var(--line);font-family:var(--ui-font)}
+.notify-item:last-child{border-bottom:0}
+.notify-kind{font:700 .72rem var(--ui-font);letter-spacing:.1em;text-transform:uppercase;color:#c62828}
+.notify-support .notify-kind{color:var(--gold-text)}
+.notify-title{font:600 1rem var(--ui-font);overflow-wrap:anywhere}
+.notify-where{color:var(--muted,#6b7a86);font-size:.86rem;overflow-wrap:anywhere}
+.notify-message{margin:2px 0 0;font:400 .92rem/1.45 var(--ui-font);white-space:pre-wrap;overflow-wrap:anywhere}
+.notify-time{color:var(--muted,#6b7a86);font-size:.78rem}
+.notify-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.notify-go{color:var(--gold-text);font:600 .9rem var(--ui-font);text-decoration:none}
+.notify-done{padding:5px 12px;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--text);font:600 .82rem var(--ui-font);cursor:pointer}
+.notify-done:hover{border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.notify-panel{animation:none}.cantor-card{transition:none}}
+
+/* Footer */
+.site-footer{margin:48px 0 28px;padding-top:20px;border-top:1px solid var(--line);text-align:center;font-family:var(--ui-font)}
+.site-footer nav{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;color:var(--muted,#6b7a86)}
+.site-footer a{color:var(--gold-text);font-weight:600;text-decoration:none}
+.site-footer a:hover{text-decoration:underline}
+
+/* Hymn settings in the editor */
+.hymn-settings{display:grid;gap:10px;padding:14px;border:1px solid var(--line-strong);border-radius:14px;background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.hymn-settings .editor-subheading{margin:0}
+.editor-text-input{width:100%;box-sizing:border-box;margin-top:6px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surf);color:var(--text);font:400 .95rem var(--ui-font)}
+.hymn-settings-status{margin:0;min-height:1.2em}
+.support-field{display:block}
+.support-field input,.support-field select,.support-field textarea{display:block;margin-top:7px}

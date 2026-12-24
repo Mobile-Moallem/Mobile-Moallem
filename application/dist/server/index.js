@@ -3,6 +3,7 @@ import { errorReports } from './error-reports.js';
 import { referenceAlignment } from './reference-alignment.js';
 import { beforeChange, afterChange, updatesApi } from './change-log.js';
 import { compareSitesResponse, copyResponse, liveSyncAvailable, waitingTargets } from './live-sync.js';
+import { supportTickets, notifications } from './support.js';
 const EDITOR_EMAIL = "mikailzaki48@gmail.com";
 const EDITOR_EMAILS = new Set([EDITOR_EMAIL, "mikezaki174@gmail.com", "jghali514@gmail.com", "davidzaki654@gmail.com", "chrisaawad@gmail.com", "gmmh2006@gmail.com"]);
 const EDITOR_ACCOUNT_ID = "60371ed2-84d3-452f-adf4-74c24c065784";
@@ -74,6 +75,12 @@ async function initializeLibrarySchema(db) {
     folder_order INTEGER,
     updated_at INTEGER NOT NULL
   )`).run();
+  // Per-hymn choices made in the editor: which views the reader offers (Text, Hazzat or both) and the cantor's name.
+  let presentationColumns = null;
+  try { presentationColumns = new Set(((await db.prepare("PRAGMA table_info(hymn_library_presentation)").all()).results || []).map(column => column.name)); } catch (error) { if (!(error instanceof TypeError)) throw error; }
+  for (const [column, type] of presentationColumns ? [["views", "TEXT"], ["cantor", "TEXT"]] : []) {
+    if (!presentationColumns.has(column)) await db.prepare(`ALTER TABLE hymn_library_presentation ADD COLUMN ${column} ${type}`).run();
+  }
   await db.prepare(`CREATE TABLE IF NOT EXISTS library_nodes (
     node_id TEXT PRIMARY KEY NOT NULL,
     node_type TEXT NOT NULL,
@@ -244,13 +251,13 @@ async function listLibrary(request, env) {
       FROM library_nodes n LEFT JOIN hymn_projects p ON p.hymn_id = n.node_id
       WHERE n.owner_email = ? ORDER BY n.updated_at DESC`).bind(EDITOR_EMAIL).all()).results || [];
   const hymnStateRows = (await env.DB.prepare("SELECT hymn_id,sort_order,is_removed FROM hymn_library_state").all()).results || [];
-  const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order FROM hymn_library_presentation").all()).results || [];
+  const presentationRows = (await env.DB.prepare("SELECT hymn_id,title,folder_order,views,cantor FROM hymn_library_presentation").all()).results || [];
   const seasonView = await seasonSettings(env, seasonEditingOn(env) ? "draft" : "live");
   const seasonIcons = Object.fromEntries(Object.entries(seasonView.icons).map(([seasonId, key]) => [seasonId, "/api/media/" + key]));
   const seasonEditing = seasonEditingOn(env);
   const seasonDraftChanged = seasonEditing && editor ? await seasonDraftDiffers(env) : false;
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
-  for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order };
+  for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order, views: row.views || undefined, cantor: row.cantor || undefined };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
   const visibleCategories = new Set(visibleHymns.map(row => row.category_id));
   return json({
@@ -599,6 +606,22 @@ async function updateHymnLibraryState(request, env) {
     await env.DB.prepare(`INSERT INTO hymn_library_presentation (hymn_id,title,updated_at) VALUES (?,?,?)
       ON CONFLICT(hymn_id) DO UPDATE SET title=excluded.title,updated_at=excluded.updated_at`).bind(body.hymnId,title,now).run();
     return json({ saved: true, hymnId: body.hymnId, title });
+  }
+  // Which views a hymn offers: "text", "hazzat", "both", or empty for automatic (whatever it has).
+  if (body.action === "views") {
+    const views = body.views === null || body.views === "" ? null : body.views;
+    if (!validId(body.hymnId) || (views !== null && !["text", "hazzat", "both"].includes(views))) return json({ error: "Choose Text, Hazzat or both." }, 400);
+    await env.DB.prepare(`INSERT INTO hymn_library_presentation (hymn_id,views,updated_at) VALUES (?,?,?)
+      ON CONFLICT(hymn_id) DO UPDATE SET views=excluded.views,updated_at=excluded.updated_at`).bind(body.hymnId,views,now).run();
+    return json({ saved: true, hymnId: body.hymnId, views });
+  }
+  // The cantor singing this hymn's recording (shown on the hymn and in Cantor's Corner).
+  if (body.action === "cantor") {
+    const cantor = typeof body.cantor === "string" ? body.cantor.replace(/\s+/gu, " ").trim() : "";
+    if (!validId(body.hymnId) || cantor.length > 120) return json({ error: "Enter a cantor's name up to 120 characters." }, 400);
+    await env.DB.prepare(`INSERT INTO hymn_library_presentation (hymn_id,cantor,updated_at) VALUES (?,?,?)
+      ON CONFLICT(hymn_id) DO UPDATE SET cantor=excluded.cantor,updated_at=excluded.updated_at`).bind(body.hymnId,cantor || null,now).run();
+    return json({ saved: true, hymnId: body.hymnId, cantor: cantor || null });
   }
   if (body.action === "reorder" && body.folderId === "doxologies") {
     const ids = body.hymnIds;
@@ -1103,9 +1126,14 @@ async function handleApi(request, env) {
     const hymnId = url.searchParams.get("hymnId") || "";
     try {
       // The live site is public-only: every edit is made on staging and pushed. Visitors can still report errors.
-      if (liveLocked(env) && !["GET", "HEAD"].includes(request.method) && url.pathname !== "/api/error-reports")
+      if (liveLocked(env) && !["GET", "HEAD"].includes(request.method) && !(url.pathname === "/api/error-reports" || (url.pathname === "/api/support" && request.method === "POST")))
         return json({ error: "The live site can't be edited. Make the change on staging.mobilemoallem.com, then push it to the live site." }, 403);
       // Error reports come in on the live site; staging reads and answers them there.
+      // Support tickets, like error reports, are kept on the live site; staging reads and answers them there.
+      if (url.pathname === "/api/support") return await supportTickets(request, liveSyncAvailable(env) ? { ...env, DB: env.LIVE_DB } : env, { isEditor });
+      // The bell is for editors on staging; the live site has none.
+      if (url.pathname === "/api/notifications" && request.method === "GET" && !seasonEditingOn(env)) return json({ error: "Notifications are on the staging site." }, 404);
+      if (url.pathname === "/api/notifications" && request.method === "GET") return await notifications(request, liveSyncAvailable(env) ? { ...env, DB: env.LIVE_DB } : env, { isEditor });
       if (url.pathname === "/api/error-reports") return await errorReports(request, liveSyncAvailable(env) ? { ...env, DB: env.LIVE_DB } : env, { isEditor, validId });
       if (url.pathname === "/api/session" && request.method === "GET") return json({ canEdit: isEditor(request) });
       if (url.pathname === "/api/library" && request.method === "GET") return await listLibrary(request, env);
@@ -1114,7 +1142,11 @@ async function handleApi(request, env) {
       if (url.pathname === "/api/library/season-publish" && request.method === "POST") return await publishSeasons(request, env);
       if (url.pathname === "/api/library/season-changes" && request.method === "GET") return await listSeasonChanges(request, env);
       if (url.pathname === "/api/sync/compare" && request.method === "GET") return await compareSitesResponse(request, env, { isEditor, json });
-      if (["/api/sync/bring-back", "/api/sync/push", "/api/sync/undo"].includes(url.pathname) && request.method === "POST") return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
+      if (["/api/sync/bring-back", "/api/sync/push", "/api/sync/undo"].includes(url.pathname) && request.method === "POST") {
+        // Both copies need the same columns before rows are copied between them.
+        if (liveSyncAvailable(env)) { await ensureLibrarySchema(env.DB); await ensureLibrarySchema(env.LIVE_DB); }
+        return await copyResponse(request, env, { isEditor, sameOrigin, json, editorEmail: request => request.headers.get("oai-authenticated-user-email") });
+      }
       if (url.pathname === "/api/library/section" && request.method === "POST") return await updateSection(request, env);
       if (url.pathname === "/api/library/season-order" && request.method === "POST") return await updateSeasonOrder(request, env);
       if (url.pathname === "/api/library/season-lock" && request.method === "POST") return await updateSeasonLock(request, env);

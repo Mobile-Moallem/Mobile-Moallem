@@ -1922,21 +1922,28 @@ function renderReader() {
   const hasHazzat = Boolean(h.hazzatPages?.length || (notation || "").replace(/<[^>]*>/gu, "").replace(/&nbsp;/giu, " ").trim() || (typeof h.hazzat === "string" && h.hazzat.trim()));
   const hasRecording = Object.keys(players).some(kind => audioFor(h, kind));
   const editing = canEdit && workspace.classList.contains("editing");
+  // The editor chooses which views a hymn offers; while editing, every view it has stays open.
+  const viewsChoice = hymnLibraryState[h.id]?.views;
+  const offerWords = hasWords && (editing || viewsChoice !== "hazzat" || !hasHazzat);
+  const offerHazzat = hasHazzat && (editing || viewsChoice !== "text" || !hasWords);
   if (openingViewPending) {
     const opening = openingView(hasHazzat, copticText, englishText);
     view = opening.view;
     if (opening.textLanguage) textLanguage = opening.textLanguage;
   }
-  if (view === "words" && !hasWords) view = hasHazzat ? "hazzat" : "recording";
-  else if (view === "hazzat" && !hasHazzat) view = hasWords ? "words" : "recording";
+  if (view === "words" && !offerWords) view = offerHazzat ? "hazzat" : "recording";
+  else if (view === "hazzat" && !offerHazzat) view = offerWords ? "words" : "recording";
   else if (view === "recording" && (hasWords || hasHazzat)) view = hasWords ? "words" : "hazzat";
   if (view === "recording") aligning = false;
   $("hymnSubtitle").textContent = !hasWords && !hasHazzat
     ? editing && hasRecording ? "Recording available. Words and Hazzat have not been added yet." : "Words and Hazzat have not been added yet."
     : hasRecording ? editing ? "Play from the top, or tap a timed part to start there. The current part lights up as it plays." : "Tap a timed part to listen. The current part lights up as it plays." : "";
   $("readerToolbar").hidden = !hasWords && !hasHazzat;
-  $("wordsTab").hidden = !hasWords;
-  $("hazzatTab").hidden = !hasHazzat;
+  $("wordsTab").hidden = !offerWords;
+  $("hazzatTab").hidden = !offerHazzat;
+  // The Text | Hazzat switch only shows on a hymn that offers both.
+  $("wordsTab").parentElement.hidden = !(offerWords && offerHazzat);
+  fillHymnSettings(h);
   $("wordsTab").classList.toggle("active", view === "words");
   $("hazzatTab").classList.toggle("active", view === "hazzat");
   $("wordsTab").setAttribute("aria-selected", String(view === "words"));
@@ -2229,6 +2236,7 @@ function showScreen(name) {
   $("projectsView").hidden = name !== "projects";
   $("updatesView").hidden = name !== "updates";
   $("syncView").hidden = name !== "sync";
+  $("pageView").hidden = name !== "page";
   $("readerView").hidden = name !== "reader";
   if (name !== "reader") {
     hidePlayer();
@@ -2305,6 +2313,7 @@ async function route() {
     pushLink.href = "#/sync/" + encodeURIComponent(selectedId || "");
     return;
   }
+  if (globalThis.SitePages?.route(path)) return;
   location.hash = "#/seasons";
 }
 function renderRecordingPicker(h, selected) {
@@ -2777,6 +2786,30 @@ function changeReaderScale(amount) {
   $("increaseSize").disabled = readerScale >= 2;
 }
 window.addEventListener("hashchange", route);
+// Hymn settings in the editor: which views the reader offers and the cantor's name. Saved straight away.
+function fillHymnSettings(h) {
+  const state = hymnLibraryState[h.id] || {};
+  if (document.activeElement !== $("hymnViewsSelect")) $("hymnViewsSelect").value = state.views || "";
+  if (document.activeElement !== $("hymnCantorInput")) $("hymnCantorInput").value = state.cantor || "";
+  const cantor = $("hymnCantorLine");
+  if (cantor) { cantor.hidden = !state.cantor; cantor.querySelector("a").textContent = state.cantor || ""; cantor.querySelector("a").href = "#/cantors/" + encodeURIComponent(state.cantor || ""); }
+}
+async function saveHymnSetting(change, message) {
+  const h = current();
+  if (!h) return;
+  const status = $("hymnSettingsStatus");
+  status.textContent = "Saving…";
+  try {
+    const data = await saveHymnLibraryChange({ hymnId: h.id, ...change });
+    hymnLibraryState[h.id] = { ...(hymnLibraryState[h.id] || {}), ...("views" in change ? { views: data.views || undefined } : { cantor: data.cantor || undefined }) };
+    status.textContent = message;
+    renderReader();
+  } catch (error) {
+    status.textContent = error.message || "Could not save. Try again.";
+  }
+}
+$("hymnViewsSelect").addEventListener("change", event => void saveHymnSetting({ action: "views", views: event.target.value || null }, "Saved. Visitors see this once the hymn is pushed to the live site."));
+$("hymnCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", cantor: event.target.value }, "Cantor saved."));
 // A title that wraps keeps a box as wide as the column, which pushed the season icon far from the words.
 // Shrink the box to its widest line so the icon always sits the same distance from the title.
 function fitSeasonTitle() {
