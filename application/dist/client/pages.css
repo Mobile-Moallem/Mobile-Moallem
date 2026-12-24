@@ -124,3 +124,12 @@ html:root .cantor-hero .cantor-tools{padding:0}
 html:root .cantor-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:20px}
 html:root .cantor-card{align-items:stretch}
 html:root .cantor-card-link{justify-content:flex-start}
+/* Renaming a cantor in place: the name itself becomes the text box, in the same font and size. */
+html:root .cantor-name-input{display:block;width:100%;min-width:8ch;box-sizing:border-box;margin:0;padding:0 0 2px;border:0;border-bottom:2px solid var(--gold);border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;outline:none}
+html:root .cantor-name-input:focus{border-bottom-color:var(--gold);box-shadow:0 6px 0 -4px color-mix(in srgb,var(--gold) 35%,transparent)}
+html:root .cantor-card-link.is-renaming{cursor:default}
+html:root .cantor-card:has(.is-renaming){border-color:var(--gold);transform:none}
+html:root .section-tool.section-tool-gold{border-color:var(--gold);background:var(--gold);color:#14263d}
+html:root .section-tool.section-tool-gold:hover{background:color-mix(in srgb,var(--gold) 85%,#fff)}
+html:root .cantor-name-input:focus{box-shadow:none}
+html:root .cantor-name-input::selection{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit}

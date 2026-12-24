@@ -113,7 +113,8 @@
     remove: '<path d="M6 6l12 12M18 6 6 18"/>',
     rename: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
-    restore: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>'
+    restore: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>'
   };
   // A pill button (or a label, for the photo picker) with a small line icon before its text.
   function toolButton(text, icon, className = "section-tool", tag = "button") {
@@ -123,7 +124,38 @@
     node.append(el("span", "", text));
     return node;
   }
-  function cantorTools(cantor) {
+  // Rename in place: the cantor's name (on the card, or the big title on their page) becomes a text box,
+  // and the tools become Save and Cancel. Enter saves, Escape cancels.
+  function renameInPlace(cantor, nameEl, tools, link) {
+    const field = el("input", "cantor-name-input");
+    field.type = "text"; field.maxLength = 80; field.value = cantor.name; field.setAttribute("aria-label", "Cantor's name");
+    const original = [...nameEl.childNodes];
+    nameEl.replaceChildren(field);
+    nameEl.classList.add("is-renaming");
+    const href = link?.getAttribute("href");
+    if (link) { link.removeAttribute("href"); link.classList.add("is-renaming"); }
+    const actions = el("div", "cantor-tools cantor-rename-actions");
+    const save = toolButton("Save", "check", "section-tool section-tool-gold");
+    const cancel = toolButton("Cancel", "remove");
+    actions.append(save, cancel);
+    tools.replaceWith(actions);
+    const stop = () => { nameEl.replaceChildren(...original); nameEl.classList.remove("is-renaming"); if (link) { link.setAttribute("href", href); link.classList.remove("is-renaming"); } actions.replaceWith(tools); };
+    const commit = () => {
+      const value = field.value.replace(/\s+/gu, " ").trim();
+      if (!value) { field.focus(); return; }
+      if (value === cantor.name) { stop(); return; }
+      save.disabled = cancel.disabled = field.disabled = true;
+      void act(() => renameCantor(cantor, value), "Renamed. It goes live when you push.")();
+    };
+    save.addEventListener("click", commit);
+    cancel.addEventListener("click", stop);
+    field.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); commit(); }
+      if (event.key === "Escape") { event.preventDefault(); stop(); }
+    });
+    field.focus(); field.select();
+  }
+  function cantorTools(cantor, nameEl, link) {
     const tools = el("div", "cantor-tools");
     const photoLabel = toolButton(cantor.photo ? "Change photo" : "Add photo", "photo", "section-tool cantor-photo-tool", "label");
     const input = el("input");
@@ -137,17 +169,7 @@
       tools.append(remove);
     }
     const rename = toolButton("Rename", "rename");
-    rename.addEventListener("click", () => {
-      const form = el("form", "section-title-form cantor-rename");
-      const field = el("input"); field.type = "text"; field.maxLength = 80; field.value = cantor.name; field.setAttribute("aria-label", "Cantor's name");
-      const save = el("button", "section-tool", "Save"); save.type = "submit";
-      const cancel = el("button", "section-tool", "Cancel"); cancel.type = "button";
-      cancel.addEventListener("click", () => void showCantors(currentCantorPath));
-      form.addEventListener("submit", event => { event.preventDefault(); const value = field.value.replace(/\s+/gu, " ").trim(); if (!value) return field.focus(); void act(() => renameCantor(cantor, value), "Renamed. It goes live when you push.")(); });
-      form.append(field, save, cancel);
-      tools.replaceWith(form);
-      field.focus(); field.select();
-    });
+    rename.addEventListener("click", () => renameInPlace(cantor, nameEl, tools, link));
     const remove = toolButton("Delete", "trash", "section-tool section-tool-danger");
     remove.addEventListener("click", () => {
       if (!confirm("Delete " + cantor.name + " from Cantor's Corner? Their name is also hidden on the hymns. You can restore them.")) return;
@@ -200,10 +222,11 @@
         link.href = "#/cantors/" + encodeURIComponent(cantor.key);
         const text = el("span", "cantor-card-text");
         const parts = new Set([...cantor.hymns.values()].flatMap(set => [...set]));
-        text.append(el("strong", "", cantor.name), el("span", "", countText(cantor.hymns.size) + (parts.size ? " · " + [...parts].sort().reverse().join(" and ") : "")));
+        const nameEl = el("strong", "", cantor.name);
+        text.append(nameEl, el("span", "", countText(cantor.hymns.size) + (parts.size ? " · " + [...parts].sort().reverse().join(" and ") : "")));
         link.append(cantorPhoto(cantor), text);
         card.append(link);
-        if (editing) card.append(cantorTools(cantor));
+        if (editing) card.append(cantorTools(cantor, nameEl, link));
         grid.append(card);
       }
       body.append(grid);
@@ -229,7 +252,7 @@
     const hero = el("div", "cantor-hero");
     hero.append(cantorPhoto(cantor, "large"));
     body.append(hero);
-    if (editing) { editBar(body, { allowAdd: false }); hero.append(cantorTools(cantor)); if (keepStatus) $("cantorStatus").textContent = keepStatus; }
+    if (editing) { editBar(body, { allowAdd: false }); hero.append(cantorTools(cantor, $("pageTitle"))); if (keepStatus) $("cantorStatus").textContent = keepStatus; }
     if (!cantor.hymns.size) { body.append(el("p", "page-empty", "No hymns name this cantor yet.")); return; }
     const groups = new Map();
     for (const id of cantor.hymns.keys()) {
