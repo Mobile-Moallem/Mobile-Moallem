@@ -31,10 +31,10 @@
   <script src="./theme.js?v=3" defer></script>
   <script src="./topbar.js?v=1" defer></script>
   <script src="./sync.js?v=3" defer></script>
-  <script src="./language.js?v=29" defer></script>
+  <script src="./language.js?v=30" defer></script>
   <script src="./updates.js?v=8" defer></script>
   <script src="./coptic-english.js?v=2" defer></script>
-  <script src="./site.js?v=115" defer></script>
+  <script src="./site.js?v=116" defer></script>
   <script src="./search.js?v=3" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <script src="./pages.js?v=2" defer></script>
@@ -338,6 +338,8 @@
           <div class="field"><label id="libraryNameLabel" for="libraryName">Name</label><input id="libraryName" type="text" maxlength="240" autocomplete="off" placeholder="e.g. Feast of Saint Mark"><span id="libraryNameHint" class="field-hint"></span></div>
         </div>
         <div id="libraryStep2" class="dialog-fields" hidden>
+          <div class="field"><label for="libraryViewsSelect">Reader shows</label><select id="libraryViewsSelect"><option value="">Automatic (whatever this hymn has)</option><option value="text">Text only</option><option value="hazzat">Hazzat only</option><option value="both">Text and Hazzat (with the switch)</option></select><span class="field-hint">You can change this later in the hymn editor's Settings tab.</span></div>
+          <div class="field"><label for="libraryCantorInput">Cantor <span class="field-optional">Optional</span></label><input id="libraryCantorInput" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Ibrahim Ayad"></div>
           <div id="libraryEnglishField" class="field"><label for="libraryEnglishText">English text <span class="field-optional">Optional</span></label><textarea id="libraryEnglishText" rows="6" placeholder="Paste the English words"></textarea></div>
           <div id="libraryCopticField" class="field"><label for="libraryCopticText">Coptic text <span class="field-optional">Optional</span></label><textarea id="libraryCopticText" rows="6" placeholder="Paste the Coptic words"></textarea></div>
           <div id="libraryHazzatField" class="field"><label for="libraryHazzatText">Hazzat <span class="field-optional">Optional</span></label><textarea id="libraryHazzatText" rows="6" placeholder="Paste Hazzat as plain text or HTML"></textarea><span class="field-hint">You can also upload Hazzat pages later from the hymn editor.</span></div>

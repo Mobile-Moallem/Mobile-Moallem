@@ -3344,6 +3344,14 @@ async function createLibraryItem(event) {
     if (mode === "hymn") {
       customLibrary.hymns.push({ id: data.node.id, name: data.node.name, season: data.node.season, category: data.node.category, custom: true, project: data.project });
       seasonCache.delete(data.node.season);
+      // What the reader shows, and the cantor, chosen while adding the hymn.
+      const views = $("libraryViewsSelect").value, cantor = $("libraryCantorInput").value.trim();
+      try {
+        if (views) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "views", views }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), views: saved.views || undefined }; }
+        if (cantor) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "cantor", cantor }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), cantor: saved.cantor || undefined }; }
+      } catch {
+        // The hymn exists; these can be set again from the editor's Settings tab.
+      }
     }
     renderSeasons();
     closeLibraryDialog();
