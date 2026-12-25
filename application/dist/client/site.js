@@ -3430,6 +3430,7 @@ $("libraryStepBack").addEventListener("click", () => showLibraryStep(1));
 for (const id of ["librarySeasonSelect", "libraryCategorySelect", "libraryName"]) $(id).addEventListener("input", () => { $(id).closest(".field").classList.remove("field-error"); if ($("libraryFormNote").classList.contains("error")) setLibraryNote(""); });
 $("libraryDialogClose").addEventListener("click", closeLibraryDialog);
 $("libraryDialogCancel").addEventListener("click", closeLibraryDialog);
+$("libraryDialog").addEventListener("keydown", event => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); closeLibraryDialog(); } });
 $("libraryForm").addEventListener("submit", createLibraryItem);
 start();
 if (document.modelContext?.registerTool) {

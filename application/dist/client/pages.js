@@ -31,7 +31,29 @@
   }
   // Every cantor named on a hymn (its Text or its Hazzat recording), plus cantors added in Cantor's Corner.
   // Renames, deletions and photos come from the season settings (staging's draft, the live copy on live).
-  const editingCantors = () => typeof seasonEditingAllowed === "function" && seasonEditingAllowed();
+  // Editors see the tools only after pressing "Edit cantors" (like "Edit seasons"); "Done" puts them away.
+  const cantorEditAllowed = () => typeof seasonEditingAllowed === "function" && seasonEditingAllowed();
+  let cantorEditMode = false;
+  const editingCantors = () => cantorEditAllowed() && cantorEditMode;
+  function cantorEditToggle(body) {
+    if (!cantorEditAllowed()) return;
+    const button = el("button", "library-pencil season-icons-edit cantor-edit-toggle");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(cantorEditMode));
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg>';
+    button.append(el("span", "", cantorEditMode ? "Done" : "Edit cantors"));
+    button.addEventListener("click", async () => {
+      if (document.querySelector(".cantor-name-input")) return;
+      cantorEditMode = !cantorEditMode;
+      if (cantorEditMode) { await refreshCantorPending(); void showCantors(currentCantorPath, { keepStatus: false }); return; }
+      void showCantors(currentCantorPath, { keepStatus: false });
+      // Finishing with changes not yet on the live site offers the push checklist, as on the seasons page.
+      if (await refreshCantorPending() > 0 && typeof offerPushSeasons === "function") await offerPushSeasons();
+    });
+    const row = el("div", "cantor-edit-toggle-row");
+    row.append(button);
+    body.append(row);
+  }
   function cantorList({ withDeleted = false } = {}) {
     const byKey = new Map();
     const entry = (name) => {
@@ -307,6 +329,7 @@
     const keepStatus = keep ? $("cantorStatus")?.textContent || "" : "";
     body.replaceChildren();
     const editing = editingCantors();
+    cantorEditToggle(body);
     const all = cantorList({ withDeleted: true });
     const cantors = all.filter(item => !item.deleted);
     const wanted = cantorKeyOf(path || "");

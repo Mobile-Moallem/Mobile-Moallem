@@ -142,3 +142,4 @@ html:root .cantor-drag-handle:hover{border-color:var(--gold);color:var(--text)}
 html:root .cantor-drag-handle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 html:root .cantor-card.dragging{opacity:.55;cursor:grabbing}
 html:root .cantor-card.drop-target{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
+html:root .cantor-edit-toggle-row{display:flex;justify-content:flex-end;margin:-8px 0 18px}
