@@ -2,7 +2,7 @@ import { sectionConfig, validateAlignment, catalogSource } from './alignment-pub
 import { errorReports } from './error-reports.js';
 import { referenceAlignment } from './reference-alignment.js';
 import { beforeChange, afterChange, updatesApi } from './change-log.js';
-import { compareSitesResponse, copyResponse, liveSyncAvailable, waitingTargets } from './live-sync.js';
+import { compareSitesResponse, copyResponse, liveSyncAvailable, waitingTargets, syncCantors, syncAllCantors } from './live-sync.js';
 import { supportTickets, notifications } from './support.js';
 const EDITOR_EMAIL = "mikailzaki48@gmail.com";
 const EDITOR_EMAILS = new Set([EDITOR_EMAIL, "mikezaki174@gmail.com", "jghali514@gmail.com", "davidzaki654@gmail.com", "chrisaawad@gmail.com", "gmmh2006@gmail.com"]);
@@ -265,6 +265,11 @@ async function listLibrary(request, env) {
   const seasonIcons = Object.fromEntries(Object.entries(seasonView.icons).map(([seasonId, key]) => [seasonId, "/api/media/" + key]));
   const seasonEditing = seasonEditingOn(env);
   const seasonDraftChanged = seasonEditing && editor ? await seasonDraftDiffers(env) : false;
+  // Cantor names on hymns sync by themselves; catch up any saved before that (or while live was unreachable).
+  if (editor && liveSyncAvailable(env)) {
+    try { await ensureLibrarySchema(env.LIVE_DB); await syncAllCantors(env); }
+    catch (error) { console.error("Could not catch up cantor names on the live site", error); }
+  }
   const hymnState = Object.fromEntries(hymnStateRows.map(row => [row.hymn_id, { order: row.sort_order, removed: Boolean(row.is_removed) }]));
   for (const row of presentationRows) hymnState[row.hymn_id] = { ...hymnState[row.hymn_id], title: row.title, folderOrder: row.folder_order, views: row.views || undefined, cantor: row.cantor || undefined, hazzatCantor: row.hazzat_cantor || undefined };
   const visibleHymns = rows.filter(row => row.node_type === "hymn" && (editor || row.hymn_status === "complete"));
@@ -693,7 +698,13 @@ async function updateHymnLibraryState(request, env) {
     const column = hazzat ? "hazzat_cantor" : "cantor";
     await env.DB.prepare(`INSERT INTO hymn_library_presentation (hymn_id,${column},updated_at) VALUES (?,?,?)
       ON CONFLICT(hymn_id) DO UPDATE SET ${column}=excluded.${column},updated_at=excluded.updated_at`).bind(body.hymnId,cantor || null,now).run();
-    return json({ saved: true, hymnId: body.hymnId, part: hazzat ? "hazzat" : "text", cantor: cantor || null });
+    // A hymn's cantor goes to the live site straight away: no push needed.
+    let liveSynced = false;
+    if (liveSyncAvailable(env)) {
+      try { await ensureLibrarySchema(env.LIVE_DB); liveSynced = (await syncCantors(env, [body.hymnId])).synced > 0; }
+      catch (error) { console.error("Could not sync the cantor to the live site", error); }
+    }
+    return json({ saved: true, hymnId: body.hymnId, part: hazzat ? "hazzat" : "text", cantor: cantor || null, liveSynced });
   }
   if (body.action === "reorder" && body.folderId === "doxologies") {
     const ids = body.hymnIds;

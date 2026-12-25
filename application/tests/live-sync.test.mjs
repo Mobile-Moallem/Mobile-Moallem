@@ -289,3 +289,30 @@ test('a season created on staging is a change in the season checklist; pushing s
   assert.deepEqual((await (await call('/api/library/season-changes',{headers:editor})).json()).changes,[]);
   assert.equal((await (await call('/api/library',{headers:editor})).json()).seasonDraftChanged,false);
 });
+
+test('a hymn cantor saved on staging goes to the live site by itself; an added hymn waits for its push',async()=>{
+  const staging=database(),live=database();
+  const env={DB:staging.binding,LIVE_DB:live.binding,BUCKET:memoryBucket(),LIVE_MEDIA:memoryBucket(),SITE_ENVIRONMENT:'staging',ASSETS:{fetch:()=>new Response('asset')}};
+  const liveEnv={...env,DB:live.binding,LIVE_DB:undefined,SITE_ENVIRONMENT:'production'};
+  const call=(path,init={},e=env)=>app.fetch(new Request('https://test.local'+path,{...init,headers:{...editor,'content-type':'application/json',...(init.headers||{})}}),e);
+  await call('/api/library');await call('/api/library',{},liveEnv);
+  const save=(hymnId,part,cantor)=>call('/api/library/hymn-state',{method:'POST',body:JSON.stringify({action:'cantor',hymnId,part,cantor})});
+  const liveState=async()=> (await (await app.fetch(new Request('https://test.local/api/library'),liveEnv)).json()).hymnState;
+  const r=await (await save('annual/vespers/tantino','text','Zaher')).json();
+  assert.equal(r.liveSynced,true);
+  await save('annual/vespers/tantino','hazzat','Ibrahim Ayad');
+  let state=await liveState();
+  assert.equal(state['annual/vespers/tantino'].cantor,'Zaher');
+  assert.equal(state['annual/vespers/tantino'].hazzatCantor,'Ibrahim Ayad');
+  // Clearing a cantor clears it on the live site too.
+  await save('annual/vespers/tantino','text','');
+  assert.equal((await liveState())['annual/vespers/tantino'].cantor,undefined);
+  // A cantor saved before automatic syncing catches up the next time an editor opens staging.
+  staging.db.prepare("INSERT INTO hymn_library_presentation (hymn_id,cantor,updated_at) VALUES ('annual/vespers/old',?,1)").run('Ibrahim Ayad');
+  await call('/api/library');
+  assert.equal((await liveState())['annual/vespers/old'].cantor,'Ibrahim Ayad');
+  // A hymn the editors added that isn't on the live site yet: its cantor waits for the hymn's push.
+  staging.db.prepare("INSERT INTO library_nodes (node_id,node_type,season_id,category_id,name,owner_email,status,updated_at) VALUES ('new-hymn','hymn','annual','vespers','New','mikezaki174@gmail.com','draft',1)").run();
+  await save('new-hymn','text','Zaher');
+  assert.equal((await liveState())['new-hymn'],undefined);
+});

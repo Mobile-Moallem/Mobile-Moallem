@@ -344,3 +344,51 @@ export async function waitingTargets(env) {
   const { differences } = await compareSites(env, { media: false });
   return new Set(differences.filter(item => item.state === "staging-only" || item.state === "staging-newer").map(item => item.id));
 }
+
+// ---- Cantor names on hymns --------------------------------------------------------------------
+// A hymn's Text and Hazzat cantor sync to the live site by themselves as soon as they are saved on
+// staging (no push needed); only those two fields are copied, never the rest of the hymn. A hymn the
+// editors added that isn't on the live site yet takes its cantors along when the hymn is pushed.
+const cleanCantor = value => (typeof value === "string" && value.trim() ? value.replace(/\s+/gu, " ").trim() : null);
+export async function cantorChanges(env) {
+  if (!liveSyncAvailable(env)) return [];
+  const [staging, live, stagingNodes, liveNodes] = await Promise.all([
+    rows(env.DB, "SELECT hymn_id,title,cantor,hazzat_cantor FROM hymn_library_presentation"),
+    rows(env.LIVE_DB, "SELECT hymn_id,title,cantor,hazzat_cantor FROM hymn_library_presentation"),
+    rows(env.DB, "SELECT node_id,name FROM library_nodes WHERE node_type = 'hymn'"),
+    rows(env.LIVE_DB, "SELECT node_id FROM library_nodes WHERE node_type = 'hymn'")
+  ]);
+  const s = new Map(staging.map(row => [row.hymn_id, row])), l = new Map(live.map(row => [row.hymn_id, row]));
+  const added = new Map(stagingNodes.map(row => [row.node_id, row.name])), onLive = new Set(liveNodes.map(row => row.node_id));
+  const changes = [];
+  for (const hymnId of new Set([...s.keys(), ...l.keys()])) {
+    if (added.has(hymnId) && !onLive.has(hymnId)) continue;
+    const a = s.get(hymnId), b = l.get(hymnId);
+    const text = [cleanCantor(b?.cantor), cleanCantor(a?.cantor)], hazzat = [cleanCantor(b?.hazzat_cantor), cleanCantor(a?.hazzat_cantor)];
+    if (text[0] === text[1] && hazzat[0] === hazzat[1]) continue;
+    changes.push({ id: "hcantor:" + hymnId, kind: "hymnCantor", hymnId, title: a?.title || b?.title || added.get(hymnId) || null,
+      text: { before: text[0], after: text[1] }, hazzat: { before: hazzat[0], after: hazzat[1] } });
+  }
+  return changes.sort((x, y) => String(x.title || x.hymnId).localeCompare(String(y.title || y.hymnId)));
+}
+// Copy the cantor fields of these hymns from staging to the live site.
+export async function syncCantors(env, hymnIds) {
+  if (!liveSyncAvailable(env)) return { synced: 0 };
+  const from = env.DB, to = env.LIVE_DB, now = Date.now();
+  let synced = 0;
+  for (const hymnId of hymnIds) {
+    const source = (await rowsFor(from, { table: "hymn_library_presentation", key: "hymn_id" }, hymnId))[0];
+    const target = (await rowsFor(to, { table: "hymn_library_presentation", key: "hymn_id" }, hymnId))[0];
+    const cantor = source?.cantor ?? null, hazzat = source?.hazzat_cantor ?? null;
+    if (target) await to.prepare("UPDATE hymn_library_presentation SET cantor = ?, hazzat_cantor = ? WHERE hymn_id = ?").bind(cantor, hazzat, hymnId).run();
+    else if (cantor || hazzat) await to.prepare("INSERT INTO hymn_library_presentation (hymn_id,cantor,hazzat_cantor,updated_at) VALUES (?,?,?,?)").bind(hymnId, cantor, hazzat, now).run();
+    else continue;
+    synced++;
+  }
+  return { synced };
+}
+// Bring the live site's cantor names in line with staging for every hymn that is on both.
+export async function syncAllCantors(env) {
+  const changes = await cantorChanges(env);
+  return changes.length ? syncCantors(env, changes.map(change => change.hymnId)) : { synced: 0 };
+}

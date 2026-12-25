@@ -2924,8 +2924,8 @@ async function saveHymnSetting(change, message) {
   }
 }
 $("hymnViewsSelect").addEventListener("change", event => void saveHymnSetting({ action: "views", views: event.target.value || null }, "Saved. Visitors see this once the hymn is pushed to the live site."));
-$("hymnCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "text", cantor: event.target.value }, "Text cantor saved."));
-$("hymnHazzatCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "hazzat", cantor: event.target.value }, "Hazzat cantor saved."));
+$("hymnCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "text", cantor: event.target.value }, "Text cantor saved. It shows on the live site too."));
+$("hymnHazzatCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "hazzat", cantor: event.target.value }, "Hazzat cantor saved. It shows on the live site too."));
 // A title that wraps keeps a box as wide as the column, which pushed the season icon far from the words.
 // Shrink the box to its widest line so the icon always sits the same distance from the title.
 function fitSeasonTitle() {
