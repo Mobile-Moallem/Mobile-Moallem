@@ -78,3 +78,12 @@ html:root .language-chips .language-chip[aria-pressed="true"]:hover:not(:disable
 html:root .language-chips .language-chip:disabled{opacity:.45;cursor:not-allowed}
 html:root .language-chips .language-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (max-width:560px){html:root .language-chips .language-chips-label{flex-basis:100%;margin-bottom:2px}html:root .language-chips .language-chip{height:34px;min-height:34px;padding:0 12px 0 10px;font-size:.86rem}}
+/* Show bar: pinned to its own id so no older .text-language-wrap rule (theme, dark mode) can box it or fill the chips. */
+#textLanguageWrap.language-chips{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px;width:auto;max-width:100%;min-height:0;margin:14px 0 16px;padding:0!important;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important}
+#textLanguageWrap.language-chips[hidden]{display:none!important}
+#textLanguageWrap .language-chips-label{display:inline-flex;align-items:center;height:36px;margin:0 6px 0 0;color:var(--muted);font:600 .74rem/1 var(--ui-font);letter-spacing:.16em;text-transform:uppercase}
+#textLanguageWrap .language-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:0;height:36px;min-height:36px;padding:0 14px 0 11px;margin:0;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--muted);font:600 .95rem/1 var(--ui-font);box-shadow:none;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
+#textLanguageWrap .language-chip[aria-pressed="true"]{border-color:color-mix(in srgb,var(--gold) 70%,transparent);background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--text);box-shadow:none}
+#textLanguageWrap .language-chip:hover:not(:disabled){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent);color:var(--text)}
+#textLanguageWrap .language-chip[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--gold) 20%,transparent)}
+@media (max-width:560px){#textLanguageWrap .language-chips-label{flex-basis:100%;height:auto;margin:0 0 2px}#textLanguageWrap .language-chip{height:34px;min-height:34px;padding:0 12px 0 10px;font-size:.9rem}}
