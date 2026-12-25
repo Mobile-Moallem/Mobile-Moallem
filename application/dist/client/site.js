@@ -795,11 +795,37 @@ function editSeasonName(season, card, name) {
   name.after(form);
   input.focus(); input.select();
 }
+// While dragging a card (mouse or touch), holding it near the top or bottom of the window scrolls the page,
+// faster the closer it gets to the edge. Every draggable grid uses this (seasons, Cantor's Corner, hymns).
+const dragEdgeScroll = (() => {
+  let y = null, frame = 0;
+  const EDGE = 90, MAX = 22;
+  const step = () => {
+    frame = 0;
+    if (y === null) return;
+    const zone = Math.min(EDGE, innerHeight / 4);
+    const speed = y < zone ? -Math.ceil(MAX * (1 - Math.max(y, 0) / zone)) : y > innerHeight - zone ? Math.ceil(MAX * (1 - Math.max(innerHeight - y, 0) / zone)) : 0;
+    if (!speed) return;
+    window.scrollBy(0, speed);
+    frame = requestAnimationFrame(step);
+  };
+  const api = {
+    update(clientY) { y = clientY; if (!frame) frame = requestAnimationFrame(step); },
+    stop() { y = null; if (frame) cancelAnimationFrame(frame); frame = 0; }
+  };
+  // Mouse drags: the browser sends dragover with the pointer's position while anything on the page is dragged.
+  document.addEventListener("dragover", event => { if (seasonEditingAllowed?.()) api.update(event.clientY); });
+  ["dragend", "drop"].forEach(type => document.addEventListener(type, api.stop));
+  document.addEventListener("dragleave", event => { if (!event.relatedTarget) api.stop(); });
+  return api;
+})();
+window.dragEdgeScroll = dragEdgeScroll;
 // Touch: hold a card still for a moment, then drag it onto another card. A quick swipe still scrolls.
 function bindHoldCardDrag(card, grid, move, busy) {
   let timer = null, start = null, targetId = null, dragging = false;
   const clear = () => {
     clearTimeout(timer); timer = null; start = null; targetId = null; dragging = false;
+    dragEdgeScroll.stop();
     card.classList.remove("dragging");
     grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target"));
   };
@@ -821,8 +847,7 @@ function bindHoldCardDrag(card, grid, move, busy) {
     const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".season-card[data-season-id]");
     targetId = over && grid.contains(over) && over !== card ? over.dataset.seasonId : null;
     grid.querySelectorAll(".season-card").forEach(other => other.classList.toggle("drop-target", other === over && Boolean(targetId)));
-    if (event.clientY < 70) window.scrollBy(0, -18);
-    else if (event.clientY > innerHeight - 70) window.scrollBy(0, 18);
+    dragEdgeScroll.update(event.clientY);
   });
   // Once dragging, the finger moves the card instead of scrolling the page.
   card.addEventListener("touchmove", event => { if (dragging) event.preventDefault(); }, { passive: false });
@@ -1570,7 +1595,7 @@ async function moveLibraryCard(hymns, draggedId, targetId, inFolder) {
 }
 function bindTouchCardDrag(handle, item, grid, move, { selector = ".hymn-card[data-hymn-id]", key = "hymnId", busy = () => librarySaving } = {}) {
   let start = null, targetId = null, dragging = false;
-  const clear = () => { start = null;targetId = null;dragging = false;item.classList.remove("dragging");grid.querySelectorAll(".drop-target").forEach(card => card.classList.remove("drop-target")); };
+  const clear = () => { dragEdgeScroll.stop();start = null;targetId = null;dragging = false;item.classList.remove("dragging");grid.querySelectorAll(".drop-target").forEach(card => card.classList.remove("drop-target")); };
   handle.addEventListener("pointerdown", event => {
     if (event.pointerType === "mouse" || busy()) return;
     start = [event.clientX,event.clientY];handle.setPointerCapture(event.pointerId);
@@ -1582,8 +1607,7 @@ function bindTouchCardDrag(handle, item, grid, move, { selector = ".hymn-card[da
     const card = document.elementFromPoint(event.clientX,event.clientY)?.closest(selector);
     targetId = card && grid.contains(card) && card !== item ? card.dataset[key] : null;
     grid.querySelectorAll(".drop-target").forEach(other => other.classList.toggle("drop-target", other === card && Boolean(targetId)));
-    if (event.clientY < 70) window.scrollBy(0,-18);
-    else if (event.clientY > innerHeight-70) window.scrollBy(0,18);
+    dragEdgeScroll.update(event.clientY);
   });
   handle.addEventListener("pointerup", () => { const target = targetId;clear();if (target) void move(target); });
   handle.addEventListener("pointercancel", clear);

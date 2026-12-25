@@ -260,7 +260,7 @@
     card.addEventListener("dragend", () => { card.classList.remove("dragging"); grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); });
     // Touch: hold a card still for a moment (or press the handle), then drag it onto another card.
     let timer = null, start = null, targetKey = null, dragging = false;
-    const clear = () => { clearTimeout(timer); timer = null; start = null; targetKey = null; dragging = false; card.classList.remove("dragging"); grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); };
+    const clear = () => { window.dragEdgeScroll?.stop(); clearTimeout(timer); timer = null; start = null; targetKey = null; dragging = false; card.classList.remove("dragging"); grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); };
     card.addEventListener("pointerdown", event => {
       if (event.pointerType === "mouse" || event.target.closest("button:not(.cantor-drag-handle), input, label, .is-renaming")) return;
       start = [event.clientX, event.clientY];
@@ -273,7 +273,7 @@
       const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".cantor-card[data-cantor]");
       targetKey = over && grid.contains(over) && over !== card ? over.dataset.cantor : null;
       grid.querySelectorAll(".cantor-card").forEach(other => other.classList.toggle("drop-target", other === over && Boolean(targetKey)));
-      if (event.clientY < 70) window.scrollBy(0, -18); else if (event.clientY > innerHeight - 70) window.scrollBy(0, 18);
+      window.dragEdgeScroll?.update(event.clientY);
     });
     card.addEventListener("touchmove", event => { if (dragging) event.preventDefault(); }, { passive: false });
     card.addEventListener("contextmenu", event => { if (start || dragging) event.preventDefault(); });
@@ -311,7 +311,7 @@
     const cantors = all.filter(item => !item.deleted);
     const wanted = cantorKeyOf(path || "");
     if (!wanted) {
-      setHeading("Cantor's Corner", "Cantor's Corner", "The cantors behind the recordings on Mobile Moallem.");
+      setHeading("Cantor's Corner", "Cantor's Corner", "The cantors and priests behind the recordings on Mobile Moallem.");
       if (editing) editBar(body);
       if (!cantors.length) body.append(el("p", "page-empty", editing ? "No cantors yet. Add one here, or name a hymn's cantor in its editor." : "No cantors have been added yet."));
       const grid = el("div", "cantor-grid");
