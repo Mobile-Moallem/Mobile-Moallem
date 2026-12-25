@@ -133,3 +133,12 @@ html:root .section-tool.section-tool-gold{border-color:var(--gold);background:va
 html:root .section-tool.section-tool-gold:hover{background:color-mix(in srgb,var(--gold) 85%,#fff)}
 html:root .cantor-name-input:focus{box-shadow:none}
 html:root .cantor-name-input::selection{background:color-mix(in srgb,var(--gold) 38%,transparent);color:inherit}
+/* Reordering cantors (staging): a drag handle like the season cards. */
+html:root .cantor-card{position:relative}
+html:root .cantor-grid.is-sortable .cantor-card{cursor:grab}
+html:root .cantor-grid.is-sortable .cantor-card .cantor-card-link{padding-right:64px}
+html:root .cantor-grid .cantor-card .cantor-drag-handle{position:absolute;top:14px;right:14px;left:auto;z-index:2;display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid var(--line-strong);border-radius:12px;background:var(--surf);color:var(--muted);font:700 1.15rem/1 var(--ui-font);cursor:grab;touch-action:none;transition:border-color .15s ease,color .15s ease}
+html:root .cantor-drag-handle:hover{border-color:var(--gold);color:var(--text)}
+html:root .cantor-drag-handle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html:root .cantor-card.dragging{opacity:.55;cursor:grabbing}
+html:root .cantor-card.drop-target{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}

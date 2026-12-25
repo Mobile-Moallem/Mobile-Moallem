@@ -276,6 +276,7 @@ async function listLibrary(request, env) {
     hymnState,
     seasonIcons,
     cantorNames: seasonView.cantorNames,
+    cantorOrder: seasonView.cantorOrder,
     cantorDeleted: seasonView.cantorDeleted,
     cantorPhotos: Object.fromEntries(Object.entries(seasonView.cantorPhotos).map(([key, value]) => [key, "/api/media/" + value])),
     seasonLocks: seasonView.locks,
@@ -350,14 +351,15 @@ function cleanSettings(value) {
   const cantorMap = (item, check) => item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).filter(([key, v]) => validCantorKey(key) && check(v)).slice(0, 1000)) : {};
   const cantorNames = Object.fromEntries(Object.entries(cantorMap(object.cantorNames, v => typeof v === "string")).map(([key, v]) => [key, seasonTitle(v)]).filter(([, v]) => v));
-  return { cantorPhotos, cantorNames, cantorDeleted: cantorMap(object.cantorDeleted, v => v === true), icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true), sectionNames, sectionDeleted: sectionMap(object.sectionDeleted, v => v === true) };
+  const cantorOrder = Array.isArray(object.cantorOrder) && object.cantorOrder.length <= 1000 && object.cantorOrder.every(validCantorKey) && new Set(object.cantorOrder).size === object.cantorOrder.length ? object.cantorOrder : [];
+  return { cantorOrder, cantorPhotos, cantorNames, cantorDeleted: cantorMap(object.cantorDeleted, v => v === true), icons: map(object.icons, seasonIconKey), locks: map(object.locks, v => typeof v === "boolean"), order, names, deleted: map(object.deleted, v => v === true), sectionNames, sectionDeleted: sectionMap(object.sectionDeleted, v => v === true) };
 }
 const cantorKey = name => typeof name === "string" ? name.replace(/\s+/gu, " ").trim().toLowerCase() : "";
 const validCantorKey = key => typeof key === "string" && key.length > 0 && key.length <= 120 && key === cantorKey(key) && !/[:/\u0000-\u001f]/u.test(key);
 const validSectionKey = key => typeof key === "string" && key.split("/").length === 2 && key.split("/").every(validNodeId);
 const seasonTitle = value => typeof value === "string" ? value.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
 const sameSettings = (a, b) => {
-  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort(), sectionNames: Object.entries(value.sectionNames).sort(), sectionDeleted: Object.entries(value.sectionDeleted).sort(), cantorPhotos: Object.entries(value.cantorPhotos).sort(), cantorNames: Object.entries(value.cantorNames).sort(), cantorDeleted: Object.entries(value.cantorDeleted).sort() });
+  const canonical = value => JSON.stringify({ icons: Object.entries(value.icons).sort(), locks: Object.entries(value.locks).sort(), order: value.order, names: Object.entries(value.names).sort(), deleted: Object.entries(value.deleted).sort(), sectionNames: Object.entries(value.sectionNames).sort(), sectionDeleted: Object.entries(value.sectionDeleted).sort(), cantorPhotos: Object.entries(value.cantorPhotos).sort(), cantorNames: Object.entries(value.cantorNames).sort(), cantorDeleted: Object.entries(value.cantorDeleted).sort(), cantorOrder: value.cantorOrder });
   return canonical(a) === canonical(b);
 };
 
@@ -490,6 +492,13 @@ async function updateCantor(request, env) {
   if (refused) return refused;
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid cantor change." }, 400); }
+  // The order of the cards in Cantor's Corner.
+  if (Array.isArray(body?.order)) {
+    const order = body.order.map(cantorKey);
+    if (!order.length || order.length > 1000 || !order.every(validCantorKey) || new Set(order).size !== order.length) return json({ error: "Invalid cantor order." }, 400);
+    await saveDraft(env, draft => { draft.cantorOrder = order; });
+    return json({ cantorOrder: order });
+  }
   const key = cantorKey(body?.cantor);
   if (!validCantorKey(key)) return json({ error: "Enter a cantor's name up to 120 characters, without : or /." }, 400);
   if (body.name !== undefined) {
@@ -558,6 +567,7 @@ function seasonChanges(draft, live) {
     const before = Boolean(live.cantorDeleted[key]), after = Boolean(draft.cantorDeleted[key]);
     if (before !== after) changes.push({ id: "cdelete:" + key, kind: "cantorDelete", cantor: key, before, after });
   }
+  if (JSON.stringify(draft.cantorOrder) !== JSON.stringify(live.cantorOrder)) changes.push({ id: "corder", kind: "cantorOrder", before: live.cantorOrder, after: draft.cantorOrder });
   if (JSON.stringify(draft.order) !== JSON.stringify(live.order)) changes.push({ id: "order", kind: "order", before: live.order, after: draft.order });
   return changes;
 }
@@ -566,6 +576,7 @@ function withChanges(target, source, ids) {
   const next = cleanSettings(JSON.parse(JSON.stringify(target)));
   for (const id of ids) {
     if (id === "order") { next.order = [...source.order]; continue; }
+    if (id === "corder") { next.cantorOrder = [...source.cantorOrder]; continue; }
     const [kind, seasonId] = id.split(":"), key = { icon: "icons", lock: "locks", name: "names", delete: "deleted", sname: "sectionNames", sdelete: "sectionDeleted", cphoto: "cantorPhotos", cname: "cantorNames", cdelete: "cantorDeleted" }[kind];
     if (seasonId in source[key]) next[key][seasonId] = source[key][seasonId]; else delete next[key][seasonId];
   }

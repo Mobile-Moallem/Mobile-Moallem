@@ -267,6 +267,13 @@ test("Cantor's Corner: photos, renames, deletions and added cantors are drafts o
   assert.deepEqual(library.cantorNames,{zaher:'Mo3alem Zaher'});
   assert.deepEqual(library.cantorDeleted,{},'the deletion waits in the draft');
   assert.equal((await live(url)).status,200,'the pushed photo shows on live');
+  // The order of the cards is a draft too.
+  assert.equal((await post('/api/library/cantor',{order:['Zaher','ibrahim ayad']})).status,200);
+  assert.equal((await post('/api/library/cantor',{order:['zaher','Zaher']})).status,400);
+  assert.deepEqual((await (await f.call('/api/library',{headers:editor})).json()).cantorOrder,['zaher','ibrahim ayad']);
+  assert.ok((await (await f.call('/api/library/season-changes',{headers:editor})).json()).changes.some(c=>c.id==='corder'));
+  assert.equal((await post('/api/library/season-publish',{changes:['corder']})).status,200);
+  assert.deepEqual((await (await live('/api/library')).json()).cantorOrder,['zaher','ibrahim ayad']);
   // The live site can't change cantors.
   assert.equal((await live('/api/library/cantor',{method:'POST',headers:{...editor,'content-type':'application/json'},body:JSON.stringify({cantor:'Zaher',deleted:true})})).status,403);
 });

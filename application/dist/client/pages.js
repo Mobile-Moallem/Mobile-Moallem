@@ -54,7 +54,12 @@
     return [...byKey.values()]
       .map(item => ({ ...item, name: customLibrary.cantorNames?.[item.key] || item.original, photo: customLibrary.cantorPhotos?.[item.key] || null, deleted: Boolean(customLibrary.cantorDeleted?.[item.key]) }))
       .filter(item => withDeleted || !item.deleted)
-      .sort((x, y) => x.name.localeCompare(y.name));
+      .sort((x, y) => {
+        // The order set by dragging in Cantor's Corner; cantors not placed yet follow, by name.
+        const order = customLibrary.cantorOrder || [], a = order.indexOf(x.key), b = order.indexOf(y.key);
+        if (a !== b) return a < 0 ? 1 : b < 0 ? -1 : a - b;
+        return x.name.localeCompare(y.name);
+      });
   }
   const initials = name => name.split(/\s+/u).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   const countText = count => count === 1 ? "1 recording" : count + " recordings";
@@ -103,11 +108,29 @@
     customLibrary.seasonDraftChanged = true;
     cantorStatus(data.photo ? "Photo saved for " + cantor.name + "." : "Photo removed from " + cantor.name + ".");
   }
+  // How many cantor changes (photo, name, added, deleted) wait in the draft. Push to live site shows only then.
+  let cantorPending = 0;
+  async function refreshCantorPending() {
+    try {
+      const data = await (await fetch("/api/library/season-changes", { cache: "no-store" })).json();
+      cantorPending = (data.changes || []).filter(change => /^cantor/u.test(change.kind)).length;
+    } catch { cantorPending = 0; }
+    return cantorPending;
+  }
   // Run a change, then redraw the page; errors show in the status line.
   const act = (task, done) => async () => {
     try { await task(); if (done) cantorStatus(done); } catch (error) { cantorStatus(error.message || "Could not save. Try again."); }
+    await refreshCantorPending();
     void showCantors(currentCantorPath);
   };
+  // After a push or a discard (from here or the seasons page), redraw so the button goes away.
+  document.addEventListener("mm:season-draft", async () => {
+    if (!location.hash.startsWith("#/cantors")) return;
+    const before = cantorPending;
+    await refreshCantorPending();
+    if (before && !cantorPending) cantorStatus("");
+    void showCantors(currentCantorPath, { keepStatus: !before || cantorPending > 0 });
+  });
   const ICONS = {
     photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     remove: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -191,7 +214,7 @@
     });
     bar.append(add);
     }
-    if (customLibrary.seasonDraftChanged) {
+    if (cantorPending > 0) {
       const push = el("button", "button button-gold", "Push to live site"); push.type = "button";
       push.addEventListener("click", () => document.getElementById("seasonDraftPush")?.click());
       bar.append(push);
@@ -201,11 +224,87 @@
     body.append(bar);
   }
 
+  // Reorder by dragging (like the season cards): the new order waits in the draft until it is pushed.
+  async function moveCantor(draggedKey, targetKey) {
+    const keys = cantorList({ withDeleted: true }).map(item => item.key), from = keys.indexOf(draggedKey), to = keys.indexOf(targetKey);
+    if (from < 0 || to < 0 || from === to) return;
+    keys.splice(to, 0, keys.splice(from, 1)[0]);
+    await act(async () => {
+      const data = await cantorRequest({ order: keys });
+      customLibrary.cantorOrder = data.cantorOrder;
+    }, "Order saved. It goes live when you push.")();
+    document.querySelector(`.cantor-card[data-cantor="${CSS.escape(draggedKey)}"] .cantor-drag-handle`)?.focus({ preventScroll: true });
+  }
+  function bindCantorDrag(card, grid, cantor, visible) {
+    const handle = el("button", "season-drag-handle cantor-drag-handle", "⠿");
+    handle.type = "button";
+    handle.title = "Drag to reorder";
+    handle.setAttribute("aria-label", "Move " + cantor.name);
+    handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight");
+    handle.addEventListener("keydown", event => {
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      const index = visible.findIndex(item => item.key === cantor.key);
+      const target = visible[index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)];
+      if (target) void moveCantor(cantor.key, target.key);
+    });
+    card.prepend(handle);
+    // Mouse: drag the card onto another card.
+    card.draggable = true;
+    card.addEventListener("dragstart", event => {
+      if (event.target.closest?.("input, .is-renaming")) { event.preventDefault(); return; }
+      event.dataTransfer?.setData("text/plain", cantor.key);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => { card.classList.remove("dragging"); grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); });
+    // Touch: hold a card still for a moment (or press the handle), then drag it onto another card.
+    let timer = null, start = null, targetKey = null, dragging = false;
+    const clear = () => { clearTimeout(timer); timer = null; start = null; targetKey = null; dragging = false; card.classList.remove("dragging"); grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); };
+    card.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" || event.target.closest("button:not(.cantor-drag-handle), input, label, .is-renaming")) return;
+      start = [event.clientX, event.clientY];
+      const fromHandle = Boolean(event.target.closest(".cantor-drag-handle")), pointerId = event.pointerId;
+      timer = setTimeout(() => { dragging = true; card.classList.add("dragging"); try { card.setPointerCapture(pointerId); } catch {} if (!fromHandle) navigator.vibrate?.(15); }, fromHandle ? 0 : 350);
+    });
+    card.addEventListener("pointermove", event => {
+      if (!start) return;
+      if (!dragging) { if (Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 10) clear(); return; }
+      const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".cantor-card[data-cantor]");
+      targetKey = over && grid.contains(over) && over !== card ? over.dataset.cantor : null;
+      grid.querySelectorAll(".cantor-card").forEach(other => other.classList.toggle("drop-target", other === over && Boolean(targetKey)));
+      if (event.clientY < 70) window.scrollBy(0, -18); else if (event.clientY > innerHeight - 70) window.scrollBy(0, 18);
+    });
+    card.addEventListener("touchmove", event => { if (dragging) event.preventDefault(); }, { passive: false });
+    card.addEventListener("contextmenu", event => { if (start || dragging) event.preventDefault(); });
+    // A drag must not open the cantor's page.
+    card.addEventListener("click", event => { if (card.dataset.justDragged) { event.preventDefault(); delete card.dataset.justDragged; } }, true);
+    card.addEventListener("pointerup", () => { const target = dragging ? targetKey : null; if (dragging) card.dataset.justDragged = "1"; clear(); if (target) void moveCantor(cantor.key, target); });
+    card.addEventListener("pointercancel", clear);
+  }
+  function bindGridDrop(grid) {
+    grid.addEventListener("dragover", event => {
+      const target = event.target.closest(".cantor-card[data-cantor]");
+      if (!target) return;
+      event.preventDefault();
+      grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target"));
+      if (!target.classList.contains("dragging")) target.classList.add("drop-target");
+    });
+    grid.addEventListener("drop", event => {
+      const target = event.target.closest(".cantor-card[data-cantor]");
+      const key = event.dataTransfer?.getData("text/plain");
+      if (!target || !key || key === target.dataset.cantor) return;
+      event.preventDefault();
+      void moveCantor(key, target.dataset.cantor);
+    });
+  }
+
   let currentCantorPath = "";
-  async function showCantors(path) {
+  async function showCantors(path, { keepStatus: keep = true, fresh = false } = {}) {
     currentCantorPath = path || "";
+    if (fresh && editingCantors()) await refreshCantorPending();
     const body = $("pageBody");
-    const keepStatus = $("cantorStatus")?.textContent || "";
+    const keepStatus = keep ? $("cantorStatus")?.textContent || "" : "";
     body.replaceChildren();
     const editing = editingCantors();
     const all = cantorList({ withDeleted: true });
@@ -218,7 +317,9 @@
       const grid = el("div", "cantor-grid");
       for (const cantor of cantors) {
         const card = el("article", "cantor-card");
+        card.dataset.cantor = cantor.key;
         const link = el("a", "cantor-card-link");
+        link.draggable = false;
         link.href = "#/cantors/" + encodeURIComponent(cantor.key);
         const text = el("span", "cantor-card-text");
         const parts = new Set([...cantor.hymns.values()].flatMap(set => [...set]));
@@ -226,10 +327,11 @@
         text.append(nameEl, el("span", "", countText(cantor.hymns.size) + (parts.size ? " · " + [...parts].sort().reverse().join(" and ") : "")));
         link.append(cantorPhoto(cantor), text);
         card.append(link);
-        if (editing) card.append(cantorTools(cantor, nameEl, link));
+        if (editing) { card.append(cantorTools(cantor, nameEl, link)); if (cantors.length > 1) bindCantorDrag(card, grid, cantor, cantors); }
         grid.append(card);
       }
       body.append(grid);
+      if (editing && cantors.length > 1) { grid.classList.add("is-sortable"); bindGridDrop(grid); }
       const removed = all.filter(item => item.deleted);
       if (editing && removed.length) {
         const panel = el("details", "removed-sections");
@@ -417,7 +519,7 @@
     document.title = title + " · Mobile Moallem";
   }
   function route(path) {
-    if (path === "cantors" || path.startsWith("cantors/")) { showScreen("page"); void showCantors(path.slice(8)); return true; }
+    if (path === "cantors" || path.startsWith("cantors/")) { showScreen("page"); void showCantors(path.slice(8), { fresh: true }); return true; }
     if (path === "faq") { showScreen("page"); showFaq(); return true; }
     if (path === "support") { showScreen("page"); showSupport(); return true; }
     if (path === "support/inbox") { showScreen("page"); void showInbox(); return true; }

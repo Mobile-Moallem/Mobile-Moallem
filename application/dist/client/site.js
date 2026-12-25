@@ -1211,6 +1211,7 @@ function describeSeasonChange(change) {
     if (!original) return { title: change.after ? (change.before ? "Rename the cantor " + change.before + " to " + change.after : "Add the cantor " + change.after) : "Remove the cantor " + change.before, detail: "Cantor's Corner" };
     return { title: change.after ? "Rename the cantor " + (change.before || original) + " to " + change.after : "Change the cantor " + change.before + " back to " + original, detail: "Cantor's Corner" };
   }
+  if (change.kind === "cantorOrder") return { title: "New cantor order", detail: "Cantor's Corner · " + change.after.slice(0, 4).map(cantorDisplay).join(", ") + (change.after.length > 4 ? "…" : "") };
   if (change.kind === "cantorDelete") return change.after
     ? { title: "Delete the cantor " + cantorDisplay(change.cantor), detail: "Hidden from Cantor's Corner and the hymns. It can be restored." }
     : { title: "Restore the cantor " + cantorDisplay(change.cantor), detail: "Shown in Cantor's Corner again" };
@@ -1325,6 +1326,8 @@ async function publishSeasons(action, changes) {
   } finally {
     seasonLockBusy = false;
     renderSeasons();
+    // Other pages (Cantor's Corner) refresh their own Push button.
+    document.dispatchEvent(new Event("mm:season-draft"));
   }
 }
 async function offerPushSeasons() {
