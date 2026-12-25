@@ -87,3 +87,6 @@ html:root .language-chips .language-chip:focus-visible{outline:2px solid var(--g
 #textLanguageWrap .language-chip:hover:not(:disabled){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent);color:var(--text)}
 #textLanguageWrap .language-chip[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--gold) 20%,transparent)}
 @media (max-width:560px){#textLanguageWrap .language-chips-label{flex-basis:100%;height:auto;margin:0 0 2px}#textLanguageWrap .language-chip{height:34px;min-height:34px;padding:0 12px 0 10px;font-size:.9rem}}
+/* Phones: smaller Show chips so all four fit on one line. */
+@media (max-width:560px){#textLanguageWrap.language-chips{gap:6px;margin:10px 0 12px}#textLanguageWrap .language-chips-label{font-size:.68rem}#textLanguageWrap .language-chip{gap:5px;height:30px;min-height:30px;padding:0 9px 0 7px;font-size:.8rem}#textLanguageWrap .language-chip::before{width:12px;height:12px;border-radius:3px;background-size:10px 10px}}
+@media (max-width:360px){#textLanguageWrap .language-chip{padding:0 8px 0 6px;font-size:.76rem}}
