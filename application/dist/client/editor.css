@@ -90,3 +90,6 @@ html:root .language-chips .language-chip:focus-visible{outline:2px solid var(--g
 /* Phones: smaller Show chips so all four fit on one line. */
 @media (max-width:560px){#textLanguageWrap.language-chips{gap:6px;margin:10px 0 12px}#textLanguageWrap .language-chips-label{font-size:.68rem}#textLanguageWrap .language-chip{gap:5px;height:30px;min-height:30px;padding:0 9px 0 7px;font-size:.8rem}#textLanguageWrap .language-chip::before{width:12px;height:12px;border-radius:3px;background-size:10px 10px}}
 @media (max-width:360px){#textLanguageWrap .language-chip{padding:0 8px 0 6px;font-size:.76rem}}
+/* Small phones: tighter chips so all four still fit on one line. */
+@media (max-width:380px){#textLanguageWrap.language-chips{gap:4px}#textLanguageWrap .language-chip{gap:4px;height:28px;min-height:28px;padding:0 7px 0 6px;font-size:.74rem}#textLanguageWrap .language-chip::before{width:11px;height:11px;background-size:9px 9px}}
+@media (max-width:340px){#textLanguageWrap .language-chip{gap:3px;padding:0 5px 0 4px;font-size:.68rem}#textLanguageWrap .language-chip::before{width:10px;height:10px;background-size:8px 8px}}
