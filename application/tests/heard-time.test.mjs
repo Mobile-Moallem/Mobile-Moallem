@@ -152,11 +152,10 @@ test('directions take no time and light with the note they lead into', () => {
     assert.equal(JSON.stringify(times.map(t => c.hazzatNoteIndex(runs, filled, 0, t))), JSON.stringify(lit[token]), token);
     assert.equal(symbols.length, 1, token);
   }
-  assert.equal(c.hazzatNotes('xaz').symbols[0].note, 2);  // the arrow leads into the z after it
+  assert.equal(c.hazzatNotes('xaz').symbols[0].note, 2);  // the wavy arrow leads into the z after it
   assert.equal(c.hazzatNotes('+x').symbols[0].note, 0);   // the first (bottom) line of the x
   assert.equal(c.hazzatNotes('-cc').symbols[0].note, 0);  // the long bottom line
-  assert.deepEqual({...c.hazzatNotes('-cc').symbols[0]}, {ch: '-', at: 0, note: 0});
-  const ca = c.hazzatNotes('ca');                          // nothing follows: the arrow goes with the last line
+  const ca = c.hazzatNotes('ca');                          // nothing follows: the wavy arrow goes with the last line
   assert.equal(ca.symbols[0].note, ca.runs.length - 1);
   assert.equal(c.hazzatNotes('zj').symbols[0].note, -1);  // a hold sign stays lit for the whole mark
   const xS = c.hazzatNotes('xS');                          // a ~ is drawn when its own note is sung
@@ -170,4 +169,35 @@ test('the many-line letters draw every line', () => {
   assert.equal(lines(c.hazzatRuns('Z')), '[[1084,2285,6]]');
   assert.equal(JSON.stringify(c.hazzatRuns('X').map(r => r.level)), '[5,6]');
   assert.equal(JSON.stringify(c.hazzatRuns('N').map(r => r.level)), '[1,2,3,4,5,6]');
+});
+
+test('an up or down arrow stays lit while the notes after it climb or fall; the wavy arrow only with its note', () => {
+  const c = notes();
+  const lit = (token, symbol) => {
+    const {runs, symbols} = c.hazzatNotes(token);
+    return JSON.stringify(runs.map((_, note) => c.hazzatSymbolLit(symbols[symbol], note)));
+  };
+  assert.equal(lit('+x', 0), '[true,true]');                 // both lines of the x
+  assert.equal(lit('+xx', 0), '[true,true]');                // to the end of the mark
+  assert.equal(lit('-cc', 0), '[true,true,true]');
+  assert.equal(lit('+x-x', 0), '[true,true,false,false]');   // until the next arrow
+  assert.equal(lit('+x-x', 1), '[false,false,true,true]');
+  assert.equal(lit('xaz', 0), '[false,false,true]');         // the wavy arrow: just the note it leads into
+  assert.equal(lit('caw', 0), '[false,false,false,true,false]');
+  assert.equal(lit('zj', 0), '[true]');                      // the underline: the whole mark
+  assert.deepEqual({...c.hazzatNotes('-cc').symbols[0]}, {ch: '-', at: 0, note: 0, last: 2});
+});
+
+test('two ~ in a mark are two notes, sung in turn; a symbol on its own still lights whole', () => {
+  const c = notes();
+  const AS = c.hazzatRuns('AS');                             // stacked: the lower ~ first
+  assert.equal(JSON.stringify(AS.map(r => r.ch)), '["A","S"]');
+  assert.equal(c.hazzatLightsByNote(AS), true);
+  const filled = [10, 13];
+  assert.equal(c.hazzatNoteIndex(AS, filled, 0, 10.2), 0);
+  assert.equal(c.hazzatNoteIndex(AS, filled, 0, 11), 1);
+  assert.equal(c.hazzatLightsByNote(c.hazzatRuns('S')), false);   // one ~ alone
+  assert.equal(c.hazzatLightsByNote(c.hazzatRuns('aS')), false);  // one ~ and an arrow
+  assert.equal(c.hazzatLightsByNote(c.hazzatRuns('.')), false);   // a dot
+  assert.equal(c.hazzatLightsByNote(c.hazzatRuns('z')), true);
 });
