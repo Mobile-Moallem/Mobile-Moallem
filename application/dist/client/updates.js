@@ -221,14 +221,20 @@
     const majors = new Set(data.updates.filter(update => update.major).map(update => update.id));
     const selected = new Set();
     let editing = null;
-    const manage = async (body, message) => {
+    const manage = async (body, message, near) => {
       status.textContent = "Saving…";
+      if (near) near.textContent = "Saving…";
       try {
         await postJson("/api/updates/manage", body);
         pendingState = null;
         await renderPending(message + (data.copiesToLive ? " The live site now shows the same list." : ""), true);
         $("updateNumbers").open = true;
-      } catch (error) { status.textContent = error.message; }
+        $("pendingStatus")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      } catch (error) {
+        const text = error.message || "Could not save. Try again.";
+        status.textContent = text;
+        if (near) { near.textContent = text; near.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      }
     };
     const toolbar = el("div", { className: "update-manage-toolbar" });
     const drawToolbar = () => {
@@ -247,17 +253,26 @@
       });
       toolbar.replaceChildren(el("span", { className: "update-manage-hint", text: count ? (count === 1 ? "1 update selected" : count + " updates selected") : "Select updates to merge or delete them." }), merge, remove);
     };
+    // The notes box that is open, so "Save numbers" can't throw away an edit that wasn't saved yet.
+    let openEdit = null;
+    const unsavedNotes = () => {
+      if (!openEdit || editing !== openEdit.update.id) return null;
+      const notes = openEdit.area.value.split("\n").map(line => line.trim()).filter(Boolean);
+      return JSON.stringify(notes) === JSON.stringify(openEdit.update.notes) ? null : { update: openEdit.update, notes };
+    };
     const editor = update => {
       const area = el("textarea", { rows: String(Math.min(12, Math.max(3, update.notes.length + 1))), "aria-label": "Notes for Update " + update.current, lang: "en", dir: "auto" });
       area.value = update.notes.join("\n");
+      openEdit = { update, area };
       const save = el("button", { className: "button button-gold update-button-small", type: "submit", text: "Save notes" });
+      const formStatus = el("p", { className: "pending-status update-manage-status", role: "status", "aria-live": "polite" });
       const cancel = el("button", { className: "button button-outline update-button-small", type: "button", text: "Cancel", onclick: () => { editing = null; draw(); } });
       const form = el("form", { className: "update-manage-edit", onsubmit: event => {
         event.preventDefault();
         const notes = area.value.split("\n").map(line => line.trim()).filter(Boolean);
-        if (!notes.length) { status.textContent = "An update needs at least one note. Delete it instead."; area.focus(); return; }
-        void manage({ action: "edit", ids: [update.id], notes }, "Update " + update.current + " saved.");
-      } }, el("p", { className: "update-manage-note", text: "One note per line." }), area, el("div", { className: "pending-item-actions" }, cancel, save));
+        if (!notes.length) { formStatus.textContent = "An update needs at least one note. Delete it instead."; area.focus(); return; }
+        void manage({ action: "edit", ids: [update.id], notes }, "Update " + update.current + " saved.", formStatus);
+      } }, el("p", { className: "update-manage-note", text: "One note per line." }), area, el("div", { className: "pending-item-actions" }, cancel, save), formStatus);
       setTimeout(() => area.focus(), 0);
       return form;
     };
@@ -295,12 +310,16 @@
     drawToolbar();
     const save = el("button", { className: "button button-gold", type: "button", text: data.copiesToLive ? "Save numbers and copy to the live site" : "Save numbers" });
     save.addEventListener("click", async () => {
-      if (data.copiesToLive && !window.confirm("Save these numbers and replace the live site's Update Log with this list? Anything the live site's log has that isn't in this list is removed from it.")) return;
+      const unsaved = unsavedNotes();
+      if (unsaved && !unsaved.notes.length) { status.textContent = "An update needs at least one note. Delete it instead."; openEdit.area.focus(); return; }
+      if (data.copiesToLive && !window.confirm((unsaved ? "Your edit to Update " + unsaved.update.current + " is saved too. " : "") + "Save these numbers and replace the live site's Update Log with this list? Anything the live site's log has that isn't in this list is removed from it.")) return;
       save.disabled = true; status.textContent = "Saving…";
       try {
+        // An open notes edit is saved first, so it isn't lost.
+        if (unsaved) await postJson("/api/updates/manage", { action: "edit", ids: [unsaved.update.id], notes: unsaved.notes });
         await postJson("/api/updates/renumber", { order: data.updates.map(update => update.id), majors: [...majors] });
         pendingState = null;
-        await renderPending(data.copiesToLive ? "Update numbers saved, and the live site now shows this list." : "Update numbers saved.", true);
+        await renderPending((unsaved ? "Update " + unsaved.update.current + " notes saved. " : "") + (data.copiesToLive ? "Update numbers saved, and the live site now shows this list." : "Update numbers saved."), true);
       } catch (error) { status.textContent = error.message; save.disabled = false; }
     });
     // Past updates made on the live site before editing was locked: only looked up when asked.
