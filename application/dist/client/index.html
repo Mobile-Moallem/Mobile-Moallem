@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="./refinements.css?v=2">
   <link rel="stylesheet" href="./seasons.css?v=2">
   <link rel="stylesheet" href="./notation.css?v=2">
-  <link rel="stylesheet" href="./layout.css?v=90">
+  <link rel="stylesheet" href="./layout.css?v=91">
   <link rel="stylesheet" href="./dark-mode.css?v=12">
   <link rel="stylesheet" href="./language.css?v=2">
   <link rel="stylesheet" href="./updates.css?v=5">
@@ -34,7 +34,7 @@
   <script src="./language.js?v=38" defer></script>
   <script src="./updates.js?v=8" defer></script>
   <script src="./coptic-english.js?v=2" defer></script>
-  <script src="./site.js?v=128" defer></script>
+  <script src="./site.js?v=129" defer></script>
   <script src="./search.js?v=3" defer></script>
   <script src="./credits.js?v=1" defer></script>
   <script src="./pages.js?v=11" defer></script>
@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="./coptic-theme.css?v=25">
   <link rel="stylesheet" href="./editor.css?v=6">
   <script src="./paste-timings.js?v=2" defer></script>
+  <script src="./note-tapping.js?v=1" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -190,6 +191,14 @@
             <h3 class="editor-subheading">Sync the words to the recording</h3>
             <p class="panel-copy">Choose Text or Hazzat above, then select its recording below. Start aligning and use ← and → with Space, or tap a part directly to mark its time.</p>
             <button id="alignBtn" class="button button-navy full" type="button">Start aligning</button>
+            <div id="noteTapping" class="note-tapping" hidden>
+              <button id="noteTapBtn" class="button full" type="button" aria-pressed="false">Time notes inside marks</button>
+              <p id="noteTapStatus" class="panel-copy" role="status" aria-live="polite"></p>
+              <div class="note-tap-actions">
+                <button id="noteTapClearMark" class="button" type="button">Clear this mark’s notes</button>
+                <button id="noteTapClearAll" class="button" type="button">Clear all note times</button>
+              </div>
+            </div>
             <details id="pasteTimings" class="paste-timings">
               <summary>Paste timings</summary>
               <p class="panel-copy">Already have the times? Paste one start time per part, in order: seconds or m:ss, separated by commas, spaces or new lines. Use “-” for a part with no time. JSON lists work too.</p>
