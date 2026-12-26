@@ -93,3 +93,8 @@ html:root .language-chips .language-chip:focus-visible{outline:2px solid var(--g
 /* Small phones: tighter chips so all four still fit on one line. */
 @media (max-width:380px){#textLanguageWrap.language-chips{gap:4px}#textLanguageWrap .language-chip{gap:4px;height:28px;min-height:28px;padding:0 7px 0 6px;font-size:.74rem}#textLanguageWrap .language-chip::before{width:11px;height:11px;background-size:9px 9px}}
 @media (max-width:340px){#textLanguageWrap .language-chip{gap:3px;padding:0 5px 0 4px;font-size:.68rem}#textLanguageWrap .language-chip::before{width:10px;height:10px;background-size:8px 8px}}
+/* Update Log, Manage past updates: each note of the update being edited, with its own Remove button. */
+.update-manage-bullets{display:grid;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.update-manage-bullet{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px 8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surf)}
+.update-manage-bullet span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.update-manage-bullet button{flex:none}

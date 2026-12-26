@@ -266,13 +266,26 @@
       openEdit = { update, area };
       const save = el("button", { className: "button button-gold update-button-small", type: "submit", text: "Save notes" });
       const formStatus = el("p", { className: "pending-status update-manage-status", role: "status", "aria-live": "polite" });
+      // Each note with its own Remove button: one press takes it out on staging and the live site.
+      const bulletList = el("ul", { className: "update-manage-bullets", "aria-label": "Notes in Update " + update.current },
+        ...update.notes.map((note, index) => {
+          const remove = el("button", { className: "button button-outline update-button-small update-delete", type: "button", text: "Remove", "aria-label": "Remove the note: " + note });
+          remove.addEventListener("click", () => {
+            const notes = update.notes.filter((_, i) => i !== index);
+            if (!notes.length) { formStatus.textContent = "This is the update's only note. To take it out, delete the whole update instead."; return; }
+            if (!window.confirm("Remove this note from Update " + update.current + (data.copiesToLive ? " on staging and the live site" : "") + "?\n\n" + note)) return;
+            remove.disabled = true;
+            void manage({ action: "edit", ids: [update.id], notes }, "Removed a note from Update " + update.current + ".", formStatus);
+          });
+          return el("li", { className: "update-manage-bullet" }, el("span", { lang: "en", dir: "auto", text: note }), remove);
+        }));
       const cancel = el("button", { className: "button button-outline update-button-small", type: "button", text: "Cancel", onclick: () => { editing = null; draw(); } });
       const form = el("form", { className: "update-manage-edit", onsubmit: event => {
         event.preventDefault();
         const notes = area.value.split("\n").map(line => line.trim()).filter(Boolean);
         if (!notes.length) { formStatus.textContent = "An update needs at least one note. Delete it instead."; area.focus(); return; }
         void manage({ action: "edit", ids: [update.id], notes }, "Update " + update.current + " saved.", formStatus);
-      } }, el("p", { className: "update-manage-note", text: "One note per line." }), area, el("div", { className: "pending-item-actions" }, cancel, save), formStatus);
+      } }, bulletList, el("p", { className: "update-manage-note", text: "Or reword the notes here, one per line, then Save notes." }), area, el("div", { className: "pending-item-actions" }, cancel, save), formStatus);
       setTimeout(() => area.focus(), 0);
       return form;
     };
