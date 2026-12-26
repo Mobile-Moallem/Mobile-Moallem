@@ -201,3 +201,10 @@ html[data-theme="dark"] #seasonsView .credits-link{color:#b9d6e5}
 .credits-churches span{font:400 .85rem var(--ui-font);color:#777}
 html[data-theme="dark"] .credits-churches li{border-color:rgba(255,255,255,.18)}
 html[data-theme="dark"] .credits-churches span{color:#aaa}
+
+/* Time notes inside Hazzat marks (note-tapping.js) */
+.note-tapping{margin:10px 0 4px;display:grid;gap:8px}
+.note-tapping.active #noteTapBtn{background:#c98a00;color:#fff;border-color:#c98a00}
+.note-tap-actions{display:flex;gap:8px;flex-wrap:wrap}
+.note-tap-actions .button{flex:1 1 auto;font-size:.85rem;padding:6px 10px}
+.workspace.editing .reader-content .hazza-mark.notes-timed{box-shadow:inset 0 -2px 0 #c98a00}
