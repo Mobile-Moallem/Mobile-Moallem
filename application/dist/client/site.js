@@ -478,33 +478,101 @@ function hazzatPlaybackTimings(h, time) {
 // The lines each Hazzat letter draws, read from fonts/hazzat.ttf: [advance, [[x0, x1, level], ...]] in font
 // units (2048 per em; level 0 is the bottom line, each level 300 units higher). Each line is a little longer
 // than its letter, so lines at one level in neighbouring letters join: zz or the bottom of zqw is ONE note.
-const HAZZAT_GLYPHS = {"z":[1062,[[10,1153,0]]],"x":[1062,[[10,1153,0],[210,1353,1]]],".":[1200],"c":[1062,[[10,1153,0],[410,1553,2],[210,1353,1]]],"d":[1004,[[284,1485,2]]],"s":[1004,[[84,1285,1]]],"b":[1062,[[10,1211,0],[810,2011,4],[610,1811,3],[410,1611,2],[209,1410,1]]],"n":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1]]],"w":[500,[[10,612,0],[210,812,1]]],"&":[1140],"p":[1139],";":[569],"v":[1062,[[10,1153,0],[610,1753,3],[410,1553,2],[210,1353,1]]],"e":[500,[[10,612,0],[210,812,1],[408,1010,2]]],"+":[700],"q":[500,[[10,612,0]]],"-":[812],"a":[1542],"f":[1004,[[484,1685,3]]],"A":[0],"r":[500,[[10,612,0],[610,1212,3],[410,1012,2],[210,812,1]]],")":[682],"2":[1139],"(":[682],"g":[1004,[[684,1885,4]]],"S":[0],"\\":[569],"h":[1004,[[884,2085,5]]],"y":[500,[[10,612,0],[1008,1610,5],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"t":[500,[[10,612,0],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"[":[682],"]":[682],"4":[1139],"3":[1139],"!":[1158],"m":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1],[1210,2411,6]]],"6":[1139],"D":[0],",":[1200],"`":[682]};
+const HAZZAT_GLYPHS = {"z":[1062,[[10,1153,0]]],"x":[1062,[[10,1153,0],[210,1353,1]]],".":[1200],"c":[1062,[[10,1153,0],[410,1553,2],[210,1353,1]]],"d":[1004,[[284,1485,2]]],"s":[1004,[[84,1285,1]]],"b":[1062,[[10,1211,0],[810,2011,4],[610,1811,3],[410,1611,2],[209,1410,1]]],"n":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1]]],"w":[500,[[10,612,0],[210,812,1]]],"&":[1140],"p":[1139],";":[569],"v":[1062,[[10,1153,0],[610,1753,3],[410,1553,2],[210,1353,1]]],"e":[500,[[10,612,0],[210,812,1],[408,1010,2]]],"+":[700],"q":[500,[[10,612,0]]],"-":[812],"a":[1542],"f":[1004,[[484,1685,3]]],"A":[0],"r":[500,[[10,612,0],[610,1212,3],[410,1012,2],[210,812,1]]],")":[682],"2":[1139],"(":[682],"g":[1004,[[684,1885,4]]],"S":[0],"\\":[569],"h":[1004,[[884,2085,5]]],"y":[500,[[10,612,0],[1008,1610,5],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"t":[500,[[10,612,0],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"[":[682],"]":[682],"4":[1139],"3":[1139],"!":[1158],"m":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1],[1210,2411,6]]],"6":[1139],"D":[0],",":[1200],"`":[682],"u":[500,[[10,612,0],[210,812,1],[410,1012,2],[610,1212,3],[810,1412,4],[1010,1612,5],[1210,1812,6]]],"Z":[1004,[[1084,2285,6]]],"X":[1004,[[884,2085,5],[1084,2285,6]]],"C":[1004,[[684,1885,4],[884,2085,5],[1084,2285,6]]],"V":[1004,[[484,1685,3],[684,1885,4],[884,2085,5],[1084,2285,6]]],"B":[1004,[[284,1485,2],[484,1685,3],[684,1885,4],[884,2085,5],[1084,2285,6]]],"N":[1004,[[84,1285,1],[284,1485,2],[484,1685,3],[684,1885,4],[884,2085,5],[1084,2285,6]]]};
 const HAZZAT_EM = 2048, HAZZAT_ASCENT = 1854;
-// The notes of a mark: its continuous lines, left to right.
-function hazzatRuns(token) {
-  const pieces = [];
+// How Hazzat reads (copticcantor.com/how-to-read): each line is one note, held for its length; a stack is
+// sung bottom to top (height is order, not pitch). ~ is a vibrating note one full note long, and ~~ is two
+// notes: it has no advance and is drawn left of the cursor, so it is placed by its own offset. Arrows are
+// directions, not notes, and take no time. The up (+) and down (-) arrows mean the notes climb or fall as
+// the stack goes on, so they stay lit from the note they lead into until the next arrow or the end of the
+// mark; the wavy arrow (a) is a quick move on, lit with the note it leads into (the last note when nothing
+// follows). The notes drawn over an underline (j) or forward arrow (J) are sung fast: together they take
+// the time of one full note, and the underline is lit while they are sung (the whole mark if none are).
+const HAZZAT_TILDES = { A: -900, S: -700, D: -500, F: -300, G: -100 }, HAZZAT_NOTE = 1143;
+const HAZZAT_DIRECTIONS = "+-a", HAZZAT_SLOPES = "+-", HAZZAT_HOLDS = "jJ";
+// where the underline of j and J runs, from the cursor, in font units (read from fonts/hazzat.ttf)
+const HAZZAT_UNDERLINES = { j: [-1400, 696], J: [-1400, 899] };
+// The notes of a mark, left to right: its continuous lines and its ~ (with the character and cursor
+// position to draw it), plus the direction symbols with the note each lights with (-1: the whole mark) and,
+// for an up or down arrow, the last note it stays lit for.
+function hazzatNotes(token) {
+  const pieces = [], tildes = [], chars = [];
   let x = 0;
   for (const ch of token) {
     const [advance = 1062, lines = []] = HAZZAT_GLYPHS[ch] || [];
-    for (const [x0, x1, level] of lines) pieces.push({ x0: x + x0, x1: x + x1, level });
+    const own = [];
+    if (ch in HAZZAT_TILDES) {
+      const x0 = x + HAZZAT_TILDES[ch];
+      own.push({ x0, x1: x0 + HAZZAT_NOTE, ch, at: x });
+      tildes.push(own[0]);
+    } else for (const [x0, x1, level] of lines) { const piece = { x0: x + x0, x1: x + x1, level }; own.push(piece); pieces.push(piece); }
+    chars.push({ ch, at: x, own });
     x += advance;
   }
+  // only lines join; a ~ is collected apart so it never breaks the joining of the lines around it
   pieces.sort((a, b) => a.level - b.level || a.x0 - b.x0);
-  const runs = [];
+  const lineRuns = [];
   for (const piece of pieces) {
-    const last = runs.at(-1);
+    const last = lineRuns.at(-1);
     if (last && last.level === piece.level && piece.x0 <= last.x1 + 60) last.x1 = Math.max(last.x1, piece.x1);
-    else runs.push({ ...piece });
+    else lineRuns.push({ x0: piece.x0, x1: piece.x1, level: piece.level });
+    piece.run = lineRuns.at(-1);
   }
-  return runs.sort((a, b) => a.x0 - b.x0 || a.level - b.level);
+  const runs = [...lineRuns, ...tildes].sort((a, b) => a.x0 - b.x0 || (a.level ?? 7) - (b.level ?? 7));
+  const noteOf = piece => runs.indexOf(piece.run || piece);
+  const symbols = [];
+  chars.forEach(({ ch, at }, i) => {
+    if (ch in HAZZAT_TILDES) symbols.push({ ch, at, note: noteOf(chars[i].own[0]) });
+    else if (HAZZAT_HOLDS.includes(ch)) symbols.push({ ch, at, note: -1 });
+    else if (HAZZAT_DIRECTIONS.includes(ch)) {
+      // the next character that draws a note leads: its first note in reading order
+      const next = chars.slice(i + 1).find(c => c.own.length)?.own.slice().sort((a, b) => a.x0 - b.x0 || (a.level ?? 7) - (b.level ?? 7))[0];
+      symbols.push({ ch, at, note: next ? noteOf(next) : runs.length - 1 });
+    }
+  });
+  symbols.forEach((symbol, i) => {
+    if (!HAZZAT_SLOPES.includes(symbol.ch)) return;
+    const next = symbols.slice(i + 1).find(other => HAZZAT_DIRECTIONS.includes(other.ch) && other.note > symbol.note);
+    symbol.last = (next ? next.note : runs.length) - 1;
+  });
+  // the notes over an underline (at least half of each over it) are its fast part, and it lights with them
+  chars.forEach(({ ch, at }, i) => {
+    if (!(ch in HAZZAT_UNDERLINES)) return;
+    const [u0, u1] = HAZZAT_UNDERLINES[ch].map(offset => at + offset);
+    const under = [];
+    runs.forEach((run, note) => {
+      if (run.fast === undefined && Math.min(run.x1, u1) - Math.max(run.x0, u0) >= (run.x1 - run.x0) / 2) { run.fast = i; under.push(note); }
+    });
+    const symbol = symbols.find(other => other.ch === ch && other.at === at);
+    if (symbol && under.length) Object.assign(symbol, { note: under[0], last: under.at(-1) });
+  });
+  return { runs, symbols };
+}
+function hazzatRuns(token) {
+  return hazzatNotes(token).runs;
+}
+// A mark lights note by note when it has a line or more than one note (~~ is two notes, sung in turn);
+// a symbol on its own lights whole.
+function hazzatLightsByNote(runs) {
+  return Array.isArray(runs) && (runs.length > 1 || runs.some(run => !run.ch));
+}
+function hazzatSymbolLit(symbol, note) {
+  return symbol.note < 0 || (note >= symbol.note && note <= (symbol.last ?? symbol.note));
 }
 // Which line of the lit mark is being sung. Timings are per mark, so the mark's time (up to the next
 // mark, capped so a breath does not stretch it) is shared among its lines in reading order, each line
 // getting time in proportion to its own length: a long held line stays lit for most of the mark and
 // every short step still gets its turn (never a flash).
+// How long each note of a mark is held, in font units: its length, except that the notes of an underlined
+// (fast) part share one full note between them.
+function hazzatNoteLengths(runs) {
+  const lengths = runs.map(r => r.x1 - r.x0), fast = new Map();
+  runs.forEach((r, i) => { if (r.fast !== undefined) fast.set(r.fast, (fast.get(r.fast) || 0) + lengths[i]); });
+  return lengths.map((l, i) => runs[i].fast === undefined ? l : l * Math.min(1, HAZZAT_NOTE / fast.get(runs[i].fast)));
+}
 function hazzatNoteIndex(runs, filled, passage, time) {
   if (!Array.isArray(runs) || runs.length < 2) return 0;
-  const lengths = runs.map(r => r.x1 - r.x0), total = lengths.reduce((sum, l) => sum + l, 0);
+  const lengths = hazzatNoteLengths(runs), total = lengths.reduce((sum, l) => sum + l, 0);
   const start = filled[passage];
   let end = start + total / 1100 * 0.6;
   for (let i = passage + 1; i < filled.length; i++) {
@@ -525,6 +593,19 @@ function inkHazzatRun(glyphs, run) {
   glyphs.style.setProperty("--ink-w", px(run.x1 - run.x0) + "px");
   glyphs.style.setProperty("--ink-h", px(top - bottom) + "px");
   glyphs.classList.add("karaoke-ink");
+}
+// Light ~ and direction symbols: the same character in the Hazzat font, gold, laid exactly over the
+// original from its cursor position (these glyphs draw left of it, so their visible edge is no guide).
+function inkHazzatSymbols(glyphs, symbols) {
+  const size = parseFloat(getComputedStyle(glyphs).fontSize) || 18;
+  for (const { ch, at } of symbols) {
+    const ink = document.createElement("span");
+    ink.className = "hazzat-ink-glyph";
+    ink.setAttribute("aria-hidden", "true");
+    ink.textContent = ch;
+    ink.style.left = at / HAZZAT_EM * size + "px";
+    glyphs.append(ink);
+  }
 }
 function karaokePosition() {
   const h = current();
@@ -549,6 +630,7 @@ function updateKaraoke(onlyIfMoved = false) {
   } else karaokeShown = karaokePosition();
   highlightRepeatRange();
   const content = $("readerContent");
+  for (const ink of content.querySelectorAll(".hazzat-ink-glyph")) ink.remove();
   for (const element of content.querySelectorAll(".karaoke-active, .karaoke-line-active, .karaoke-mark-active, .karaoke-ink")) {
     element.classList.remove("karaoke-active", "karaoke-line-active", "karaoke-mark-active", "karaoke-ink");
     element.removeAttribute("aria-current");
@@ -578,9 +660,13 @@ function updateKaraoke(onlyIfMoved = false) {
       if (aligning) mark.classList.add("karaoke-active");
       else {
         mark.classList.add("karaoke-mark-active");
-        // the one line being sung turns red; a mark with no lines (a dot) or vertical Hazzat turns red whole
-        if (glyphs && runs?.length) inkHazzatRun(glyphs, runs[hazzatNoteIndex(runs, filled, passage, time)]);
-        else glyphs?.classList.add("karaoke-active");
+        // the one note being sung turns gold, with the symbols that go with it; a mark with no notes (a dot),
+        // a symbol on its own or vertical Hazzat turns gold whole
+        if (glyphs && hazzatLightsByNote(runs)) {
+          const note = hazzatNoteIndex(runs, filled, passage, time);
+          if (!runs[note].ch) inkHazzatRun(glyphs, runs[note]);
+          inkHazzatSymbols(glyphs, (h.hazzatNoteSymbols?.[passage] || []).filter(symbol => hazzatSymbolLit(symbol, note)));
+        } else glyphs?.classList.add("karaoke-active");
       }
       // the syllable being sung on this mark
       for (const letter of content.querySelectorAll(".hazza-letter")) {
@@ -1757,6 +1843,7 @@ function safeHazzat(html, h) {
   let index = 0;
   const markSizes = [];
   const noteRuns = [];
+  const noteSymbols = [];
   let line = document.createElement("div");
   line.className = "hazzat-line";
   output.append(line);
@@ -1797,7 +1884,7 @@ function safeHazzat(html, h) {
         const glyphs = document.createElement("span");
         glyphs.className = className;
         glyphs.textContent = token;
-        if (className === "HazzatFont") noteRuns[position] = hazzatRuns(token);
+        if (className === "HazzatFont") ({ runs: noteRuns[position], symbols: noteSymbols[position] } = hazzatNotes(token));
         mark.append(glyphs);
         mark.addEventListener("click", () => {
           if (!aligning && Number.isFinite(h.hazzatTimings?.[position])) practiceFrom(h, position, h.hazzatTimings[position]);
@@ -1817,6 +1904,7 @@ function safeHazzat(html, h) {
   for (const child of source.childNodes) walk(child, output);
   h.hazzatMarkSizes = markSizes;
   h.hazzatNoteRuns = noteRuns;
+  h.hazzatNoteSymbols = noteSymbols;
   const rows = [...output.children];
   output.replaceChildren();
   const stacks = [];

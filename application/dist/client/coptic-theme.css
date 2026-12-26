@@ -210,6 +210,7 @@ html:root .hazzat-attribution{color:var(--muted);font:.95rem/1.5 var(--ui-font)}
 #readerContent .hazzat-line.karaoke-line-active{border-color:transparent!important}
 #readerContent .word.karaoke-active,#readerContent .hazza-mark.karaoke-active,#readerContent .hazza-letter.karaoke-active,#readerContent .hazza-note.karaoke-active,#readerContent .hazza-mark :is(.HazzatFont,.HazzatVFont).karaoke-active{color:var(--lit)!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;outline:0!important;text-decoration:none!important}
 #readerContent .hazza-mark .HazzatFont.karaoke-ink::after{background:var(--lit)!important;box-shadow:none!important}
+#readerContent .hazza-mark .HazzatFont .hazzat-ink-glyph{color:var(--lit)!important;background:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important}
 .workspace.editing #readerContent .word.timed{border-bottom:2px solid var(--line-strong)!important}
 
 /* Editor panel */
