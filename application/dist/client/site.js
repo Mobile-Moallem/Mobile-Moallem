@@ -607,14 +607,30 @@ function hazzatNoteBounds(runs, shares) {
   }
   return bounds;
 }
+// Whether a mark's saved note times fit it (one per note after the first, rising inside 0 to 1, one at least).
+function hazzatSharesFit(runs, shares) {
+  if (!Array.isArray(runs) || !Array.isArray(shares) || shares.length !== runs.length - 1) return false;
+  let last = 0, any = false;
+  for (const share of shares) {
+    if (share == null) continue;
+    if (!Number.isFinite(share) || share <= last || share >= 1) return false;
+    last = share; any = true;
+  }
+  return any;
+}
+// When the follow-along shows a mark: from its time to the next mark's. By length, no longer than its
+// notes take; a mark with note times (timed) runs to the next mark, so a note held late can be placed.
+function hazzatMarkSpan(runs, filled, passage, timed = false) {
+  const total = hazzatNoteLengths(runs).reduce((sum, l) => sum + l, 0);
+  const start = filled[passage], held = start + total / 1100 * 0.6;
+  for (let i = passage + 1; i < filled.length; i++) {
+    if (Number.isFinite(filled[i]) && filled[i] > start) return { start, end: timed ? filled[i] : Math.min(held, filled[i]) };
+  }
+  return { start, end: held };
+}
 function hazzatNoteIndex(runs, filled, passage, time, shares) {
   if (!Array.isArray(runs) || runs.length < 2) return 0;
-  const lengths = hazzatNoteLengths(runs), total = lengths.reduce((sum, l) => sum + l, 0);
-  const start = filled[passage];
-  let end = start + total / 1100 * 0.6;
-  for (let i = passage + 1; i < filled.length; i++) {
-    if (Number.isFinite(filled[i]) && filled[i] > start) { end = Math.min(end, filled[i]); break; }
-  }
+  const { start, end } = hazzatMarkSpan(runs, filled, passage, hazzatSharesFit(runs, shares));
   const reached = Math.max(0, (time - start) / (end - start));
   const bounds = hazzatNoteBounds(runs, shares);
   for (let i = 0; i < bounds.length; i++) if (reached < bounds[i]) return i;
@@ -1916,7 +1932,7 @@ function safeHazzat(html, h) {
         markSizes[position] = token.replace(/[.\s]/gu, "").length || 1;
         mark.type = "button";
         mark.dataset.position = String(position);
-        mark.className = "hazza-mark" + (Number.isFinite(h.hazzatTimings?.[position]) ? " timed" : "") + (aligning ? " marking" : "");
+        mark.className = "hazza-mark" + (Number.isFinite(h.hazzatTimings?.[position]) ? " timed" : "") + (h.hazzatNoteTimings?.[position]?.some?.(Number.isFinite) ? " notes-timed" : "") + (aligning ? " marking" : "");
         mark.setAttribute("aria-label", "Hazzat passage " + (position + 1) + (Number.isFinite(h.hazzatTimings?.[position]) ? ", " + stamp(h.hazzatTimings[position]) : ""));
         const glyphs = document.createElement("span");
         glyphs.className = className;
@@ -2330,6 +2346,7 @@ function updateStatus() {
     $("alignStatus").textContent = "English " + countTimed("timings", english) + " of " + english + " words" + (coptic ? " · Coptic " + countTimed("copticTimings", coptic) + " of " + coptic + " words" : "");
   }
   $("alignBtn").textContent = aligning ? "Finish aligning" : "Start aligning";
+  globalThis.NoteTapping?.refresh?.();
 }
 function activateTiming(h, key, index) {
   const kind = key === "timings" ? "english" : key === "copticTimings" ? "coptic" : "hazzat";
