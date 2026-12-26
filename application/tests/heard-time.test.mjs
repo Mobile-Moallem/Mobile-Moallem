@@ -157,7 +157,7 @@ test('directions take no time and light with the note they lead into', () => {
   assert.equal(c.hazzatNotes('-cc').symbols[0].note, 0);  // the long bottom line
   const ca = c.hazzatNotes('ca');                          // nothing follows: the wavy arrow goes with the last line
   assert.equal(ca.symbols[0].note, ca.runs.length - 1);
-  assert.equal(c.hazzatNotes('zj').symbols[0].note, -1);  // a hold sign stays lit for the whole mark
+  assert.deepEqual({...c.hazzatNotes('zj').symbols[0]}, {ch: 'j', at: 1062, note: 0, last: 0});  // the underline lights with the notes over it
   const xS = c.hazzatNotes('xS');                          // a ~ is drawn when its own note is sung
   assert.deepEqual({...xS.symbols[0]}, {ch: 'S', at: 1062, note: 2});
 });
@@ -223,4 +223,12 @@ test('the underlined part is sung fast: its notes share one full note of time', 
   assert.equal(c.hazzatNoteIndex(cJ, filled, 0, 10.5), 2);    // the third quick step after half a second
   assert.equal(c.hazzatNoteIndex(cJ, filled, 0, 10.7), 3);    // and on q by 0.7 s
   assert.equal(c.hazzatNoteIndex(c.hazzatRuns('cq'), filled, 0, 10.7), 0); // without the arrow: still on the first line
+});
+
+test('the underline lights only while its fast notes are sung', () => {
+  const c = notes();
+  const lit = token => { const {runs, symbols} = c.hazzatNotes(token); return JSON.stringify(runs.map((_, note) => c.hazzatSymbolLit(symbols.find(y => 'jJ'.includes(y.ch)), note))); };
+  assert.equal(lit('cJq'), '[true,true,true,false]');   // the three steps over the arrow, not the q after it
+  assert.equal(lit('zj'), '[true]');
+  assert.equal(lit('zzzzj'), '[true]');                  // nothing mostly under it: lit for the whole mark
 });

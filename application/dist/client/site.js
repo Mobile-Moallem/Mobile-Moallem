@@ -486,8 +486,8 @@ const HAZZAT_EM = 2048, HAZZAT_ASCENT = 1854;
 // directions, not notes, and take no time. The up (+) and down (-) arrows mean the notes climb or fall as
 // the stack goes on, so they stay lit from the note they lead into until the next arrow or the end of the
 // mark; the wavy arrow (a) is a quick move on, lit with the note it leads into (the last note when nothing
-// follows). The underline (j) and forward arrow (J) stay lit for the whole mark, and the notes drawn
-// over them are sung fast: together they take the time of one full note.
+// follows). The notes drawn over an underline (j) or forward arrow (J) are sung fast: together they take
+// the time of one full note, and the underline is lit while they are sung (the whole mark if none are).
 const HAZZAT_TILDES = { A: -900, S: -700, D: -500, F: -300, G: -100 }, HAZZAT_NOTE = 1143;
 const HAZZAT_DIRECTIONS = "+-a", HAZZAT_SLOPES = "+-", HAZZAT_HOLDS = "jJ";
 // where the underline of j and J runs, from the cursor, in font units (read from fonts/hazzat.ttf)
@@ -535,13 +535,16 @@ function hazzatNotes(token) {
     const next = symbols.slice(i + 1).find(other => HAZZAT_DIRECTIONS.includes(other.ch) && other.note > symbol.note);
     symbol.last = (next ? next.note : runs.length) - 1;
   });
-  // the notes over an underline (at least half of each over it) are its fast part
+  // the notes over an underline (at least half of each over it) are its fast part, and it lights with them
   chars.forEach(({ ch, at }, i) => {
     if (!(ch in HAZZAT_UNDERLINES)) return;
     const [u0, u1] = HAZZAT_UNDERLINES[ch].map(offset => at + offset);
-    for (const run of runs) {
-      if (run.fast === undefined && Math.min(run.x1, u1) - Math.max(run.x0, u0) >= (run.x1 - run.x0) / 2) run.fast = i;
-    }
+    const under = [];
+    runs.forEach((run, note) => {
+      if (run.fast === undefined && Math.min(run.x1, u1) - Math.max(run.x0, u0) >= (run.x1 - run.x0) / 2) { run.fast = i; under.push(note); }
+    });
+    const symbol = symbols.find(other => other.ch === ch && other.at === at);
+    if (symbol && under.length) Object.assign(symbol, { note: under[0], last: under.at(-1) });
   });
   return { runs, symbols };
 }
