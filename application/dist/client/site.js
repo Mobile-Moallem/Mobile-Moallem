@@ -75,8 +75,13 @@ let seasonIndex = [];
 let customLibrary = { seasons: [], categories: [], hymns: [] };
 let audioMatches = {};
 let recordingsBySeason = {};
-// Claude's cantor labels and the known cantors' spellings (catalog/cantors.json).
+// Claude's cantor labels (catalog/cantors.json): known cantors with other spellings of their names,
+// and the cantor of each uploaded recording, read from the files' own labels.
 let cantorCatalog = { cantors: [], recordings: {} };
+let cantorCatalogPromise = null;
+const loadCantorCatalog = () => cantorCatalogPromise ||= fetch("./catalog/cantors.json?v=1").then(r => r.ok ? r.json() : null)
+  .then(data => { if (data) cantorCatalog = { cantors: [], recordings: {}, ...data }; return cantorCatalog; })
+  .catch(() => { cantorCatalogPromise = null; return cantorCatalog; });
 let selectedSeason = "annual";
 let seasonServices = [];
 let selectedFolder = null;
@@ -86,6 +91,20 @@ let hazzatImportPages = [];
 let selectedId = null;
 let view = "words";
 let textLanguage = "coptic";
+// Which languages the Text view shows; each reader's choice is remembered on their device.
+const shownLanguages = (() => {
+  const all = { coptic: true, copticEnglish: true, english: true, arabic: true };
+  try { return { ...all, ...JSON.parse(localStorage.getItem("mm-shown-languages") || "{}") }; } catch { return all; }
+})();
+function hymnArabicText(h) { return h.arabicTextOverride || catalogText(h, "arabic"); }
+// Coptic English for one Coptic line: the editor's version where they wrote one, otherwise sounded out automatically.
+function copticEnglishWords(h, lineIndex, copticLine) {
+  const own = (h.copticEnglishOverride || "").split("\n")[lineIndex];
+  const auto = globalThis.CopticEnglish ? globalThis.CopticEnglish.line(copticLine) : [];
+  if (!own || !own.trim()) return auto;
+  const mine = own.trim().split(/\s+/u);
+  return words(copticLine).map((_, index) => mine[index] ?? auto[index] ?? "");
+}
 let openingViewPending = false;
 let activePlaybackKind = null;
 let aligning = false;
@@ -124,20 +143,22 @@ function loadSeasonAsset(id) {
   }
   return seasonAssetCache.get(id);
 }
-function allSeasons() {
-  const seen = new Set();
+// Every season with its edited title; deleted seasons are left out unless asked for.
+function allSeasons({ deleted = false } = {}) {
+  const seen = new Set(), names = customLibrary.seasonNames || {}, gone = customLibrary.seasonDeleted || {};
   return [...seasonIndex, ...(customLibrary.seasons || [])].filter(season => {
-    if (seen.has(season.id)) return false;
+    if (seen.has(season.id) || (!deleted && gone[season.id])) return false;
     seen.add(season.id);
     return true;
-  });
+  }).map(season => names[season.id] ? { ...season, name: names[season.id], originalName: season.name } : season);
 }
+const originalSeasonName = id => [...seasonIndex, ...(customLibrary.seasons || [])].find(season => season.id === id)?.name || id;
 function customCategoriesForSeason(seasonId) { return (customLibrary.categories || []).filter(category => category.season === seasonId); }
 function customHymnsForSeason(seasonId) { return (customLibrary.hymns || []).filter(hymn => hymn.season === seasonId); }
 function applyCustomProject(hymn) {
   const project = hymn.project;
   if (!project) return hymn;
-  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, recordingCantors: project.recordingCantors || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
+  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", arabicTextOverride: project.arabicText || "", copticEnglishOverride: project.copticEnglishText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
 }
 function shortSlug(value) {
   return value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "").slice(0, 70) || "recording";
@@ -211,74 +232,6 @@ function audioFor(h, kind = "hazzat") {
   if (kind === "english") return h.englishRecordingUrl || "";
   if (kind === "coptic") return h.copticRecordingUrl || "";
   return h.recordingUrl || chosenAudio.get(h.id)?.url || audioMatches[h.id]?.url || "";
-}
-// Who sang this section's recording, best source first:
-// a label saved for this exact recording (read from the uploaded file, typed by an editor, or entered by Claude),
-// then Claude's catalog label for the recording, then the cantor named in the recording's address.
-const CANTOR_SOURCE_TEXT = {
-  file: "Read from the recording file’s own label when it was uploaded.",
-  editor: "Labeled by an editor.",
-  assistant: "Labeled by Claude. Save to confirm it, or type a different name.",
-  catalog: "Labeled by Claude. Save to confirm it, or type a different name.",
-  address: "Taken from where this recording comes from. Save to confirm it, or type a different name."
-};
-function cantorFor(h, kind) {
-  const url = h ? audioFor(h, kind) : "";
-  if (!url) return null;
-  const saved = h.recordingCantors?.[kind];
-  if (saved?.name && saved.recordingUrl === url) return { name: saved.name, source: saved.source || "editor" };
-  const listed = cantorCatalog.recordings?.[url];
-  if (listed?.cantor) return { name: listed.cantor, source: "catalog" };
-  const named = globalThis.CantorTags?.cantorFromUrl(url, cantorCatalog.cantors || []);
-  return named ? { name: named, source: "address" } : null;
-}
-function renderCantor(h, kind) {
-  const cantor = cantorFor(h, kind), url = h ? audioFor(h, kind) : "";
-  const line = playerElement(kind, "CantorLine");
-  if (line) {
-    line.textContent = cantor ? "Cantor: " + cantor.name : "";
-    line.hidden = !cantor;
-  }
-  const input = playerElement(kind, "CantorInput"), save = playerElement(kind, "CantorSave"), help = playerElement(kind, "CantorHelp");
-  if (!input) return;
-  if (document.activeElement !== input || input.dataset.recording !== url) input.value = cantor?.name || "";
-  input.dataset.recording = url;
-  input.disabled = save.disabled = !url;
-  help.textContent = !url ? "Add a recording first, then label who is singing."
-    : cantor ? CANTOR_SOURCE_TEXT[cantor.source] || "" : "No cantor label yet. Type who is singing and save.";
-}
-function renderCantorNames() {
-  const list = $("cantorNames");
-  if (!list) return;
-  const names = new Set((cantorCatalog.cantors || []).map(c => c.name));
-  for (const entry of Object.values(cantorCatalog.recordings || {})) if (entry?.cantor) names.add(entry.cantor);
-  let hymns = [];
-  try { hymns = allHymns(); } catch {}
-  for (const h of hymns) for (const entry of Object.values(h.recordingCantors || {})) if (entry?.name) names.add(entry.name);
-  list.replaceChildren(...[...names].sort((a, b) => a.localeCompare(b)).map(name => new Option(name)));
-}
-async function saveCantor(kind) {
-  const h = current();
-  if (!canEdit || !h) return;
-  const input = playerElement(kind, "CantorInput"), help = playerElement(kind, "CantorHelp");
-  const url = audioFor(h, kind);
-  if (!url) return;
-  const name = input.value.replace(/\s+/gu, " ").trim();
-  help.textContent = "Saving the cantor…";
-  clearTimeout(autosaveTimer); autosaveTimer = null;
-  if (!await saveDraft(h)) { help.textContent = "Could not save the hymn first. Try again."; return; }
-  try {
-    const response = await fetch("/api/recording-cantor?hymnId=" + encodeURIComponent(h.id), {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ section: kind, cantor: name, recordingUrl: url })
-    });
-    const data = await readProjectResponse(response);
-    applyProject(h, data.project);
-    input.blur();
-    renderCantor(h, kind);
-    renderCantorNames();
-    if (!name) help.textContent = cantorFor(h, kind) ? "Your label was removed. " + help.textContent : "Cantor label removed.";
-  } catch (error) { help.textContent = error.message || "Could not save the cantor. Try again."; }
 }
 function visiblePlayerKind(h) {
   const preferred = view === "words" ? textLanguage : "hazzat";
@@ -486,12 +439,11 @@ function setPlayerSource(h, kind) {
   syncSeekProgress(playerElement(kind, "Seek"));
   playerElement(kind, "PlayBtn").textContent = "▶";
   const track = kind === "hazzat" && h && (h.trackMeta || chosenAudio.get(h.id) || audioMatches[h.id]);
-  playerElement(kind, "AudioName").textContent = !url ? "Recording" : url.startsWith("/api/media/") ? "Uploaded recording" : track?.url === url ? track.title : "Saved recording";
+  playerElement(kind, "AudioName").textContent = !url ? "Recording" : url.startsWith("/api/media/") ? "Uploaded recording" : track?.url === url ? "Ibrahim Ayad · " + track.title : "Saved recording";
   playerElement(kind, "PlayBtn").disabled = !url;
   if (repeatLoop?.kind === kind || repeatSelection?.kind === kind) resetRepeat();
   updateRepeatControl(kind);
   renderClipControls(h);
-  renderCantor(h, kind);
   setHelp(url ? "Play this section’s recording, then tap a timed part." : "No recording is attached to this hymn section yet.", kind);
 }
 function lastTimedIndex(values, time) {
@@ -533,33 +485,101 @@ function hazzatPlaybackTimings(h, time) {
 // The lines each Hazzat letter draws, read from fonts/hazzat.ttf: [advance, [[x0, x1, level], ...]] in font
 // units (2048 per em; level 0 is the bottom line, each level 300 units higher). Each line is a little longer
 // than its letter, so lines at one level in neighbouring letters join: zz or the bottom of zqw is ONE note.
-const HAZZAT_GLYPHS = {"z":[1062,[[10,1153,0]]],"x":[1062,[[10,1153,0],[210,1353,1]]],".":[1200],"c":[1062,[[10,1153,0],[410,1553,2],[210,1353,1]]],"d":[1004,[[284,1485,2]]],"s":[1004,[[84,1285,1]]],"b":[1062,[[10,1211,0],[810,2011,4],[610,1811,3],[410,1611,2],[209,1410,1]]],"n":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1]]],"w":[500,[[10,612,0],[210,812,1]]],"&":[1140],"p":[1139],";":[569],"v":[1062,[[10,1153,0],[610,1753,3],[410,1553,2],[210,1353,1]]],"e":[500,[[10,612,0],[210,812,1],[408,1010,2]]],"+":[700],"q":[500,[[10,612,0]]],"-":[812],"a":[1542],"f":[1004,[[484,1685,3]]],"A":[0],"r":[500,[[10,612,0],[610,1212,3],[410,1012,2],[210,812,1]]],")":[682],"2":[1139],"(":[682],"g":[1004,[[684,1885,4]]],"S":[0],"\\":[569],"h":[1004,[[884,2085,5]]],"y":[500,[[10,612,0],[1008,1610,5],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"t":[500,[[10,612,0],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"[":[682],"]":[682],"4":[1139],"3":[1139],"!":[1158],"m":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1],[1210,2411,6]]],"6":[1139],"D":[0],",":[1200],"`":[682]};
+const HAZZAT_GLYPHS = {"z":[1062,[[10,1153,0]]],"x":[1062,[[10,1153,0],[210,1353,1]]],".":[1200],"c":[1062,[[10,1153,0],[410,1553,2],[210,1353,1]]],"d":[1004,[[284,1485,2]]],"s":[1004,[[84,1285,1]]],"b":[1062,[[10,1211,0],[810,2011,4],[610,1811,3],[410,1611,2],[209,1410,1]]],"n":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1]]],"w":[500,[[10,612,0],[210,812,1]]],"&":[1140],"p":[1139],";":[569],"v":[1062,[[10,1153,0],[610,1753,3],[410,1553,2],[210,1353,1]]],"e":[500,[[10,612,0],[210,812,1],[408,1010,2]]],"+":[700],"q":[500,[[10,612,0]]],"-":[812],"a":[1542],"f":[1004,[[484,1685,3]]],"A":[0],"r":[500,[[10,612,0],[610,1212,3],[410,1012,2],[210,812,1]]],")":[682],"2":[1139],"(":[682],"g":[1004,[[684,1885,4]]],"S":[0],"\\":[569],"h":[1004,[[884,2085,5]]],"y":[500,[[10,612,0],[1008,1610,5],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"t":[500,[[10,612,0],[810,1412,4],[610,1212,3],[410,1012,2],[210,812,1]]],"[":[682],"]":[682],"4":[1139],"3":[1139],"!":[1158],"m":[1062,[[10,1211,0],[1010,2211,5],[810,2011,4],[610,1811,3],[410,1611,2],[210,1411,1],[1210,2411,6]]],"6":[1139],"D":[0],",":[1200],"`":[682],"u":[500,[[10,612,0],[210,812,1],[410,1012,2],[610,1212,3],[810,1412,4],[1010,1612,5],[1210,1812,6]]],"Z":[1004,[[1084,2285,6]]],"X":[1004,[[884,2085,5],[1084,2285,6]]],"C":[1004,[[684,1885,4],[884,2085,5],[1084,2285,6]]],"V":[1004,[[484,1685,3],[684,1885,4],[884,2085,5],[1084,2285,6]]],"B":[1004,[[284,1485,2],[484,1685,3],[684,1885,4],[884,2085,5],[1084,2285,6]]],"N":[1004,[[84,1285,1],[284,1485,2],[484,1685,3],[684,1885,4],[884,2085,5],[1084,2285,6]]]};
 const HAZZAT_EM = 2048, HAZZAT_ASCENT = 1854;
-// The notes of a mark: its continuous lines, left to right.
-function hazzatRuns(token) {
-  const pieces = [];
+// How Hazzat reads (copticcantor.com/how-to-read): each line is one note, held for its length; a stack is
+// sung bottom to top (height is order, not pitch). ~ is a vibrating note one full note long, and ~~ is two
+// notes: it has no advance and is drawn left of the cursor, so it is placed by its own offset. Arrows are
+// directions, not notes, and take no time. The up (+) and down (-) arrows mean the notes climb or fall as
+// the stack goes on, so they stay lit from the note they lead into until the next arrow or the end of the
+// mark; the wavy arrow (a) is a quick move on, lit with the note it leads into (the last note when nothing
+// follows). The notes drawn over an underline (j) or forward arrow (J) are sung fast: together they take
+// the time of one full note, and the underline is lit while they are sung (the whole mark if none are).
+const HAZZAT_TILDES = { A: -900, S: -700, D: -500, F: -300, G: -100 }, HAZZAT_NOTE = 1143;
+const HAZZAT_DIRECTIONS = "+-a", HAZZAT_SLOPES = "+-", HAZZAT_HOLDS = "jJ";
+// where the underline of j and J runs, from the cursor, in font units (read from fonts/hazzat.ttf)
+const HAZZAT_UNDERLINES = { j: [-1400, 696], J: [-1400, 899] };
+// The notes of a mark, left to right: its continuous lines and its ~ (with the character and cursor
+// position to draw it), plus the direction symbols with the note each lights with (-1: the whole mark) and,
+// for an up or down arrow, the last note it stays lit for.
+function hazzatNotes(token) {
+  const pieces = [], tildes = [], chars = [];
   let x = 0;
   for (const ch of token) {
     const [advance = 1062, lines = []] = HAZZAT_GLYPHS[ch] || [];
-    for (const [x0, x1, level] of lines) pieces.push({ x0: x + x0, x1: x + x1, level });
+    const own = [];
+    if (ch in HAZZAT_TILDES) {
+      const x0 = x + HAZZAT_TILDES[ch];
+      own.push({ x0, x1: x0 + HAZZAT_NOTE, ch, at: x });
+      tildes.push(own[0]);
+    } else for (const [x0, x1, level] of lines) { const piece = { x0: x + x0, x1: x + x1, level }; own.push(piece); pieces.push(piece); }
+    chars.push({ ch, at: x, own });
     x += advance;
   }
+  // only lines join; a ~ is collected apart so it never breaks the joining of the lines around it
   pieces.sort((a, b) => a.level - b.level || a.x0 - b.x0);
-  const runs = [];
+  const lineRuns = [];
   for (const piece of pieces) {
-    const last = runs.at(-1);
+    const last = lineRuns.at(-1);
     if (last && last.level === piece.level && piece.x0 <= last.x1 + 60) last.x1 = Math.max(last.x1, piece.x1);
-    else runs.push({ ...piece });
+    else lineRuns.push({ x0: piece.x0, x1: piece.x1, level: piece.level });
+    piece.run = lineRuns.at(-1);
   }
-  return runs.sort((a, b) => a.x0 - b.x0 || a.level - b.level);
+  const runs = [...lineRuns, ...tildes].sort((a, b) => a.x0 - b.x0 || (a.level ?? 7) - (b.level ?? 7));
+  const noteOf = piece => runs.indexOf(piece.run || piece);
+  const symbols = [];
+  chars.forEach(({ ch, at }, i) => {
+    if (ch in HAZZAT_TILDES) symbols.push({ ch, at, note: noteOf(chars[i].own[0]) });
+    else if (HAZZAT_HOLDS.includes(ch)) symbols.push({ ch, at, note: -1 });
+    else if (HAZZAT_DIRECTIONS.includes(ch)) {
+      // the next character that draws a note leads: its first note in reading order
+      const next = chars.slice(i + 1).find(c => c.own.length)?.own.slice().sort((a, b) => a.x0 - b.x0 || (a.level ?? 7) - (b.level ?? 7))[0];
+      symbols.push({ ch, at, note: next ? noteOf(next) : runs.length - 1 });
+    }
+  });
+  symbols.forEach((symbol, i) => {
+    if (!HAZZAT_SLOPES.includes(symbol.ch)) return;
+    const next = symbols.slice(i + 1).find(other => HAZZAT_DIRECTIONS.includes(other.ch) && other.note > symbol.note);
+    symbol.last = (next ? next.note : runs.length) - 1;
+  });
+  // the notes over an underline (at least half of each over it) are its fast part, and it lights with them
+  chars.forEach(({ ch, at }, i) => {
+    if (!(ch in HAZZAT_UNDERLINES)) return;
+    const [u0, u1] = HAZZAT_UNDERLINES[ch].map(offset => at + offset);
+    const under = [];
+    runs.forEach((run, note) => {
+      if (run.fast === undefined && Math.min(run.x1, u1) - Math.max(run.x0, u0) >= (run.x1 - run.x0) / 2) { run.fast = i; under.push(note); }
+    });
+    const symbol = symbols.find(other => other.ch === ch && other.at === at);
+    if (symbol && under.length) Object.assign(symbol, { note: under[0], last: under.at(-1) });
+  });
+  return { runs, symbols };
+}
+function hazzatRuns(token) {
+  return hazzatNotes(token).runs;
+}
+// A mark lights note by note when it has a line or more than one note (~~ is two notes, sung in turn);
+// a symbol on its own lights whole.
+function hazzatLightsByNote(runs) {
+  return Array.isArray(runs) && (runs.length > 1 || runs.some(run => !run.ch));
+}
+function hazzatSymbolLit(symbol, note) {
+  return symbol.note < 0 || (note >= symbol.note && note <= (symbol.last ?? symbol.note));
 }
 // Which line of the lit mark is being sung. Timings are per mark, so the mark's time (up to the next
 // mark, capped so a breath does not stretch it) is shared among its lines in reading order, each line
 // getting time in proportion to its own length: a long held line stays lit for most of the mark and
 // every short step still gets its turn (never a flash).
+// How long each note of a mark is held, in font units: its length, except that the notes of an underlined
+// (fast) part share one full note between them.
+function hazzatNoteLengths(runs) {
+  const lengths = runs.map(r => r.x1 - r.x0), fast = new Map();
+  runs.forEach((r, i) => { if (r.fast !== undefined) fast.set(r.fast, (fast.get(r.fast) || 0) + lengths[i]); });
+  return lengths.map((l, i) => runs[i].fast === undefined ? l : l * Math.min(1, HAZZAT_NOTE / fast.get(runs[i].fast)));
+}
 function hazzatNoteIndex(runs, filled, passage, time) {
   if (!Array.isArray(runs) || runs.length < 2) return 0;
-  const lengths = runs.map(r => r.x1 - r.x0), total = lengths.reduce((sum, l) => sum + l, 0);
+  const lengths = hazzatNoteLengths(runs), total = lengths.reduce((sum, l) => sum + l, 0);
   const start = filled[passage];
   let end = start + total / 1100 * 0.6;
   for (let i = passage + 1; i < filled.length; i++) {
@@ -580,6 +600,19 @@ function inkHazzatRun(glyphs, run) {
   glyphs.style.setProperty("--ink-w", px(run.x1 - run.x0) + "px");
   glyphs.style.setProperty("--ink-h", px(top - bottom) + "px");
   glyphs.classList.add("karaoke-ink");
+}
+// Light ~ and direction symbols: the same character in the Hazzat font, gold, laid exactly over the
+// original from its cursor position (these glyphs draw left of it, so their visible edge is no guide).
+function inkHazzatSymbols(glyphs, symbols) {
+  const size = parseFloat(getComputedStyle(glyphs).fontSize) || 18;
+  for (const { ch, at } of symbols) {
+    const ink = document.createElement("span");
+    ink.className = "hazzat-ink-glyph";
+    ink.setAttribute("aria-hidden", "true");
+    ink.textContent = ch;
+    ink.style.left = at / HAZZAT_EM * size + "px";
+    glyphs.append(ink);
+  }
 }
 function karaokePosition() {
   const h = current();
@@ -604,6 +637,7 @@ function updateKaraoke(onlyIfMoved = false) {
   } else karaokeShown = karaokePosition();
   highlightRepeatRange();
   const content = $("readerContent");
+  for (const ink of content.querySelectorAll(".hazzat-ink-glyph")) ink.remove();
   for (const element of content.querySelectorAll(".karaoke-active, .karaoke-line-active, .karaoke-mark-active, .karaoke-ink")) {
     element.classList.remove("karaoke-active", "karaoke-line-active", "karaoke-mark-active", "karaoke-ink");
     element.removeAttribute("aria-current");
@@ -633,9 +667,13 @@ function updateKaraoke(onlyIfMoved = false) {
       if (aligning) mark.classList.add("karaoke-active");
       else {
         mark.classList.add("karaoke-mark-active");
-        // the one line being sung turns red; a mark with no lines (a dot) or vertical Hazzat turns red whole
-        if (glyphs && runs?.length) inkHazzatRun(glyphs, runs[hazzatNoteIndex(runs, filled, passage, time)]);
-        else glyphs?.classList.add("karaoke-active");
+        // the one note being sung turns gold, with the symbols that go with it; a mark with no notes (a dot),
+        // a symbol on its own or vertical Hazzat turns gold whole
+        if (glyphs && hazzatLightsByNote(runs)) {
+          const note = hazzatNoteIndex(runs, filled, passage, time);
+          if (!runs[note].ch) inkHazzatRun(glyphs, runs[note]);
+          inkHazzatSymbols(glyphs, (h.hazzatNoteSymbols?.[passage] || []).filter(symbol => hazzatSymbolLit(symbol, note)));
+        } else glyphs?.classList.add("karaoke-active");
       }
       // the syllable being sung on this mark
       for (const letter of content.querySelectorAll(".hazza-letter")) {
@@ -719,38 +757,252 @@ function seasonIconSlot(season) {
   }
   return slot;
 }
+// Season settings (icons, locks, order) are edited on staging and saved as a draft. "Push to live site"
+// copies the draft to mobilemoallem.com; the live site only shows the pushed copy.
+// A season with no saved lock keeps the original default: Annual and Kiahk open, the rest locked.
+const DEFAULT_PUBLIC_SEASONS = new Set(["annual", "kiahk"]);
+let seasonLockBusy = false;
+const seasonEditingAllowed = () => canEdit && customLibrary.seasonEditing === true;
+function seasonIsPublic(seasonId) {
+  const locked = customLibrary.seasonLocks?.[seasonId];
+  return typeof locked === "boolean" ? !locked : DEFAULT_PUBLIC_SEASONS.has(seasonId);
+}
+// Saved order first; seasons not in it (new ones) follow, open seasons before locked ones.
+function orderedSeasons(options) {
+  const order = customLibrary.seasonOrder || [];
+  const position = new Map(order.map((id, index) => [id, index]));
+  const fallback = season => (seasonIsPublic(season.id) ? 0 : 1000) + (season.id === "annual" ? 0 : season.id === "kiahk" ? 1 : 2);
+  return allSeasons(options).map((season, index) => ({ season, index })).sort((a, b) => {
+    const pa = position.has(a.season.id) ? position.get(a.season.id) : 10000 + fallback(a.season);
+    const pb = position.has(b.season.id) ? position.get(b.season.id) : 10000 + fallback(b.season);
+    return pa - pb || a.index - b.index;
+  }).map(item => item.season);
+}
+async function seasonRequest(path, body) {
+  const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The change could not be saved. Try again.");
+  return data;
+}
+async function seasonChange(message, work) {
+  if (seasonLockBusy || seasonIconBusy || !seasonEditingAllowed()) return;
+  const status = $("seasonIconStatus");
+  seasonLockBusy = true;
+  status.textContent = "Saving draft…";
+  renderSeasons();
+  try {
+    await work();
+    customLibrary.seasonDraftChanged = true;
+    status.textContent = message;
+  } catch (error) {
+    status.textContent = error?.message || "The change could not be saved. Try again.";
+  } finally {
+    seasonLockBusy = false;
+    renderSeasons();
+  }
+}
+function saveSeasonLock(season, locked) {
+  return seasonChange(locked ? season.name + " is locked in the draft." : season.name + " is unlocked in the draft.", async () => {
+    const data = await seasonRequest("/api/library/season-lock", { seasonId: season.id, locked, name: season.name });
+    customLibrary.seasonLocks = { ...(customLibrary.seasonLocks || {}), [season.id]: data.locked };
+  });
+}
+// A deleted season while editing: greyed out, with Restore.
+function deletedSeasonCard(season) {
+  const card = document.createElement("div");
+  card.className = "season-card season-card-editing season-card-deleted";
+  card.dataset.deletedSeasonId = season.id;
+  const icon = customLibrary.seasonIcons?.[season.id];
+  const name = document.createElement("strong");
+  name.textContent = season.name;
+  const note = document.createElement("span");
+  note.textContent = "Deleted";
+  const restore = document.createElement("button");
+  restore.type = "button";
+  restore.className = "button button-gold";
+  restore.textContent = "Restore";
+  restore.setAttribute("aria-label", "Restore " + season.name);
+  restore.disabled = seasonIconBusy || seasonLockBusy;
+  restore.addEventListener("click", () => { void saveSeasonDeleted(season, false); });
+  const actions = document.createElement("div");
+  actions.className = "season-icon-actions";
+  actions.append(restore);
+  card.append(seasonIconSlot(icon ? { ...season, icon } : season), name, note, actions);
+  return card;
+}
+async function saveSeasonDeleted(season, deleted) {
+  await seasonChange(deleted ? season.name + " deleted in the draft." : season.name + " restored in the draft.", async () => {
+    const data = await seasonRequest("/api/library/season-delete", { seasonId: season.id, deleted });
+    const next = { ...(customLibrary.seasonDeleted || {}) };
+    if (data.deleted) next[season.id] = true; else delete next[season.id];
+    customLibrary.seasonDeleted = next;
+  });
+  if (!deleted) $("seasonNav").querySelector(`[data-season-id="${CSS.escape(season.id)}"] .season-drag-handle`)?.focus({ preventScroll: true });
+}
+// Rename in place: the title becomes a text box with Save and Cancel (and "Use original title" once renamed).
+function editSeasonName(season, card, name) {
+  if (seasonLockBusy || seasonIconBusy || card.querySelector(".season-name-form")) return;
+  const original = originalSeasonName(season.id);
+  const form = document.createElement("form");
+  form.className = "season-name-form";
+  const label = document.createElement("label");
+  label.textContent = "Season title";
+  const input = document.createElement("input");
+  input.type = "text"; input.required = true; input.maxLength = 80; input.value = season.name;
+  label.append(input);
+  const save = document.createElement("button");
+  save.type = "submit"; save.className = "button button-gold"; save.textContent = "Save";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.className = "button button-outline"; cancel.textContent = "Cancel";
+  const buttons = document.createElement("div");
+  buttons.className = "season-name-buttons";
+  buttons.append(cancel, save);
+  if (season.name !== original) {
+    const reset = document.createElement("button");
+    reset.type = "button"; reset.className = "button button-outline"; reset.textContent = "Use original title";
+    reset.title = original;
+    reset.addEventListener("click", () => { void commit(null); });
+    buttons.prepend(reset);
+  }
+  const close = () => { form.remove(); name.hidden = false; card.draggable = true; card.querySelector(".season-rename-button")?.focus(); };
+  async function commit(value) {
+    if (value !== null && value.trim() === season.name) { close(); return; }
+    await seasonChange("Title saved in the draft.", async () => {
+      const data = await seasonRequest("/api/library/season-name", { seasonId: season.id, name: value });
+      const next = { ...(customLibrary.seasonNames || {}) };
+      if (data.name && data.name !== original) next[season.id] = data.name; else delete next[season.id];
+      customLibrary.seasonNames = next;
+    });
+    $("seasonNav").querySelector(`[data-season-id="${CSS.escape(season.id)}"] .season-drag-handle`)?.focus({ preventScroll: true });
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!input.value.trim()) { input.focus(); return; }
+    void commit(input.value === original ? null : input.value);
+  });
+  cancel.addEventListener("click", close);
+  input.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); close(); } });
+  form.append(label, buttons);
+  card.draggable = false;
+  name.hidden = true;
+  name.after(form);
+  input.focus(); input.select();
+}
+// While dragging a card (mouse or touch), holding it near the top or bottom of the window scrolls the page,
+// faster the closer it gets to the edge. Every draggable grid uses this (seasons, Cantor's Corner, hymns).
+const dragEdgeScroll = (() => {
+  let y = null, frame = 0;
+  const EDGE = 90, MAX = 22;
+  const step = () => {
+    frame = 0;
+    if (y === null) return;
+    const zone = Math.min(EDGE, innerHeight / 4);
+    const speed = y < zone ? -Math.ceil(MAX * (1 - Math.max(y, 0) / zone)) : y > innerHeight - zone ? Math.ceil(MAX * (1 - Math.max(innerHeight - y, 0) / zone)) : 0;
+    if (!speed) return;
+    window.scrollBy(0, speed);
+    frame = requestAnimationFrame(step);
+  };
+  const api = {
+    update(clientY) { y = clientY; if (!frame) frame = requestAnimationFrame(step); },
+    stop() { y = null; if (frame) cancelAnimationFrame(frame); frame = 0; }
+  };
+  // Mouse drags: the browser sends dragover with the pointer's position while anything on the page is dragged.
+  document.addEventListener("dragover", event => { if (seasonEditingAllowed?.()) api.update(event.clientY); });
+  ["dragend", "drop"].forEach(type => document.addEventListener(type, api.stop));
+  document.addEventListener("dragleave", event => { if (!event.relatedTarget) api.stop(); });
+  return api;
+})();
+window.dragEdgeScroll = dragEdgeScroll;
+// Touch: hold a card still for a moment, then drag it onto another card. A quick swipe still scrolls.
+function bindHoldCardDrag(card, grid, move, busy) {
+  let timer = null, start = null, targetId = null, dragging = false;
+  const clear = () => {
+    clearTimeout(timer); timer = null; start = null; targetId = null; dragging = false;
+    dragEdgeScroll.stop();
+    card.classList.remove("dragging");
+    grid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target"));
+  };
+  card.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" || busy() || event.target.closest("button:not(.season-drag-handle), input, a, .season-name-form")) return;
+    start = [event.clientX, event.clientY];
+    const fromHandle = Boolean(event.target.closest(".season-drag-handle"));
+    const pointerId = event.pointerId;
+    timer = setTimeout(() => {
+      dragging = true;
+      card.classList.add("dragging");
+      try { card.setPointerCapture(pointerId); } catch {}
+      if (!fromHandle) navigator.vibrate?.(15);
+    }, fromHandle ? 0 : 350);
+  });
+  card.addEventListener("pointermove", event => {
+    if (!start) return;
+    if (!dragging) { if (Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 10) clear(); return; }
+    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest(".season-card[data-season-id]");
+    targetId = over && grid.contains(over) && over !== card ? over.dataset.seasonId : null;
+    grid.querySelectorAll(".season-card").forEach(other => other.classList.toggle("drop-target", other === over && Boolean(targetId)));
+    dragEdgeScroll.update(event.clientY);
+  });
+  // Once dragging, the finger moves the card instead of scrolling the page.
+  card.addEventListener("touchmove", event => { if (dragging) event.preventDefault(); }, { passive: false });
+  card.addEventListener("contextmenu", event => { if (start || dragging) event.preventDefault(); });
+  card.addEventListener("pointerup", () => { const target = dragging ? targetId : null; clear(); if (target) void move(target); });
+  card.addEventListener("pointercancel", clear);
+}
+async function moveSeasonCard(draggedId, targetId) {
+  const ids = orderedSeasons({ deleted: true }).map(season => season.id), from = ids.indexOf(draggedId), to = ids.indexOf(targetId);
+  if (from < 0 || to < 0 || from === to) return;
+  ids.splice(to, 0, ids.splice(from, 1)[0]);
+  await seasonChange("Order saved in the draft.", async () => {
+    const data = await seasonRequest("/api/library/season-order", { seasonIds: ids });
+    customLibrary.seasonOrder = data.seasonOrder;
+  });
+  $("seasonNav").querySelector(`[data-season-id="${CSS.escape(draggedId)}"] .season-drag-handle`)?.focus({ preventScroll: true });
+}
+function renderSeasonDraftBar() {
+  const bar = $("seasonDraftBar");
+  bar.hidden = !(seasonEditingAllowed() && customLibrary.seasonDraftChanged);
+  for (const button of bar.querySelectorAll("button")) button.disabled = seasonLockBusy || seasonIconBusy;
+}
 function renderSeasons() {
   const nav = $("seasonNav");
   nav.replaceChildren();
-  const seasons = allSeasons().slice().sort((a, b) => {
-    const rank = id => id === "annual" ? 0 : id === "kiahk" ? 1 : 2;
-    return rank(a.id) - rank(b.id);
-  });
-  $("seasonCount").textContent = seasons.length + " seasons";
   const query = $("seasonSearch").value.trim().toLocaleLowerCase();
-  const editIcons = canEdit && editingSeasonIcons;
-  const iconButton = $("editSeasonIconsBtn");
-  iconButton.hidden = !canEdit;
-  iconButton.disabled = seasonIconBusy;
-  iconButton.setAttribute("aria-pressed", String(editIcons));
-  $("editSeasonIconsLabel").textContent = editIcons ? "Done" : "Edit icons";
-  $("seasonIconHelp").hidden = !editIcons;
-  nav.classList.toggle("season-icons-editing", editIcons);
+  const editing = seasonEditingAllowed() && editingSeasonIcons;
+  const gone = customLibrary.seasonDeleted || {};
+  const seasons = orderedSeasons({ deleted: editing });
+  $("seasonCount").textContent = seasons.filter(season => !gone[season.id]).length + " seasons";
+  const editButton = $("editSeasonIconsBtn");
+  editButton.hidden = !seasonEditingAllowed();
+  editButton.disabled = seasonIconBusy || seasonLockBusy;
+  editButton.setAttribute("aria-pressed", String(editing));
+  $("editSeasonIconsLabel").textContent = editing ? "Done" : "Edit seasons";
+  $("seasonIconHelp").hidden = !editing;
+  nav.classList.toggle("season-icons-editing", editing);
+  renderSeasonDraftBar();
+  // A saved order is shown exactly; otherwise open seasons come first, then the locked ones.
+  const single = editing || (customLibrary.seasonOrder || []).length > 0;
   const readyGrid = document.createElement("div");
   readyGrid.className = "season-section season-ready-grid";
   const upcomingGrid = document.createElement("div");
   upcomingGrid.className = "season-section season-upcoming-grid";
-  for (let season of seasons.filter(s => s.name.toLocaleLowerCase().includes(query))) {
-    const available = ["annual", "kiahk"].includes(season.id);
+  const deletedGrid = document.createElement("div");
+  deletedGrid.className = "season-section season-deleted-grid";
+  const matches = seasons.filter(s => s.name.toLocaleLowerCase().includes(query));
+  for (const season of matches.filter(s => gone[s.id])) deletedGrid.append(deletedSeasonCard(season));
+  const visible = matches.filter(s => !gone[s.id]);
+  for (let season of visible) {
+    const available = seasonIsPublic(season.id);
     const accessible = available || canEdit;
     const icon = customLibrary.seasonIcons?.[season.id];
     if (icon) season = { ...season, icon };
-    const link = accessible && !editIcons;
+    const link = accessible && !editing;
     const card = document.createElement(link ? "a" : "div");
-    card.className = "season-card" + (accessible ? "" : " season-unavailable") + (editIcons ? " season-card-editing" : "");
+    card.className = "season-card" + (accessible ? "" : " season-unavailable") + (editing ? " season-card-editing" : "");
+    card.dataset.seasonId = season.id;
     if (link) card.href = "#/season/" + season.id;
-    else if (!editIcons) card.setAttribute("aria-disabled", "true");
+    else if (!editing) card.setAttribute("aria-disabled", "true");
     const name = document.createElement("strong");
+    name.className = "season-name";
     name.textContent = season.name;
     const detail = document.createElement("span");
     const completeCount = [...completedProjects].filter(id => id.startsWith(season.id + "/")).length;
@@ -761,7 +1013,37 @@ function renderSeasons() {
     const hymnCount = cached ? cached.flatMap(service => service.hymns).filter(h => readerLibraryHymn(h) && !hymnLibraryState[h.id]?.removed).length : Math.max(0, (season.hymnCount || 0) + customHymns.length - removedCount);
     detail.textContent = hymnCount + " hymns · " + ((season.serviceCount || 0) + customCategories.length) + " sections";
     card.append(seasonIconSlot(season), name, detail);
-    if (editIcons) {
+    if (editing) {
+      const busy = seasonIconBusy || seasonLockBusy;
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "season-drag-handle";
+      handle.draggable = !query;
+      handle.textContent = "⠿";
+      handle.title = query ? "Clear the search to reorder seasons" : "Drag to reorder this season";
+      handle.setAttribute("aria-label", "Move " + season.name);
+      handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight");
+      handle.disabled = busy || Boolean(query);
+      handle.addEventListener("keydown", event => {
+        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const index = visible.findIndex(item => item.id === season.id);
+        const target = visible[index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)];
+        if (target) void moveSeasonCard(season.id, target.id);
+      });
+      // The whole card drags: with a mouse straight away, on a touch screen after holding it for a moment
+      // (so the page still scrolls). The handle also moves it with the arrow keys.
+      handle.draggable = false;
+      card.draggable = !query && !busy;
+      card.addEventListener("dragstart", event => {
+        if (event.target.closest?.("input, .season-name-form")) { event.preventDefault(); return; }
+        event.dataTransfer?.setData("text/plain", season.id);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+        card.classList.add("dragging");
+      });
+      card.addEventListener("dragend", () => { card.classList.remove("dragging"); readyGrid.querySelectorAll(".drop-target").forEach(other => other.classList.remove("drop-target")); });
+      if (!query) bindHoldCardDrag(card, readyGrid, targetId => moveSeasonCard(season.id, targetId), () => seasonLockBusy || seasonIconBusy);
+      card.prepend(handle);
       const actions = document.createElement("div");
       actions.className = "season-icon-actions";
       const change = document.createElement("button");
@@ -769,7 +1051,7 @@ function renderSeasons() {
       change.className = "button button-gold";
       change.textContent = season.icon ? "Change icon" : "Add icon";
       change.setAttribute("aria-label", (season.icon ? "Change icon for " : "Add icon for ") + season.name);
-      change.disabled = seasonIconBusy;
+      change.disabled = busy;
       change.addEventListener("click", () => { seasonIconTarget = season; $("seasonIconInput").value = ""; $("seasonIconInput").click(); });
       actions.append(change);
       if (season.icon) {
@@ -778,65 +1060,180 @@ function renderSeasons() {
         remove.className = "button button-outline";
         remove.textContent = "Remove icon";
         remove.setAttribute("aria-label", "Remove icon for " + season.name);
-        remove.disabled = seasonIconBusy;
+        remove.disabled = busy;
         remove.addEventListener("click", () => { void saveSeasonIcon(season, null); });
         actions.append(remove);
       }
+      const rename = document.createElement("button");
+      rename.type = "button";
+      rename.className = "button button-outline season-rename-button";
+      rename.textContent = "Rename";
+      rename.setAttribute("aria-label", "Rename " + season.name);
+      rename.disabled = busy;
+      rename.addEventListener("click", () => editSeasonName(season, card, name));
+      actions.append(rename);
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "button button-outline season-lock-button";
+      lock.textContent = available ? "Lock season" : "Unlock season";
+      lock.setAttribute("aria-label", (available ? "Lock " : "Unlock ") + season.name + (available ? " (show Coming Soon! to the public)" : " (open it to everyone)"));
+      lock.disabled = busy;
+      lock.addEventListener("click", () => { void saveSeasonLock(season, available); });
+      actions.append(lock);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button button-outline season-delete-button";
+      remove.textContent = "Delete season";
+      remove.setAttribute("aria-label", "Delete " + season.name);
+      remove.disabled = busy;
+      remove.addEventListener("click", () => {
+        if (!confirm("Delete " + season.name + "? Once you push to the live site, it and its hymns are hidden from everyone. Nothing is erased: you can restore it from Deleted seasons.")) return;
+        void saveSeasonDeleted(season, true);
+      });
+      actions.append(remove);
       card.append(actions);
     }
-    if (!available || completeCount) {
+    if (!available || completeCount || editing) {
       const status = document.createElement("span");
       status.className = "season-status " + (available ? "season-synced" : "season-soon");
-      status.textContent = available ? completeCount + " synced" : "Sync coming soon";
+      status.textContent = !available ? "Coming Soon!" : completeCount ? completeCount + " synced" : "Open to everyone";
       card.append(status);
     }
-    (available ? readyGrid : upcomingGrid).append(card);
+    (single || available ? readyGrid : upcomingGrid).append(card);
+  }
+  if (editing && !query) {
+    readyGrid.addEventListener("dragover", event => {
+      const target = event.target.closest(".season-card[data-season-id]");
+      if (!target) return;
+      event.preventDefault();
+      readyGrid.querySelectorAll(".drop-target").forEach(other => other.classList.toggle("drop-target", other === target && !other.classList.contains("dragging")));
+    });
+    readyGrid.addEventListener("drop", event => {
+      const target = event.target.closest(".season-card[data-season-id]");
+      const draggedId = event.dataTransfer?.getData("text/plain");
+      if (!target || !draggedId || draggedId === target.dataset.seasonId) return;
+      event.preventDefault();
+      void moveSeasonCard(draggedId, target.dataset.seasonId);
+    });
   }
   if (readyGrid.childElementCount) nav.append(readyGrid);
   if (upcomingGrid.childElementCount) nav.append(upcomingGrid);
+  if (editing && deletedGrid.childElementCount) {
+    const heading = document.createElement("h2");
+    heading.className = "season-deleted-heading";
+    heading.textContent = "Deleted seasons";
+    nav.append(heading, deletedGrid);
+  }
   if (!nav.childElementCount) nav.textContent = "No seasons match your search.";
 }
-// Any image the browser can open (JPG, PNG, GIF, WebP, AVIF, SVG, BMP, HEIC in Safari…) becomes a
-// 512px square WebP (PNG where WebP is unsupported), so every format is stored and served the same way.
-async function seasonIconBlob(file) {
+
+// ---- Icon cropper: any image the browser can open (JPG, PNG, GIF, WebP, AVIF, SVG, BMP, HEIC in Safari…)
+// is zoomed and moved inside the circle, then saved as a 512px square WebP (PNG where WebP is unsupported).
+const ICON_SIZE = 512;
+async function loadIconImage(file) {
   let source = file;
   if (file.type === "image/svg+xml" || /\.svgz?$/iu.test(file.name || "")) {
     // An SVG may have no size of its own: draw it at 512px so it stays sharp.
     const svg = new DOMParser().parseFromString(await file.text(), "image/svg+xml").documentElement;
     if (svg?.localName === "svg") {
       if (!svg.hasAttribute("viewBox") && parseFloat(svg.getAttribute("width")) > 0 && parseFloat(svg.getAttribute("height")) > 0) svg.setAttribute("viewBox", "0 0 " + parseFloat(svg.getAttribute("width")) + " " + parseFloat(svg.getAttribute("height")));
-      svg.setAttribute("width", "512");
-      svg.setAttribute("height", "512");
+      svg.setAttribute("width", String(ICON_SIZE));
+      svg.setAttribute("height", String(ICON_SIZE));
       source = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
     }
   }
   const url = URL.createObjectURL(source);
-  try {
-    const image = new Image();
-    image.decoding = "async";
-    image.src = url;
-    try { await image.decode(); } catch { throw new Error("This image could not be opened. Try a JPG or PNG."); }
-    const width = image.naturalWidth || 512, height = image.naturalHeight || 512;
-    const side = Math.min(width, height), size = Math.min(512, Math.max(64, side));
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    canvas.getContext("2d").drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
-    const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
-    let blob = await encode("image/webp");
-    if (!blob || blob.type !== "image/webp") blob = await encode("image/png");
-    if (!blob) throw new Error("This image could not be converted. Try a JPG or PNG.");
-    return blob;
-  } finally { URL.revokeObjectURL(url); }
+  const image = new Image();
+  image.decoding = "async";
+  image.src = url;
+  try { await image.decode(); } catch { URL.revokeObjectURL(url); throw new Error("This image could not be opened. Try a JPG or PNG."); }
+  return { image, url, width: image.naturalWidth || ICON_SIZE, height: image.naturalHeight || ICON_SIZE };
+}
+// crop: { zoom, x, y } where zoom 1 fills the square and x/y move the centre, as fractions of the square.
+function drawIcon(canvas, picture, crop) {
+  const size = canvas.width, ctx = canvas.getContext("2d");
+  const scale = size / Math.min(picture.width, picture.height) * crop.zoom;
+  const w = picture.width * scale, h = picture.height * scale;
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(picture.image, (size - w) / 2 + crop.x * size, (size - h) / 2 + crop.y * size, w, h);
+}
+async function encodeIcon(picture, crop) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = ICON_SIZE;
+  drawIcon(canvas, picture, crop);
+  const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
+  let blob = await encode("image/webp");
+  if (!blob || blob.type !== "image/webp") blob = await encode("image/png");
+  if (!blob) throw new Error("This image could not be converted. Try a JPG or PNG.");
+  return blob;
+}
+// Opens the crop dialog; resolves with the cropped icon, or null if cancelled.
+function cropSeasonIcon(picture, season, title) {
+  const dialog = $("seasonIconCropper"), canvas = $("iconCropCanvas"), zoom = $("iconCropZoom");
+  const opener = document.activeElement;
+  const minZoom = Math.min(picture.width, picture.height) / Math.max(picture.width, picture.height);
+  zoom.min = String(Math.round(minZoom * 100) / 100);
+  const crop = { zoom: 1, x: 0, y: 0 };
+  const paint = () => { zoom.value = String(crop.zoom); $("iconCropZoomValue").textContent = Math.round(crop.zoom * 100) + "%"; drawIcon(canvas, picture, crop); };
+  const nudge = (dx, dy) => { crop.x = Math.max(-1, Math.min(1, crop.x + dx)); crop.y = Math.max(-1, Math.min(1, crop.y + dy)); paint(); };
+  $("iconCropTitle").textContent = title || "Crop the icon for " + season.name;
+  dialog.hidden = false;
+  paint();
+  canvas.focus();
+  return new Promise(resolve => {
+    const controller = new AbortController(), on = (element, type, handler) => element.addEventListener(type, handler, { signal: controller.signal });
+    const finish = value => { controller.abort(); dialog.hidden = true; opener?.focus?.({ preventScroll: true }); resolve(value); };
+    on(zoom, "input", () => { crop.zoom = Number(zoom.value); paint(); });
+    on($("iconCropZoomOut"), "click", () => { crop.zoom = Math.max(Number(zoom.min), Math.round((crop.zoom - 0.1) * 100) / 100); paint(); });
+    on($("iconCropZoomIn"), "click", () => { crop.zoom = Math.min(Number(zoom.max), Math.round((crop.zoom + 0.1) * 100) / 100); paint(); });
+    for (const [id, dx, dy] of [["iconCropLeft", -0.03, 0], ["iconCropRight", 0.03, 0], ["iconCropUp", 0, -0.03], ["iconCropDown", 0, 0.03]]) on($(id), "click", () => nudge(dx, dy));
+    on($("iconCropReset"), "click", () => { crop.zoom = 1; crop.x = 0; crop.y = 0; paint(); });
+    on(canvas, "keydown", event => {
+      const step = event.shiftKey ? 0.1 : 0.02;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (moves[event.key]) { event.preventDefault(); nudge(...moves[event.key]); }
+      else if (event.key === "+" || event.key === "=") { event.preventDefault(); $("iconCropZoomIn").click(); }
+      else if (event.key === "-") { event.preventDefault(); $("iconCropZoomOut").click(); }
+    });
+    let drag = null;
+    on(canvas, "pointerdown", event => { drag = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); canvas.classList.add("dragging"); });
+    on(canvas, "pointermove", event => {
+      if (!drag) return;
+      const box = canvas.getBoundingClientRect().width || 1;
+      nudge((event.clientX - drag.x) / box, (event.clientY - drag.y) / box);
+      drag = { x: event.clientX, y: event.clientY };
+    });
+    const stop = () => { drag = null; canvas.classList.remove("dragging"); };
+    on(canvas, "pointerup", stop);
+    on(canvas, "pointercancel", stop);
+    on(canvas, "wheel", event => { event.preventDefault(); crop.zoom = Math.max(Number(zoom.min), Math.min(Number(zoom.max), crop.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08))); paint(); }, { passive: false });
+    on($("iconCropCancel"), "click", () => finish(null));
+    on($("iconCropClose"), "click", () => finish(null));
+    on(dialog, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); finish(null); } });
+    on(dialog, "click", event => { if (event.target === dialog) finish(null); });
+    on($("iconCropSave"), "click", async () => {
+      try { finish(await encodeIcon(picture, crop)); }
+      catch (error) { $("seasonIconStatus").textContent = error.message; finish(null); }
+    });
+  });
 }
 async function saveSeasonIcon(season, file) {
-  if (seasonIconBusy || !canEdit) return;
+  if (seasonIconBusy || seasonLockBusy || !seasonEditingAllowed()) return;
   const status = $("seasonIconStatus");
+  let body = null;
+  if (file) {
+    let picture;
+    try { picture = await loadIconImage(file); }
+    catch (error) { status.textContent = error.message; return; }
+    try { body = await cropSeasonIcon(picture, season); }
+    finally { URL.revokeObjectURL(picture.url); }
+    if (!body) return;
+    if (body.size > 2_000_000) { status.textContent = "This image is too large. Try a smaller one."; return; }
+  }
   seasonIconBusy = true;
   status.textContent = file ? "Saving icon…" : "Removing icon…";
   renderSeasons();
   try {
-    const body = file ? await seasonIconBlob(file) : null;
-    if (body && body.size > 2_000_000) throw new Error("This image is too large. Try a smaller one.");
     const query = new URLSearchParams({ season: season.id, name: season.name });
     const response = await fetch("/api/library/season-icon?" + query, body ? { method: "PUT", headers: { "content-type": body.type }, body } : { method: "DELETE" });
     const data = await response.json().catch(() => ({}));
@@ -844,6 +1241,7 @@ async function saveSeasonIcon(season, file) {
     customLibrary.seasonIcons = { ...(customLibrary.seasonIcons || {}) };
     if (data.icon) customLibrary.seasonIcons[season.id] = data.icon;
     else delete customLibrary.seasonIcons[season.id];
+    customLibrary.seasonDraftChanged = true;
     status.textContent = data.icon ? "Icon saved for " + season.name + "." : "Icon removed from " + season.name + ".";
   } catch (error) {
     status.textContent = error?.message || "The icon could not be saved. Try again.";
@@ -852,12 +1250,219 @@ async function saveSeasonIcon(season, file) {
     renderSeasons();
   }
 }
-$("editSeasonIconsBtn").addEventListener("click", () => {
-  if (!canEdit || seasonIconBusy) return;
-  editingSeasonIcons = !editingSeasonIcons;
-  if (!editingSeasonIcons) $("seasonIconStatus").textContent = "";
+// "Push to live site": lists every change in the draft with a checkbox, so the editor picks what
+// goes live. Unticked changes stay in the draft. Resolves to the chosen change ids, or null.
+const seasonName = id => allSeasons({ deleted: true }).find(season => season.id === id)?.name || id;
+// Sections inside a season: renamed and deleted ones come from the season settings ("<season>/<section>").
+const knownSectionNames = new Map();
+const sectionKey = (seasonId, sectionId) => seasonId + "/" + sectionId;
+function originalSectionName(seasonId, sectionId) {
+  return knownSectionNames.get(sectionKey(seasonId, sectionId))
+    || customLibrary.categories?.find(category => category.id === sectionId)?.name
+    || sectionId.replace(/^custom-category-/u, "").replace(/-[a-z0-9]{6,}$/u, "").replace(/-/gu, " ").replace(/^./u, letter => letter.toUpperCase());
+}
+function sectionName(seasonId, sectionId) {
+  return customLibrary.sectionNames?.[sectionKey(seasonId, sectionId)] || originalSectionName(seasonId, sectionId);
+}
+const sectionDeleted = (seasonId, sectionId) => Boolean(customLibrary.sectionDeleted?.[sectionKey(seasonId, sectionId)]);
+async function saveSection(seasonId, sectionId, change, message) {
+  const status = $("libraryEditStatus");
+  status.textContent = "Saving draft…";
+  try {
+    const data = await seasonRequest("/api/library/section", { seasonId, sectionId, ...change });
+    const key = sectionKey(seasonId, sectionId);
+    if ("name" in change) { customLibrary.sectionNames = { ...(customLibrary.sectionNames || {}) }; if (data.name) customLibrary.sectionNames[key] = data.name; else delete customLibrary.sectionNames[key]; }
+    if ("deleted" in change) { customLibrary.sectionDeleted = { ...(customLibrary.sectionDeleted || {}) }; if (data.deleted) customLibrary.sectionDeleted[key] = true; else delete customLibrary.sectionDeleted[key]; }
+    customLibrary.seasonDraftChanged = true;
+    renderLibrary();
+    $("libraryEditStatus").textContent = message + " Saved as a draft: push it to the live site from Edit seasons.";
+  } catch (error) {
+    status.textContent = error.message || "The change could not be saved. Try again.";
+  }
+}
+function editSectionName(service, header) {
+  const seasonId = selectedSeason;
+  const input = document.createElement("input");
+  input.type = "text"; input.className = "section-title-input"; input.maxLength = 80;
+  input.value = sectionName(seasonId, service.id);
+  input.setAttribute("aria-label", "Section title");
+  const save = document.createElement("button");
+  save.type = "button"; save.className = "button button-gold section-title-save"; save.textContent = "Save";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.className = "button button-outline section-title-save"; cancel.textContent = "Cancel";
+  const form = document.createElement("div");
+  form.className = "section-title-form";
+  form.append(input, save, cancel);
+  header.replaceWith(form);
+  input.focus(); input.select();
+  const done = () => {
+    const value = input.value.replace(/\s+/gu, " ").trim();
+    if (!value) { alert("Type a title for this section."); input.focus(); return; }
+    const original = originalSectionName(seasonId, service.id);
+    void saveSection(seasonId, service.id, { name: value === original ? null : value }, "Section renamed.");
+  };
+  save.onclick = done;
+  cancel.onclick = () => renderLibrary();
+  input.addEventListener("keydown", event => { if (event.key === "Enter") done(); if (event.key === "Escape") renderLibrary(); });
+}
+function sectionTools(service, header) {
+  const tools = document.createElement("div");
+  tools.className = "section-tools";
+  const rename = document.createElement("button");
+  rename.type = "button"; rename.className = "section-tool"; rename.textContent = "Rename";
+  rename.setAttribute("aria-label", "Rename the section " + sectionName(selectedSeason, service.id));
+  rename.onclick = () => editSectionName(service, header.parentElement);
+  const remove = document.createElement("button");
+  remove.type = "button"; remove.className = "section-tool section-tool-danger"; remove.textContent = "Delete section";
+  remove.setAttribute("aria-label", "Delete the section " + sectionName(selectedSeason, service.id));
+  remove.onclick = () => {
+    if (!confirm("Delete the section \u201c" + sectionName(selectedSeason, service.id) + "\u201d? Its hymns are hidden with it. You can restore it later.")) return;
+    void saveSection(selectedSeason, service.id, { deleted: true }, "Section deleted.");
+  };
+  tools.append(rename, remove);
+  return tools;
+}
+function describeSeasonChange(change) {
+  if (change.kind === "cantorPhoto") { const who = cantorDisplay(change.cantor); return { title: !change.after ? "Remove the photo of " + who : change.before ? "Change the photo of " + who : "Add a photo of " + who, detail: "Cantor's Corner" }; }
+  if (change.kind === "cantorName") {
+    const original = cantorOriginal(change.cantor);
+    if (!original) return { title: change.after ? (change.before ? "Rename the cantor " + change.before + " to " + change.after : "Add the cantor " + change.after) : "Remove the cantor " + change.before, detail: "Cantor's Corner" };
+    return { title: change.after ? "Rename the cantor " + (change.before || original) + " to " + change.after : "Change the cantor " + change.before + " back to " + original, detail: "Cantor's Corner" };
+  }
+  if (change.kind === "cantorOrder") return { title: "New cantor order", detail: "Cantor's Corner · " + change.after.slice(0, 4).map(cantorDisplay).join(", ") + (change.after.length > 4 ? "…" : "") };
+  if (change.kind === "cantorDelete") return change.after
+    ? { title: "Delete the cantor " + cantorDisplay(change.cantor), detail: "Hidden from Cantor's Corner and the hymns. It can be restored." }
+    : { title: "Restore the cantor " + cantorDisplay(change.cantor), detail: "Shown in Cantor's Corner again" };
+  const name = seasonName(change.seasonId);
+  if (change.kind === "icon") return { title: !change.after ? "Remove the icon from " + name : change.before ? "Change the icon of " + name : "Add an icon to " + name };
+  if (change.kind === "addSection") return { title: "New section: " + change.name + " (" + name + ")", detail: "A new section on the live site." };
+  if (change.kind === "sectionName") {
+    const original = originalSectionName(change.seasonId, change.sectionId);
+    return { title: change.after ? "Rename the section " + (change.before || original) + " to " + change.after : "Change the section " + change.before + " back to " + original, detail: name };
+  }
+  if (change.kind === "sectionDelete") return change.after
+    ? { title: "Delete the section " + sectionName(change.seasonId, change.sectionId), detail: name + " · hidden from the live site with its hymns. It can be restored." }
+    : { title: "Restore the section " + sectionName(change.seasonId, change.sectionId), detail: name + " · shown on the live site again" };
+  if (change.kind === "add") return { title: "New season: " + (change.name || name), detail: "A new season on the live site. It shows Coming Soon! until it is unlocked." };
+  if (change.kind === "name") return { title: change.after ? "Rename " + (change.before || originalSeasonName(change.seasonId)) + " to " + change.after : "Change " + change.before + " back to " + originalSeasonName(change.seasonId) };
+  if (change.kind === "delete") return change.after
+    ? { title: "Delete " + name, detail: "Hidden from the live site with its hymns. It can be restored." }
+    : { title: "Restore " + name, detail: "Shown on the live site again" };
+  if (change.kind === "lock") {
+    const locked = change.after === null ? !DEFAULT_PUBLIC_SEASONS.has(change.seasonId) : change.after;
+    return { title: locked ? "Lock " + name : "Unlock " + name, detail: locked ? "Shows Coming Soon! on the live site" : "Open to everyone on the live site" };
+  }
+  const shown = change.after.filter(id => !customLibrary.seasonDeleted?.[id]);
+  const names = shown.slice(0, 4).map(seasonName).join(", ") + (shown.length > 4 ? "…" : "");
+  return { title: "New season order", detail: names };
+}
+function seasonChangeItem(change) {
+  const item = document.createElement("li");
+  const label = document.createElement("label");
+  label.className = "season-change";
+  const box = document.createElement("input");
+  box.type = "checkbox"; box.checked = true; box.value = change.id;
+  const text = document.createElement("span");
+  text.className = "season-change-text";
+  const { title, detail } = describeSeasonChange(change);
+  const strong = document.createElement("strong"); strong.textContent = title; text.append(strong);
+  if (detail) { const small = document.createElement("small"); small.textContent = detail; text.append(small); }
+  label.append(box, text);
+  if (change.kind === "icon") {
+    const preview = document.createElement("span");
+    preview.className = "season-change-icons";
+    preview.setAttribute("aria-hidden", "true");
+    for (const [src, cls] of [[change.before, "before"], [change.after, "after"]]) {
+      if (!src && cls === "before" && !change.after) continue;
+      if (cls === "after" && change.before) preview.append(Object.assign(document.createElement("span"), { className: "season-change-arrow", textContent: "→" }));
+      const slot = document.createElement("span");
+      slot.className = "season-change-icon " + cls;
+      if (src) slot.append(Object.assign(document.createElement("img"), { src, alt: "" }));
+      else slot.textContent = "—";
+      if (src || cls === "after") preview.append(slot);
+    }
+    label.append(preview);
+  }
+  item.append(label);
+  return item;
+}
+function askPushSeasons() {
+  const dialog = $("seasonPublishDialog"), opener = document.activeElement;
+  const items = $("seasonChangeItems"), all = $("seasonChangeAll"), push = $("seasonPublishLive"), error = $("seasonPublishError");
+  items.replaceChildren(); error.hidden = true; all.checked = true; all.indeterminate = false;
+  $("seasonChangeList").open = true;
+  $("seasonChangeSummary").textContent = "Loading changes…";
+  push.disabled = true; push.textContent = "Push to live site";
+  dialog.hidden = false;
+  $("seasonPublishDraft").focus();
+  const boxes = () => [...items.querySelectorAll("input[type=checkbox]")];
+  const update = () => {
+    const list = boxes(), chosen = list.filter(box => box.checked).length;
+    $("seasonChangeSummary").textContent = list.length ? chosen + " of " + list.length + " changes selected" : "No changes to push";
+    all.checked = list.length > 0 && chosen === list.length;
+    all.indeterminate = chosen > 0 && chosen < list.length;
+    all.disabled = !list.length;
+    push.disabled = chosen === 0;
+    push.textContent = chosen === 1 ? "Push 1 change to live site" : chosen > 1 ? "Push " + chosen + " changes to live site" : "Push to live site";
+  };
+  fetch("/api/library/season-changes").then(async response => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The changes could not be loaded. Try again.");
+    items.replaceChildren(...data.changes.map(seasonChangeItem));
+    if (!data.changes.length) customLibrary.seasonDraftChanged = false;
+    update();
+    push.focus();
+  }).catch(err => { $("seasonChangeSummary").textContent = "No changes to push"; error.textContent = err.message; error.hidden = false; });
+  return new Promise(resolve => {
+    const controller = new AbortController(), on = (element, type, handler) => element.addEventListener(type, handler, { signal: controller.signal });
+    const finish = value => { controller.abort(); dialog.hidden = true; opener?.focus?.({ preventScroll: true }); resolve(value); };
+    on(items, "change", update);
+    on(all, "change", () => { for (const box of boxes()) box.checked = all.checked; update(); });
+    on(push, "click", () => { const ids = boxes().filter(box => box.checked).map(box => box.value); if (ids.length) finish(ids); });
+    on($("seasonPublishDraft"), "click", () => finish(null));
+    on($("seasonPublishClose"), "click", () => finish(null));
+    on(dialog, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); finish(null); } });
+    on(dialog, "click", event => { if (event.target === dialog) finish(null); });
+  });
+}
+async function publishSeasons(action, changes) {
+  if (seasonLockBusy || seasonIconBusy || !seasonEditingAllowed()) return;
+  if (action === "discard" && !confirm("Throw away the season changes that aren't on the live site? The seasons go back to how the live site shows them.")) return;
+  const status = $("seasonIconStatus");
+  seasonLockBusy = true;
+  status.textContent = action === "discard" ? "Discarding draft…" : "Pushing to the live site…";
   renderSeasons();
+  try {
+    const data = await seasonRequest("/api/library/season-publish", changes ? { action, changes } : { action });
+    customLibrary.seasonDraftChanged = Boolean(data.remaining);
+    if (action === "discard") status.textContent = "Draft discarded.";
+    else if (data.remaining) status.textContent = (data.pushed === 1 ? "1 change is" : data.pushed + " changes are") + " now on the live site. " + (data.remaining === 1 ? "1 change stays" : data.remaining + " changes stay") + " in the draft.";
+    else status.textContent = "Season changes are now on the live site.";
+    if (action === "discard") await refreshLibraryState(true);
+  } catch (error) {
+    status.textContent = error?.message || "The change could not be saved. Try again.";
+  } finally {
+    seasonLockBusy = false;
+    renderSeasons();
+    // Other pages (Cantor's Corner) refresh their own Push button.
+    document.dispatchEvent(new Event("mm:season-draft"));
+  }
+}
+async function offerPushSeasons() {
+  const ids = await askPushSeasons();
+  if (ids) await publishSeasons("publish", ids);
+  else if (customLibrary.seasonDraftChanged) $("seasonIconStatus").textContent = "Saved as a draft. It isn't on the live site yet.";
+  else renderSeasons();
+}
+$("editSeasonIconsBtn").addEventListener("click", async () => {
+  if (!seasonEditingAllowed() || seasonIconBusy || seasonLockBusy) return;
+  if (!editingSeasonIcons) { editingSeasonIcons = true; $("seasonIconStatus").textContent = ""; renderSeasons(); return; }
+  editingSeasonIcons = false;
+  renderSeasons();
+  if (customLibrary.seasonDraftChanged) await offerPushSeasons();
 });
+$("seasonDraftPush").addEventListener("click", () => { if (!seasonLockBusy && !seasonIconBusy) void offerPushSeasons(); });
+$("seasonDraftDiscard").addEventListener("click", () => { void publishSeasons("discard"); });
 $("seasonIconInput").addEventListener("change", event => {
   const file = event.target.files?.[0], season = seasonIconTarget;
   seasonIconTarget = null;
@@ -895,19 +1500,25 @@ function renderLibrary() {
   $("editLibraryBtn").setAttribute("aria-label", edit ? "Done editing hymn boxes" : "Edit hymn boxes");
   $("editLibraryLabel").textContent = edit ? "Done" : "Edit";
   $("libraryEditHelp").hidden = !edit;
-  const services = inFolder ? [{ id: "doxologies", name: "Doxologies", hymns: doxologies }] : seasonServices.filter(service => !(service.id === "doxologies" && service.replacesDoxologies));
+  const allServices = inFolder ? [{ id: "doxologies", name: "Doxologies", hymns: doxologies }] : seasonServices.filter(service => !(service.id === "doxologies" && service.replacesDoxologies));
+  for (const service of allServices) knownSectionNames.set(sectionKey(selectedSeason, service.id), service.name);
+  const sectionEditing = edit && !inFolder && customLibrary.seasonEditing && customLibrary.editingHere !== false;
+  const removedSections = inFolder ? [] : allServices.filter(service => sectionDeleted(selectedSeason, service.id));
+  const services = allServices.filter(service => !removedSections.includes(service));
   for (const service of services) {
     const visible = service.hymns.filter(h => !hymnLibraryState[h.id]?.removed && (edit || readerLibraryHymn(h))).map((h, index) => ({ h, index, order: hymnLibraryState[h.id]?.[inFolder ? "folderOrder" : "order"] }));
     visible.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || a.index - b.index);
     const matches = visible.map(row => row.h).filter(h => displayHymnName(h).toLocaleLowerCase().includes(query));
     const showFolder = !inFolder && selectedSeason === "annual" && service.id === "matins-11" && (!query || "doxologies".includes(query) || doxologies.some(h => h.name.toLocaleLowerCase().includes(query)));
-    if (!matches.length && !showFolder) continue;
+    // While editing, an empty section still shows so a new one can be renamed or deleted.
+    if (!matches.length && !showFolder && !(sectionEditing && !query && !service.hymns.length)) continue;
     const combinedOffices = !inFolder && selectedSeason === "annual" && /^(Vespers|Matins)$/iu.test(service.name);
     const group = combinedOffices && officesGroup ? officesGroup : document.createElement("section");
     group.className = "service-group";
     const header = document.createElement("h3");
     header.className = "service-name";
-    header.textContent = combinedOffices ? "Vespers and Matins" : edit ? service.name : service.name.replace(/^Recordings · /u, "");
+    const shownName = sectionName(selectedSeason, service.id);
+    header.textContent = combinedOffices ? "Vespers and Matins" : edit ? shownName : shownName.replace(/^Recordings · /u, "");
     const grid = document.createElement("div");
     grid.className = "hymn-grid";
     for (const h of matches) {
@@ -997,9 +1608,40 @@ function renderLibrary() {
       // Keep each source category's reorder controls bound to its own hymns.
       grid.style.display = "contents";
       officesGrid.append(grid);
+    } else if (sectionEditing) {
+      const bar = document.createElement("div");
+      bar.className = "section-head";
+      bar.append(header, sectionTools(service, header));
+      group.append(bar, grid);
+      list.append(group);
     } else {
       group.append(header, grid);
       list.append(group);
+    }
+  }
+  if (sectionEditing) {
+    const add = document.createElement("button");
+    add.type = "button"; add.className = "button button-outline section-add"; add.textContent = "+ Add section";
+    add.onclick = () => openLibraryDialog("category", selectedSeason);
+    list.append(add);
+    if (removedSections.length) {
+      const panel = document.createElement("details");
+      panel.className = "removed-sections";
+      const summary = document.createElement("summary");
+      summary.textContent = "Deleted sections (" + removedSections.length + ")";
+      panel.append(summary);
+      for (const service of removedSections) {
+        const row = document.createElement("div");
+        row.className = "removed-section";
+        const label = document.createElement("span");
+        label.textContent = sectionName(selectedSeason, service.id);
+        const restore = document.createElement("button");
+        restore.type = "button"; restore.className = "section-tool"; restore.textContent = "Restore";
+        restore.onclick = () => void saveSection(selectedSeason, service.id, { deleted: false }, "Section restored.");
+        row.append(label, restore);
+        panel.append(row);
+      }
+      list.append(panel);
     }
   }
   if (!count && !folderShown) {
@@ -1010,6 +1652,11 @@ function renderLibrary() {
   }
   $("hymnCount").textContent = String(count);
   $("seasonTitle").textContent = inFolder ? "Doxologies" : allSeasons().find(s => s.id === selectedSeason)?.name || "Hymns";
+  // The season's icon beside its title: the same saved icon as its card on the home page.
+  const titleIcon = $("seasonTitleIcon"), iconUrl = inFolder ? null : customLibrary.seasonIcons?.[selectedSeason];
+  titleIcon.hidden = !iconUrl;
+  if (iconUrl && titleIcon.firstElementChild.getAttribute("src") !== iconUrl) titleIcon.firstElementChild.src = iconUrl;
+  fitSeasonTitle();
   $("libraryEyebrow").textContent = inFolder ? "Annual · Matins" : "Season";
   $("librarySummary").textContent = inFolder ? "Choose an individual doxology." : count + " hymns";
   $("libraryBack").href = inFolder ? "#/season/annual" : "#/seasons";
@@ -1039,22 +1686,21 @@ async function moveLibraryCard(hymns, draggedId, targetId, inFolder) {
     Array.from($("hymnList").querySelectorAll("[data-hymn-id]")).find(item => item.dataset.hymnId === draggedId)?.querySelector(".hymn-drag-handle")?.focus({ preventScroll: true });
   }
 }
-function bindTouchCardDrag(handle, item, grid, move) {
+function bindTouchCardDrag(handle, item, grid, move, { selector = ".hymn-card[data-hymn-id]", key = "hymnId", busy = () => librarySaving } = {}) {
   let start = null, targetId = null, dragging = false;
-  const clear = () => { start = null;targetId = null;dragging = false;item.classList.remove("dragging");grid.querySelectorAll(".drop-target").forEach(card => card.classList.remove("drop-target")); };
+  const clear = () => { dragEdgeScroll.stop();start = null;targetId = null;dragging = false;item.classList.remove("dragging");grid.querySelectorAll(".drop-target").forEach(card => card.classList.remove("drop-target")); };
   handle.addEventListener("pointerdown", event => {
-    if (event.pointerType === "mouse" || librarySaving) return;
+    if (event.pointerType === "mouse" || busy()) return;
     start = [event.clientX,event.clientY];handle.setPointerCapture(event.pointerId);
   });
   handle.addEventListener("pointermove", event => {
     if (!start) return;
     if (!dragging && Math.hypot(event.clientX-start[0],event.clientY-start[1]) < 8) return;
     dragging = true;item.classList.add("dragging");
-    const card = document.elementFromPoint(event.clientX,event.clientY)?.closest(".hymn-card[data-hymn-id]");
-    targetId = card && grid.contains(card) && card !== item ? card.dataset.hymnId : null;
+    const card = document.elementFromPoint(event.clientX,event.clientY)?.closest(selector);
+    targetId = card && grid.contains(card) && card !== item ? card.dataset[key] : null;
     grid.querySelectorAll(".drop-target").forEach(other => other.classList.toggle("drop-target", other === card && Boolean(targetId)));
-    if (event.clientY < 70) window.scrollBy(0,-18);
-    else if (event.clientY > innerHeight-70) window.scrollBy(0,18);
+    dragEdgeScroll.update(event.clientY);
   });
   handle.addEventListener("pointerup", () => { const target = targetId;clear();if (target) void move(target); });
   handle.addEventListener("pointercancel", clear);
@@ -1204,6 +1850,7 @@ function safeHazzat(html, h) {
   let index = 0;
   const markSizes = [];
   const noteRuns = [];
+  const noteSymbols = [];
   let line = document.createElement("div");
   line.className = "hazzat-line";
   output.append(line);
@@ -1244,7 +1891,7 @@ function safeHazzat(html, h) {
         const glyphs = document.createElement("span");
         glyphs.className = className;
         glyphs.textContent = token;
-        if (className === "HazzatFont") noteRuns[position] = hazzatRuns(token);
+        if (className === "HazzatFont") ({ runs: noteRuns[position], symbols: noteSymbols[position] } = hazzatNotes(token));
         mark.append(glyphs);
         mark.addEventListener("click", () => {
           if (!aligning && Number.isFinite(h.hazzatTimings?.[position])) practiceFrom(h, position, h.hazzatTimings[position]);
@@ -1264,6 +1911,7 @@ function safeHazzat(html, h) {
   for (const child of source.childNodes) walk(child, output);
   h.hazzatMarkSizes = markSizes;
   h.hazzatNoteRuns = noteRuns;
+  h.hazzatNoteSymbols = noteSymbols;
   const rows = [...output.children];
   output.replaceChildren();
   const stacks = [];
@@ -1409,7 +2057,8 @@ function renderReader() {
     return;
   }
   $("timingBtn").disabled = $("exportBtn").disabled = false;
-  $("hymnCategory").textContent = h.category || "Hymn";
+  const section = seasonServices.find(service => service.hymns.includes(h));
+  $("hymnCategory").textContent = section && h.season ? sectionName(h.season, section.id).replace(/^Recordings · /u, "") : h.category || "Hymn";
   $("hymnTitle").textContent = displayHymnName(h);
   const englishText = hymnText(h);
   const copticText = hymnCopticText(h);
@@ -1418,34 +2067,46 @@ function renderReader() {
   const hasHazzat = Boolean(h.hazzatPages?.length || (notation || "").replace(/<[^>]*>/gu, "").replace(/&nbsp;/giu, " ").trim() || (typeof h.hazzat === "string" && h.hazzat.trim()));
   const hasRecording = Object.keys(players).some(kind => audioFor(h, kind));
   const editing = canEdit && workspace.classList.contains("editing");
+  // The editor chooses which views a hymn offers; while editing, every view it has stays open.
+  const viewsChoice = hymnLibraryState[h.id]?.views;
+  const offerWords = hasWords && (editing || viewsChoice !== "hazzat" || !hasHazzat);
+  const offerHazzat = hasHazzat && (editing || viewsChoice !== "text" || !hasWords);
   if (openingViewPending) {
     const opening = openingView(hasHazzat, copticText, englishText);
     view = opening.view;
     if (opening.textLanguage) textLanguage = opening.textLanguage;
   }
-  if (view === "words" && !hasWords) view = hasHazzat ? "hazzat" : "recording";
-  else if (view === "hazzat" && !hasHazzat) view = hasWords ? "words" : "recording";
+  if (view === "words" && !offerWords) view = offerHazzat ? "hazzat" : "recording";
+  else if (view === "hazzat" && !offerHazzat) view = offerWords ? "words" : "recording";
   else if (view === "recording" && (hasWords || hasHazzat)) view = hasWords ? "words" : "hazzat";
   if (view === "recording") aligning = false;
   $("hymnSubtitle").textContent = !hasWords && !hasHazzat
     ? editing && hasRecording ? "Recording available. Words and Hazzat have not been added yet." : "Words and Hazzat have not been added yet."
     : hasRecording ? editing ? "Play from the top, or tap a timed part to start there. The current part lights up as it plays." : "Tap a timed part to listen. The current part lights up as it plays." : "";
   $("readerToolbar").hidden = !hasWords && !hasHazzat;
-  $("wordsTab").hidden = !hasWords;
-  $("hazzatTab").hidden = !hasHazzat;
+  $("wordsTab").hidden = !offerWords;
+  $("hazzatTab").hidden = !offerHazzat;
+  // The Text | Hazzat switch only shows on a hymn that offers both.
+  $("wordsTab").parentElement.hidden = !(offerWords && offerHazzat);
+  fillHymnSettings(h);
   $("wordsTab").classList.toggle("active", view === "words");
   $("hazzatTab").classList.toggle("active", view === "hazzat");
   $("wordsTab").setAttribute("aria-selected", String(view === "words"));
   $("hazzatTab").setAttribute("aria-selected", String(view === "hazzat"));
+  // The words that play along are Coptic when it's shown, otherwise English.
+  const copticShown = copticText.trim() && shownLanguages.coptic, englishShown = englishText.trim() && shownLanguages.english;
+  if (!aligning) textLanguage = copticShown ? "coptic" : englishShown ? "english" : copticText.trim() ? "coptic" : "english";
   if (textLanguage === "english" && !englishText.trim()) textLanguage = "coptic";
   if (textLanguage === "coptic" && !copticText.trim()) textLanguage = "english";
-  $("textLanguageWrap").hidden = view !== "words" || !englishText.trim() || !copticText.trim();
-  $("englishLanguageBtn").hidden = !englishText.trim();
-  $("copticLanguageBtn").hidden = !copticText.trim();
-  $("englishLanguageBtn").disabled = !englishText.trim();
-  $("copticLanguageBtn").disabled = !copticText.trim();
-  $("englishLanguageBtn").setAttribute("aria-pressed", String(textLanguage === "english"));
-  $("copticLanguageBtn").setAttribute("aria-pressed", String(textLanguage === "coptic"));
+  const arabicAvailable = hymnArabicText(h).split("\n").some(line => line.trim());
+  const chips = { coptic: Boolean(copticText.trim()), copticEnglish: Boolean(copticText.trim()), english: Boolean(englishText.trim()), arabic: arabicAvailable };
+  for (const [language, present] of Object.entries(chips)) {
+    const chip = $(language + "LanguageBtn");
+    chip.hidden = !present;
+    chip.setAttribute("aria-pressed", String(Boolean(shownLanguages[language])));
+    chip.disabled = language === "copticEnglish" && !shownLanguages.coptic;
+  }
+  $("textLanguageWrap").hidden = view !== "words" || Object.values(chips).filter(Boolean).length < 2;
   $("hazzatRecordingLabel").textContent = hasHazzat ? "Hazzat recording" : "Recording";
   showPlayer(visiblePlayerKind(h));
   if (view === "hazzat") {
@@ -1490,10 +2151,14 @@ function renderReader() {
     const copticLines = copticText.split("\n");
     const choice = textLanguage;
     // Arabic comes from the library text, paragraph by paragraph; show it only while it still lines up.
-    const arabicLines = catalogText(h, "arabic").split("\n");
+    const arabicLines = hymnArabicText(h).split("\n");
     const lineCount = Math.max(englishLines.length, copticLines.length);
-    const hasArabic = arabicLines.length === lineCount && arabicLines.some(line => line.trim());
-    const columns = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+    // An editor's own Arabic is shown line by line; library Arabic only while it still lines up.
+    const hasArabic = arabicLines.some(line => line.trim()) && (Boolean(h.arabicTextOverride) || arabicLines.length === lineCount);
+    const available = [copticText.trim() && "coptic", englishText.trim() && "english", hasArabic && "arabic"].filter(Boolean);
+    let columns = available.filter(column => shownLanguages[column]);
+    if (!columns.length) columns = available.slice(0, 1);
+    const showCopticEnglish = columns.includes("coptic") && shownLanguages.copticEnglish;
     const columnTemplate = columns.map(column => column === "coptic" ? "minmax(0,1.25fr)" : "minmax(0,1fr)").join(" ");
     block.style.setProperty("--word-columns", columnTemplate);
     const head = document.createElement("div");
@@ -1503,7 +2168,7 @@ function renderReader() {
     for (const column of columns) {
       const label = document.createElement("span");
       label.className = "words-column-label words-column-" + column;
-      label.textContent = column === "coptic" ? "Coptic" : column === "english" ? "English" : "Arabic";
+      label.textContent = column === "coptic" ? (showCopticEnglish ? "Coptic · Coptic English" : "Coptic") : column === "english" ? "English" : "Arabic";
       head.append(label);
     }
     if (columns.length > 1) content.append(head);
@@ -1513,9 +2178,22 @@ function renderReader() {
       if (language === "coptic" && h.textEncoding === "unicode") cell.classList.add("coptic-unicode");
       cell.lang = language === "coptic" ? "cop" : language === "arabic" ? "ar" : "en";
       if (language === "arabic") cell.dir = "rtl";
-      cell.textContent = line.trim();
+      if (language === "coptic" && showCopticEnglish) {
+        const sounded = copticEnglishWords(h, staticLineIndex, line);
+        words(line).forEach((word, index) => {
+          const stack = document.createElement("span");
+          stack.className = "word-stack";
+          const glyphs = document.createElement("span");
+          glyphs.textContent = word;
+          const english = document.createElement("span");
+          english.className = "word-ce"; english.lang = "en"; english.textContent = sounded[index] || "";
+          stack.append(glyphs, english);
+          cell.append(stack, " ");
+        });
+      } else cell.textContent = line.trim();
       return cell;
     };
+    let staticLineIndex = 0;
     let englishIndex = 0;
     let copticIndex = 0;
     const addRow = (holder, line, language, firstWord, otherFirstWord, lineIndex) => {
@@ -1526,6 +2204,8 @@ function renderReader() {
       row.lang = language === "coptic" ? "cop" : "en";
       row.dataset.position = String(firstWord);
       let index = firstWord;
+      const sounded = language === "coptic" && showCopticEnglish ? copticEnglishWords(h, lineIndex, line) : null;
+      if (sounded) row.classList.add("with-coptic-english");
       for (const word of words(line)) {
         const position = index++;
         const button = document.createElement("button");
@@ -1541,7 +2221,16 @@ function renderReader() {
           }
           activateTiming(h, key, position);
         });
-        row.append(button, document.createTextNode(" "));
+        if (sounded) {
+          // Coptic English sits under its Coptic word.
+          const stack = document.createElement("span");
+          stack.className = "word-stack";
+          const english = document.createElement("span");
+          english.className = "word-ce"; english.lang = "en"; english.setAttribute("aria-hidden", "true");
+          english.textContent = sounded[position - firstWord] || "";
+          stack.append(button, english);
+          row.append(stack, document.createTextNode(" "));
+        } else row.append(button, document.createTextNode(" "));
       }
       if (index === firstWord) return;
       row.setAttribute("role", "button");
@@ -1570,6 +2259,7 @@ function renderReader() {
       pair.className = "bilingual-pair";
       if (columns.some(column => lines[column].trim())) {
         // The language chosen above is the one that plays along; the others sit beside it as plain text.
+        staticLineIndex = i;
         for (const column of columns) {
           if (column === choice && lines[column].trim()) addRow(pair, lines[column], column, column === "coptic" ? copticIndex : englishIndex, column === "coptic" ? englishIndex : copticIndex, i);
           else pair.append(staticCell(lines[column], column));
@@ -1711,6 +2401,8 @@ function selectHymn(id) {
   const h = current();
   $("textInput").value = h?.textOverride || "";
   $("copticInput").value = h?.copticTextOverride || "";
+  $("arabicInput").value = h?.arabicTextOverride || "";
+  $("copticEnglishInput").value = h?.copticEnglishOverride || "";
   $("notationInput").value = notationForEditor(h?.notationHtml || "");
   const track = h && (h.trackMeta || chosenAudio.get(h.id) || audioMatches[h.id]);
   for (const kind of Object.keys(players)) setPlayerSource(h, kind);
@@ -1724,17 +2416,22 @@ function showScreen(name) {
   $("hymnsView").hidden = name !== "hymns";
   $("projectsView").hidden = name !== "projects";
   $("updatesView").hidden = name !== "updates";
+  $("syncView").hidden = name !== "sync";
+  $("pageView").hidden = name !== "page";
   $("readerView").hidden = name !== "reader";
   if (name !== "reader") {
     hidePlayer();
     clipEnd = null;
     aligning = false;
     workspace.classList.remove("editing");
-    $("timingBtn").textContent = "Edit hymn";
+    $("timingLabel").textContent = "Edit hymn";
   }
   window.scrollTo(0, 0);
 }
+// Address changes before the library has loaded are handled once it has (load calls route itself).
+let routeReady = false;
 async function route() {
+  if (!routeReady) return;
   const sequence = ++routeSequence;
   editingLibrary = false;
   $("libraryEditStatus").textContent = "";
@@ -1745,8 +2442,8 @@ async function route() {
     void saveDraft(pending);
   }
   const path = decodeURIComponent(location.hash.slice(2));
-  const requestedSeason = path.startsWith("season/") ? path.slice(7) : path.startsWith("hymn/") ? path.split("/")[1] : null;
-  if (!canEdit && requestedSeason && !["annual", "kiahk"].includes(requestedSeason)) {
+  const requestedSeason = path.startsWith("season/") ? path.slice(7) : path.startsWith("hymn/") || path.startsWith("folder/") ? path.split("/")[1] : null;
+  if (!canEdit && requestedSeason && !seasonIsPublic(requestedSeason)) {
     location.hash = "#/seasons";
     showScreen("seasons");
     return;
@@ -1756,6 +2453,12 @@ async function route() {
     if (!canEdit) { location.hash = "#/seasons"; return; }
     showScreen("projects");
     await loadProjects();
+    return;
+  }
+  if (path === "sync" || path.startsWith("sync/")) {
+    if (!canEdit || !customLibrary.liveSync) { location.hash = "#/seasons"; return; }
+    showScreen("sync");
+    await globalThis.LiveSync?.show(path.slice(5));
     return;
   }
   if (path === "updates" || path === "updates/pending") {
@@ -1786,8 +2489,12 @@ async function route() {
     if (!allHymns().some(h => h.id === id)) { location.hash = "#/season/" + season; return; }
     selectHymn(id);
     showScreen("reader");
+    const pushLink = $("pushHymnBtn");
+    pushLink.hidden = !(canEdit && customLibrary.liveSync);
+    pushLink.href = "#/sync/" + encodeURIComponent(selectedId || "");
     return;
   }
+  if (globalThis.SitePages?.route(path)) return;
   location.hash = "#/seasons";
 }
 function renderRecordingPicker(h, selected) {
@@ -1828,16 +2535,18 @@ function applyProject(h, project) {
   h.notationHtml = project.notationHtml || "";
   h.textOverride = project.textContent || "";
   h.copticTextOverride = project.copticText || "";
+  h.arabicTextOverride = project.arabicText || "";
+  h.copticEnglishOverride = project.copticEnglishText || "";
   h.notationKey = project.notationKey || "";
   h.repeatSections = project.repeatSections || [];
   h.recordingClips = project.recordingClips || {};
-  h.recordingCantors = project.recordingCantors || {};
   h.hazzatPages = project.hazzatPages || [];
   h.projectStatus = project.status;
   if (h.id !== selectedId) return;
-  for (const kind of Object.keys(players)) renderCantor(h, kind);
   $("textInput").value = h.textOverride;
   $("copticInput").value = h.copticTextOverride;
+  $("arabicInput").value = h.arabicTextOverride;
+  $("copticEnglishInput").value = h.copticEnglishOverride;
   $("notationInput").value = notationForEditor(h.notationHtml);
   renderClipControls(h);
   for (const kind of Object.keys(players)) if (players[kind].getAttribute("src") !== audioFor(h, kind)) setPlayerSource(h, kind);
@@ -1888,7 +2597,8 @@ async function saveDraft(h = current()) {
         title: h.name, season: h.season, service: h.category, repeatSections: h.repeatSections || [],
         timings: h.timings || [], copticTimings: h.copticTimings || [], hazzatTimings: h.hazzatTimings || [], hazzatLineTimings: h.hazzatLineTimings || [],
         recordingUrl: audioFor(h), englishRecordingUrl: audioFor(h, "english"), copticRecordingUrl: audioFor(h, "coptic"), notationHtml: h.notationHtml || "", notationKey: h.notationKey || "",
-        textContent: h.textOverride || "", copticText: h.copticTextOverride || ""
+        textContent: h.textOverride || "", copticText: h.copticTextOverride || "",
+        arabicText: h.arabicTextOverride || "", copticEnglishText: h.copticEnglishOverride || ""
       })
     });
     const data = await readProjectResponse(response);
@@ -1939,25 +2649,34 @@ async function uploadProjectFile(kind, file, section = "hazzat") {
   editorControls.forEach(control => { control.dataset.uploadDisabled = String(control.disabled); control.disabled = true; });
   $("projectState").textContent = "Uploading " + (kind === "audio" ? "recording" : "Hazzat") + "…";
   try {
-    // Read who sang it from the file's own label (artist tag) or its name, so the label is saved with the upload.
-    let cantorParam = "";
-    if (kind === "audio") {
-      const tag = await globalThis.CantorTags?.readCantorFromFile(file, cantorCatalog.cantors || []);
-      if (tag?.name) {
-        const name = globalThis.CantorTags.canonicalCantor(tag.name, cantorCatalog.cantors || []);
-        cantorParam = "&cantor=" + encodeURIComponent(name);
-        $("projectState").textContent = "Uploading recording (cantor: " + name + ", from the file’s " + tag.from + ")…";
-      }
-    }
-    const response = await fetch("/api/upload/" + kind + "?hymnId=" + encodeURIComponent(h.id) + "&section=" + encodeURIComponent(section) + cantorParam, {
+    const response = await fetch("/api/upload/" + kind + "?hymnId=" + encodeURIComponent(h.id) + "&section=" + encodeURIComponent(section), {
       method: "PUT", headers: { "content-type": file.type || "application/octet-stream" }, body: file
     });
     const data = await readProjectResponse(response);
     if (!response.ok) throw new Error(data.error || "Upload failed.");
     applyProject(h, data.project);
     void globalThis.AlignmentReview?.load(h);
+    if (kind === "audio") await fillCantorFromFile(h, file, section);
   } catch (error) { $("projectState").textContent = error.message || "Upload failed. Try again."; }
   finally { editorControls.forEach(control => { control.disabled = control.dataset.uploadDisabled === "true"; delete control.dataset.uploadDisabled; }); }
+}
+// After a recording upload, read who sings it from the file's own label (or its name) and put it in the
+// hymn's empty Text or Hazzat cantor box. A name already in the box is kept; the editor is told if they differ.
+async function fillCantorFromFile(h, file, section) {
+  await loadCantorCatalog();
+  const tag = await globalThis.CantorTags?.readCantorFromFile(file, cantorCatalog.cantors || []);
+  if (!tag?.name) return;
+  const name = globalThis.CantorTags.canonicalCantor(tag.name, cantorCatalog.cantors || []);
+  const part = section === "hazzat" ? "hazzat" : "text", state = hymnLibraryState[h.id] || {};
+  const changes = cantorFill(state, part === "hazzat" ? { hazzat: name } : { text: name });
+  const status = $("hymnSettingsStatus");
+  if (!changes.length) {
+    const current = part === "hazzat" ? state.hazzatCantor || state.cantor : state.cantor;
+    if (current && cantorKeyOf(current) !== cantorKeyOf(name) && status) status.textContent = "The uploaded file says it is sung by " + name + ". The " + (part === "hazzat" ? "Hazzat" : "Text") + " cantor box still says " + current + ".";
+    return;
+  }
+  for (const change of changes) await saveHymnSetting({ action: "cantor", ...change }, (change.part === "hazzat" ? "Hazzat" : "Text") + " cantor set to " + name + ", from the file’s " + tag.from + ". It shows on the live site too.");
+  if (h.id === selectedId) fillHymnSettings(h);
 }
 let pdfJsPromise = null;
 async function pdfJs() {
@@ -2233,12 +2952,6 @@ async function start() {
     seasonIndex = await indexResponse.json();
     audioMatches = await matchesResponse.json();
     recordingsBySeason = await recordingsResponse.json();
-    // Cantor labels are extra: load them alongside, then refresh whatever hymn is open.
-    void fetch("./catalog/cantors.json").then(response => response.ok ? response.json() : null).then(data => {
-      if (data) cantorCatalog = { cantors: [], recordings: {}, ...data };
-      renderCantorNames();
-      for (const kind of Object.keys(players)) renderCantor(current(), kind);
-    }).catch(() => {});
     if (libraryResponse?.ok) {
       const libraryData = await libraryResponse.json();
       customLibrary = libraryData;
@@ -2249,10 +2962,18 @@ async function start() {
     canEdit = Boolean(sessionData?.canEdit) || Boolean(projectsResponse?.ok);
     $("projectsLink").hidden = !canEdit;
     $("signOutLink").hidden = !canEdit;
-    $("libraryTools").hidden = !canEdit;
-    $("timingBtn").hidden = !canEdit;
-    globalThis.UpdateLog?.init(canEdit);
+    $("securityLink").hidden = !canEdit;
+    $("accountMenu").hidden = !canEdit;
+    // On the live site editors see the public view: all editing happens on staging.
+    const editingHere = customLibrary.editingHere !== false;
+    $("syncLink").hidden = !(canEdit && customLibrary.liveSync);
+    $("stagingLink").hidden = !(canEdit && !editingHere);
+    $("projectsLink").hidden = !(canEdit && editingHere);
+    $("libraryTools").hidden = !(canEdit && editingHere);
+    $("timingBtn").hidden = !(canEdit && editingHere);
+    globalThis.UpdateLog?.init(canEdit && editingHere);
     renderSeasons();
+    routeReady = true;
     await route();
     void fetch("/api/completed").then(response => response.ok ? response.json() : null).then(data => {
       if (!data) return;
@@ -2270,6 +2991,87 @@ function changeReaderScale(amount) {
   $("increaseSize").disabled = readerScale >= 2;
 }
 window.addEventListener("hashchange", route);
+// Cantors: a hymn names who sings its Text recording (cantor) and its Hazzat recording (hazzatCantor).
+// Cantor's Corner (staging) can rename, delete or give a photo to a cantor; those are keyed by the name in lower case.
+const cantorKeyOf = name => String(name || "").replace(/\s+/gu, " ").trim().toLowerCase();
+const cantorHidden = name => Boolean(customLibrary.cantorDeleted?.[cantorKeyOf(name)]);
+// The name as a hymn spells it (the settings only keep it in lower case).
+function cantorOriginal(key) {
+  for (const state of Object.values(hymnLibraryState)) for (const name of [state?.cantor, state?.hazzatCantor]) if (name && cantorKeyOf(name) === key) return name.replace(/\s+/gu, " ").trim();
+  return null;
+}
+const cantorDisplay = name => customLibrary.cantorNames?.[cantorKeyOf(name)] || cantorOriginal(cantorKeyOf(name)) || String(name || "").replace(/\s+/gu, " ").trim();
+// The cantor for what's on screen: the Hazzat view shows the Hazzat cantor (or the Text cantor if there is none).
+function shownCantor(state) {
+  const name = view === "hazzat" ? state.hazzatCantor || state.cantor : state.cantor || state.hazzatCantor;
+  return name && !cantorHidden(name) ? name : "";
+}
+// Hymn settings in the editor: which views the reader offers and the cantors' names. Saved straight away.
+function fillHymnSettings(h) {
+  const state = hymnLibraryState[h.id] || {};
+  if (document.activeElement !== $("hymnViewsSelect")) $("hymnViewsSelect").value = state.views || "";
+  if (document.activeElement !== $("hymnCantorInput")) $("hymnCantorInput").value = state.cantor || "";
+  if (document.activeElement !== $("hymnHazzatCantorInput")) $("hymnHazzatCantorInput").value = state.hazzatCantor || "";
+  // Suggest the names already in use, so a cantor is spelled the same way on every hymn.
+  const list = $("cantorNameList"), names = [...new Set(Object.values(hymnLibraryState).flatMap(item => [item?.cantor, item?.hazzatCantor]).filter(Boolean).concat(Object.values(customLibrary.cantorNames || {})))].sort();
+  if (list && list.childElementCount !== names.length) list.replaceChildren(...names.map(value => Object.assign(document.createElement("option"), { value })));
+  const cantor = $("hymnCantorLine"), name = shownCantor(state);
+  if (cantor) {
+    cantor.hidden = !name;
+    $("hymnCantorPart").textContent = state.cantor && state.hazzatCantor && cantorKeyOf(state.cantor) !== cantorKeyOf(state.hazzatCantor) ? (view === "hazzat" ? "Hazzat sung by" : "Text sung by") : "Sung by";
+    cantor.querySelector("a").textContent = cantorDisplay(name);
+    cantor.querySelector("a").href = "#/cantors/" + encodeURIComponent(cantorKeyOf(name));
+  }
+}
+// Who sings a recording, as far as Claude knows: its label in catalog/cantors.json, else a cantor named in its address.
+function suggestedCantor(url) {
+  if (!url) return "";
+  const listed = cantorCatalog.recordings?.[url]?.cantor;
+  return listed || globalThis.CantorTags?.cantorFromUrl(url, cantorCatalog.cantors || []) || "";
+}
+// What to fill in for one hymn: only empty boxes, never a name an editor typed. The Hazzat cantor is left
+// blank when it is the same person as the Text cantor (the editor's "leave blank if it's the same cantor").
+function cantorFill(state = {}, { text = "", hazzat = "" } = {}) {
+  const changes = [];
+  let textName = state.cantor || "";
+  if (text && !textName) { changes.push({ part: "text", cantor: text }); textName = text; }
+  if (hazzat && !state.hazzatCantor && cantorKeyOf(hazzat) !== cantorKeyOf(textName)) changes.push({ part: "hazzat", cantor: hazzat });
+  return changes;
+}
+async function saveHymnSetting(change, message) {
+  const h = current();
+  if (!h) return;
+  const status = $("hymnSettingsStatus");
+  status.textContent = "Saving…";
+  try {
+    const data = await saveHymnLibraryChange({ hymnId: h.id, ...change });
+    hymnLibraryState[h.id] = { ...(hymnLibraryState[h.id] || {}), ...("views" in change ? { views: data.views || undefined } : change.part === "hazzat" ? { hazzatCantor: data.cantor || undefined } : { cantor: data.cantor || undefined }) };
+    status.textContent = message;
+    renderReader();
+  } catch (error) {
+    status.textContent = error.message || "Could not save. Try again.";
+  }
+}
+$("hymnViewsSelect").addEventListener("change", event => void saveHymnSetting({ action: "views", views: event.target.value || null }, "Saved. Visitors see this once the hymn is pushed to the live site."));
+$("hymnCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "text", cantor: event.target.value }, "Text cantor saved. It shows on the live site too."));
+$("hymnHazzatCantorInput").addEventListener("change", event => void saveHymnSetting({ action: "cantor", part: "hazzat", cantor: event.target.value }, "Hazzat cantor saved. It shows on the live site too."));
+// A title that wraps keeps a box as wide as the column, which pushed the season icon far from the words.
+// Shrink the box to its widest line so the icon always sits the same distance from the title.
+function fitSeasonTitle() {
+  const title = $("seasonTitle");
+  if (!title) return;
+  title.style.width = "";
+  if (!title.offsetParent) return;
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  const lines = [...range.getClientRects()].filter(rect => rect.width);
+  if (lines.length < 2) return;
+  const width = Math.max(...lines.map(rect => rect.right)) - Math.min(...lines.map(rect => rect.left));
+  title.style.width = Math.ceil(width) + 1 + "px";
+}
+window.addEventListener("resize", () => requestAnimationFrame(fitSeasonTitle));
+document.fonts?.ready.then(fitSeasonTitle);
+new MutationObserver(() => requestAnimationFrame(fitSeasonTitle)).observe($("seasonTitle"), { childList: true, characterData: true, subtree: true });
 // Another tab or editor may have renamed, added or removed hymns: refresh the library when this tab is shown again.
 async function refreshLibraryState() {
   if (editingLibrary || document.visibilityState !== "visible") return;
@@ -2293,17 +3095,24 @@ $("increaseSize").addEventListener("click", () => changeReaderScale(0.125));
 $("timingBtn").addEventListener("click", () => {
   workspace.classList.toggle("editing");
   if (workspace.classList.contains("editing")) globalThis.AlignmentReview?.syncChannel();
-  $("timingBtn").textContent = workspace.classList.contains("editing") ? "Close editor" : "Edit hymn";
+  $("timingLabel").textContent = workspace.classList.contains("editing") ? "Close editor" : "Edit hymn";
   if (!workspace.classList.contains("editing")) { stopRepeatAlignment(); hidePlayer(); }
   renderReader();
 });
 $("wordsTab").addEventListener("click", () => { if (view !== "words") { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); } openingViewPending = false; view = "words"; renderReader(); });
 $("hazzatTab").addEventListener("click", () => { if (view !== "hazzat") { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); } openingViewPending = false; view = "hazzat"; renderReader(); });
-for (const language of ["coptic", "english"]) $(language + "LanguageBtn").addEventListener("click", () => {
-  if (textLanguage !== language) { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); }
+// Language switches: turn Coptic, Coptic English, English and Arabic on or off (at least one stays on).
+for (const language of ["coptic", "copticEnglish", "english", "arabic"]) $(language + "LanguageBtn").addEventListener("click", () => {
+  const next = { ...shownLanguages, [language]: !shownLanguages[language] };
+  const h = current();
+  const present = { coptic: Boolean(h && hymnCopticText(h).trim()), english: Boolean(h && hymnText(h).trim()), arabic: Boolean(h && hymnArabicText(h).trim()) };
+  if (!["coptic", "english", "arabic"].some(name => next[name] && present[name])) return;
+  const before = textLanguage;
+  Object.assign(shownLanguages, next);
+  try { localStorage.setItem("mm-shown-languages", JSON.stringify(shownLanguages)); } catch {}
   openingViewPending = false;
-  textLanguage = language;
   renderReader();
+  if (textLanguage !== before) { if (repeatPass || repeatAlignment || repeatAlignmentLoop) stopRepeatAlignment(); hidePlayer(); globalThis.AlignmentReview?.stopPreview(); renderReader(); }
 });
 for (const kind of Object.keys(players)) {
   const suffix = kind[0].toUpperCase() + kind.slice(1);
@@ -2449,10 +3258,6 @@ for (const kind of Object.keys(players)) {
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.project) applyProject(h, data.project);
     })();
-  });
-  playerElement(kind, "CantorSave").addEventListener("click", () => void saveCantor(kind));
-  playerElement(kind, "CantorInput").addEventListener("keydown", event => {
-    if (event.key === "Enter") { event.preventDefault(); void saveCantor(kind); }
   });
   playerElement(kind, "AudioUpload").addEventListener("change", async event => {
     await uploadProjectFile("audio", event.target.files?.[0], kind);
@@ -2674,10 +3479,10 @@ function openLibraryDialog(mode) {
   if (!canEdit) return;
   libraryDialogMode = mode;
   $("libraryForm").reset();
-  $("libraryDialogTitle").textContent = mode === "season" ? "Add a season" : mode === "category" ? "Add a category" : "Add a hymn";
+  $("libraryDialogTitle").textContent = mode === "season" ? "Add a season" : mode === "category" ? "Add a section" : "Add a hymn";
   $("librarySeasonField").hidden = mode === "season";
   $("libraryCategoryField").hidden = mode !== "hymn";
-  $("libraryNameLabel").textContent = mode === "season" ? "Season name" : mode === "category" ? "Category name" : "Hymn name";
+  $("libraryNameLabel").textContent = mode === "season" ? "Season name" : mode === "category" ? "Section name" : "Hymn name";
   $("libraryName").placeholder = mode === "season" ? "e.g. Feast of Saint Mark" : mode === "category" ? "e.g. Vespers" : "e.g. Tenen";
   $("libraryNameHint").textContent = mode === "hymn" ? "Use the name people search for, e.g. its Coptic title." : "";
   refreshLibrarySeasonOptions();
@@ -2714,11 +3519,30 @@ async function createLibraryItem(event) {
     const response = await fetch("/api/library/" + mode, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not add this item.");
-    if (mode === "season") customLibrary.seasons.push({ ...data.node, id: data.node.id, name: data.node.name });
-    if (mode === "category") { customLibrary.categories.push({ ...data.node, id: data.node.id, season: data.node.season, name: data.node.name }); seasonCache.delete(data.node.season); }
+    if (mode === "season") {
+      customLibrary.seasons.push({ ...data.node, id: data.node.id, name: data.node.name });
+      // A new season waits in the season draft until it is pushed to the live site.
+      if (customLibrary.liveSync) customLibrary.seasonDraftChanged = true;
+    }
+    if (mode === "category") {
+      customLibrary.categories.push({ ...data.node, id: data.node.id, season: data.node.season, name: data.node.name });
+      seasonCache.delete(data.node.season);
+      if (customLibrary.liveSync) customLibrary.seasonDraftChanged = true;
+      // Show the new section straight away when it was added from inside its season.
+      if (!$("hymnsView").hidden && selectedSeason === data.node.season) void loadSeason(selectedSeason, routeSequence);
+    }
     if (mode === "hymn") {
       customLibrary.hymns.push({ id: data.node.id, name: data.node.name, season: data.node.season, category: data.node.category, custom: true, project: data.project });
       seasonCache.delete(data.node.season);
+      // What the reader shows, and the cantor, chosen while adding the hymn.
+      const views = $("libraryViewsSelect").value, cantor = $("libraryCantorInput").value.trim(), hazzatCantor = $("libraryHazzatCantorInput").value.trim();
+      try {
+        if (views) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "views", views }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), views: saved.views || undefined }; }
+        if (cantor) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "cantor", part: "text", cantor }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), cantor: saved.cantor || undefined }; }
+        if (hazzatCantor) { const saved = await saveHymnLibraryChange({ hymnId: data.node.id, action: "cantor", part: "hazzat", cantor: hazzatCantor }); hymnLibraryState[data.node.id] = { ...(hymnLibraryState[data.node.id] || {}), hazzatCantor: saved.cantor || undefined }; }
+      } catch {
+        // The hymn exists; these can be set again from the editor's Settings tab.
+      }
     }
     renderSeasons();
     closeLibraryDialog();
@@ -2735,6 +3559,7 @@ $("libraryStepBack").addEventListener("click", () => showLibraryStep(1));
 for (const id of ["librarySeasonSelect", "libraryCategorySelect", "libraryName"]) $(id).addEventListener("input", () => { $(id).closest(".field").classList.remove("field-error"); if ($("libraryFormNote").classList.contains("error")) setLibraryNote(""); });
 $("libraryDialogClose").addEventListener("click", closeLibraryDialog);
 $("libraryDialogCancel").addEventListener("click", closeLibraryDialog);
+$("libraryDialog").addEventListener("keydown", event => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); closeLibraryDialog(); } });
 $("libraryForm").addEventListener("submit", createLibraryItem);
 start();
 if (document.modelContext?.registerTool) {
@@ -2873,7 +3698,7 @@ document.body.append(reportDialog);
 let reportTarget = null;
 function stopReporting() {
   reportingError = false;
-  $("reportErrorBtn").textContent = "Report error";
+  $("reportErrorLabel").textContent = "Report error";
   $("reportErrorBtn").setAttribute("aria-pressed", "false");
   $("readerContent").classList.remove("report-selecting");
 }
@@ -2881,7 +3706,7 @@ $("reportErrorBtn").onclick = () => {
   if (!current()) return;
   if (reportingError) { stopReporting(); return; }
   reportingError = true;
-  $("reportErrorBtn").textContent = "Cancel · select a part below";
+  $("reportErrorLabel").textContent = "Cancel · select a part below";
   $("reportErrorBtn").setAttribute("aria-pressed", "true");
   $("readerContent").classList.add("report-selecting");
 };
@@ -2967,3 +3792,93 @@ async function loadOpenReports(reset = false) {
 function openReportInbox() { if(!inboxDialog.open) inboxDialog.showModal(); void loadOpenReports(true); }
 for(const id of ["reportInboxBtn","homeReportsBtn","projectReportsBtn"]) $(id).onclick=openReportInbox;
 moreReports.onclick=()=>loadOpenReports();
+// Editor: a hymn's own Arabic and Coptic English. Saved with the hymn like the other text.
+$("arabicInput").addEventListener("input", event => {
+  const h = current();
+  if (!h || !canEdit) return;
+  h.arabicTextOverride = event.target.value;
+  markUnsaved();
+  renderReader();
+});
+$("copticEnglishInput").addEventListener("input", event => {
+  const h = current();
+  if (!h || !canEdit) return;
+  h.copticEnglishOverride = event.target.value;
+  markUnsaved();
+  renderReader();
+});
+$("copticEnglishFill").addEventListener("click", () => {
+  const h = current();
+  if (!h || !canEdit || !globalThis.CopticEnglish) return;
+  const coptic = hymnCopticText(h);
+  if (!coptic.trim()) { $("projectState").textContent = "Add the Coptic text first."; return; }
+  if ($("copticEnglishInput").value.trim() && !confirm("Replace the Coptic English you've written with a fresh copy from the Coptic?")) return;
+  $("copticEnglishInput").value = coptic.split("\n").map(line => globalThis.CopticEnglish.line(line).join(" ")).join("\n");
+  $("copticEnglishInput").dispatchEvent(new Event("input", { bubbles: true }));
+});
+// Editor drawer: tabs (Sync, Recordings, Words & Hazzat, Settings), a close button, drop zones and Paste buttons.
+(() => {
+  const tabs = [...document.querySelectorAll("[data-editor-tab]")];
+  const choose = (name, focus = false) => {
+    for (const tab of tabs) {
+      const active = tab.dataset.editorTab === name;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focus) tab.focus();
+    }
+    for (const section of document.querySelectorAll("[data-editor-section]")) section.hidden = section.dataset.editorSection !== name;
+    document.querySelector(".editor-scroll")?.scrollTo({ top: 0 });
+    try { sessionStorage.setItem("mm-editor-tab", name); } catch {}
+  };
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => choose(tab.dataset.editorTab));
+    tab.addEventListener("keydown", event => {
+      const index = tabs.indexOf(tab);
+      const next = event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(index - 1 + tabs.length) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1) : null;
+      if (!next) return;
+      event.preventDefault();
+      choose(next.dataset.editorTab, true);
+    });
+  }
+  try { const saved = sessionStorage.getItem("mm-editor-tab"); if (saved && tabs.some(tab => tab.dataset.editorTab === saved)) choose(saved); } catch {}
+  $("editorCloseBtn")?.addEventListener("click", () => { if (workspace.classList.contains("editing")) $("timingBtn").click(); });
+
+  // Upload boxes are drop zones: the file input covers the whole box, so a dropped file lands in it.
+  for (const label of document.querySelectorAll(".editor-drawer .upload-label")) {
+    const input = label.querySelector("input[type=file]");
+    if (!input) continue;
+    label.classList.add("drop-zone");
+    const name = document.createElement("span");
+    name.className = "drop-zone-hint";
+    name.textContent = "Drop a file here or click to choose";
+    label.append(name);
+    for (const type of ["dragenter", "dragover"]) label.addEventListener(type, () => label.classList.add("is-dragging"));
+    for (const type of ["dragleave", "drop"]) label.addEventListener(type, () => label.classList.remove("is-dragging"));
+    input.addEventListener("change", () => { name.textContent = input.files?.[0] ? input.files[0].name : "Drop a file here or click to choose"; });
+  }
+
+  // A Paste button on each text box, for pasting copied words without a keyboard shortcut.
+  for (const area of document.querySelectorAll(".editor-drawer .editor-field textarea")) {
+    if (area.id === "pasteTimingsInput") continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "paste-button";
+    button.textContent = "Paste";
+    button.setAttribute("aria-label", "Paste into " + (area.closest("label")?.firstChild?.textContent?.trim() || "this box"));
+    button.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text) return;
+        area.value = area.value.trim() ? area.value.replace(/\s*$/u, "\n") + text : text;
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        area.focus();
+      } catch {
+        area.focus();
+        button.textContent = "Press Ctrl+V";
+        setTimeout(() => { button.textContent = "Paste"; }, 1800);
+      }
+    });
+    area.closest("label").classList.add("has-paste");
+    area.before(button);
+  }
+})();

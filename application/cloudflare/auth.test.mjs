@@ -35,3 +35,37 @@ test('clean /signin and /signout paths; old ChatGPT-era paths forward to them',a
  assert.equal((await go('/signout')).headers.get('location'),'https://example.com/cdn-cgi/access/logout');
  assert.equal((await go('/signin')).status,403); // no Access token: refused, never a session
 });
+
+test('staging is for signed-in editors only; the live site stays public',async()=>{
+ const {default:worker}=await import('./worker.mjs');
+ const {DatabaseSync}=await import('node:sqlite');
+ const {readFileSync,readdirSync}=await import('node:fs');
+ const sqlite=new DatabaseSync(':memory:');
+ const migrations=new URL('../drizzle/',import.meta.url);
+ for(const file of readdirSync(migrations).filter(f=>f.endsWith('.sql')).sort())sqlite.exec(readFileSync(new URL(file,migrations),'utf8'));
+ const wrap=(sql,values=[])=>({bind(...args){return wrap(sql,args)},async first(){return sqlite.prepare(sql).get(...values)||null},async all(){return {results:sqlite.prepare(sql).all(...values)}},async run(){return sqlite.prepare(sql).run(...values)}});
+ assert.ok(await verifyAccess(await sign(claims),env,fetchKeys)); // caches the signing key for the Worker
+ const base={...env,DB:{prepare:wrap},BUCKET:{},ASSETS:{fetch:request=>new Response('asset '+new URL(request.url).pathname)}};
+ const editor={cookie:'CF_Authorization='+await sign(claims)};
+ const outsider={cookie:'CF_Authorization='+await sign({...claims,email:'someone@example.com'})};
+ const go=(site,path,headers={})=>worker.fetch(new Request(site+path,{headers,redirect:'manual'}),{...base,SITE_ENVIRONMENT:site.includes('staging')?'staging':'production'},{});
+ const staging='https://staging.mobilemoallem.com',live='https://mobilemoallem.com';
+ for(const headers of [{},outsider]){
+  const page=await go(staging,'/',{...headers,accept:'text/html'});
+  assert.equal(page.status,302);assert.equal(page.headers.get('location'),'/admin/');
+  assert.equal((await go(staging,'/catalog/index.json',headers)).status,401);
+  assert.equal((await go(staging,'/api/library',headers)).status,403);
+  assert.deepEqual(await (await go(staging,'/api/session',headers)).json(),{canEdit:false});
+ }
+ assert.equal(await (await go(staging,'/fonts/cinzel-latin.woff2')).text(),'asset /fonts/cinzel-latin.woff2');
+ assert.match(await (await go(staging,'/robots.txt')).text(),/Disallow: \//);
+ assert.equal((await go(staging,'/admin/')).status,200);
+ const signedIn=await go(staging,'/catalog/index.json',editor);
+ assert.equal(signedIn.status,200);assert.equal(signedIn.headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.equal((await go(staging,'/api/library',editor)).status,200);
+ // Previews and workers.dev hosts are editor-only even without SITE_ENVIRONMENT.
+ assert.equal((await worker.fetch(new Request('https://mm.example.workers.dev/api/library'),base,{})).status,403);
+ // The live site is unchanged: anyone can read it.
+ assert.equal((await go(live,'/catalog/index.json')).status,200);
+ assert.equal((await go(live,'/api/library')).status,200);
+});

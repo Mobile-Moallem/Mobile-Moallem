@@ -21,45 +21,79 @@
   <link rel="stylesheet" href="./refinements.css?v=2">
   <link rel="stylesheet" href="./seasons.css?v=2">
   <link rel="stylesheet" href="./notation.css?v=2">
-  <link rel="stylesheet" href="./layout.css?v=89">
-  <link rel="stylesheet" href="./dark-mode.css?v=11">
+  <link rel="stylesheet" href="./layout.css?v=90">
+  <link rel="stylesheet" href="./dark-mode.css?v=12">
   <link rel="stylesheet" href="./language.css?v=2">
   <link rel="stylesheet" href="./updates.css?v=5">
   <link rel="stylesheet" href="./library-dialog.css?v=2">
   <link rel="stylesheet" href="./search.css?v=2">
   <link rel="stylesheet" href="./mobile.css?v=2">
-  <script src="./theme.js?v=2" defer></script>
-  <script src="./language.js?v=11" defer></script>
-  <script src="./updates.js?v=4" defer></script>
+  <script src="./theme.js?v=3" defer></script>
+  <script src="./topbar.js?v=1" defer></script>
+  <script src="./sync.js?v=3" defer></script>
+  <script src="./language.js?v=38" defer></script>
+  <script src="./updates.js?v=9" defer></script>
+  <script src="./coptic-english.js?v=2" defer></script>
   <script src="./cantor-tags.js?v=1" defer></script>
-  <script src="./site.js?v=94" defer></script>
-  <script src="./search.js?v=1" defer></script>
+  <script src="./site.js?v=128" defer></script>
+  <script src="./search.js?v=3" defer></script>
   <script src="./credits.js?v=1" defer></script>
+  <script src="./pages.js?v=12" defer></script>
   <link rel="stylesheet" href="./recording-slider.css">
   <link rel="stylesheet" href="./paste-timings.css?v=1">
-  <link rel="stylesheet" href="./coptic-theme.css?v=3">
+  <link rel="stylesheet" href="./pages.css?v=10">
+  <link rel="stylesheet" href="./coptic-theme.css?v=25">
+  <link rel="stylesheet" href="./editor.css?v=6">
   <script src="./paste-timings.js?v=1" defer></script>
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar">
+    <header class="topbar" id="topbar">
       <a class="brand" href="#/seasons"><img class="brand-mark brand-logo" src="/assets/mobile-moallem-logo.png?v=mm1" width="39" height="39" alt="" aria-hidden="true"><span>Mobile Moallem</span><span class="beta-badge">BETA</span></a>
-      <div class="top-actions"><a id="projectsLink" class="top-link" href="#/projects" hidden>My Projects</a><a id="signOutLink" class="top-link" href="/signout" hidden>Sign Out</a><button id="updateLogBtn" class="top-link top-button" type="button" aria-haspopup="dialog">Update Log</button><button id="languageToggle" class="language-toggle" type="button" aria-label="Switch site language to Arabic" title="Switch site language to Arabic">العربية</button><button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">Dark Mode</button><span class="edition">Coptic Hymn Library</span></div>
+      <div id="topMenu" class="top-menu">
+        <nav class="top-nav" aria-label="Site">
+          <button id="updateLogBtn" class="top-link top-button" type="button" aria-haspopup="dialog">Update Log</button>
+          <a id="cantorsLink" class="top-link" href="#/cantors">Cantor's Corner</a>
+          <a id="helpLink" class="top-link" href="#/faq">Help</a>
+          <a id="projectsLink" class="top-link" href="#/projects" hidden>My Projects</a>
+        </nav>
+        <div id="accountMenu" class="account-menu" hidden>
+          <button id="accountMenuBtn" class="account-button" type="button" aria-expanded="false" aria-controls="accountMenuList" aria-label="Editor account"><span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="account-name">Editor</span><svg class="account-chevron" aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div id="accountMenuList" class="account-menu-list">
+            <p class="account-menu-label">Editor</p>
+            <a id="syncLink" class="account-item" href="#/sync" hidden>Push to live site</a>
+            <a id="supportInboxLink" class="account-item" href="#/support/inbox">Support messages</a>
+            <a id="stagingLink" class="account-item" href="https://staging.mobilemoallem.com/" hidden>Edit on staging ↗</a>
+            <a id="securityLink" class="account-item" href="/admin/security" hidden>Security</a>
+            <a id="signOutLink" class="account-item account-signout" href="/signout" hidden>Sign out</a>
+          </div>
+        </div>
+      </div>
+      <div class="top-tools">
+        <div class="notify-wrap">
+          <button id="notifyBtn" class="notify-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notifyPanel" aria-label="Notifications" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="notifyBadge" class="notify-badge" hidden>0</span></button>
+          <div id="notifyPanel" class="notify-panel" role="region" aria-label="Notifications" hidden><div class="notify-head"><strong>Notifications</strong><a href="#/support/inbox" class="notify-inbox-link">Support inbox</a></div><div id="notifyList" class="notify-list"></div></div>
+        </div>
+        <button id="languageToggle" class="language-toggle" type="button" aria-label="Switch site language to Arabic" title="Switch site language to Arabic">العربية</button>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode"></button>
+        <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="topMenu" aria-label="Open menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="menu-open-icon" d="M4 7h16M4 12h16M4 17h16"/><path class="menu-close-icon" d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
     </header>
 
     <main class="workspace">
       <section id="seasonsView" class="screen catalog-screen" aria-labelledby="seasonsTitle">
-        <div class="catalog-heading season-hero"><div class="season-hero-text"><p class="eyebrow">Coptic Hymn Library</p><h1 id="seasonsTitle">Seasons</h1><p>Choose a season to see its hymns.</p><label class="search-wrap catalog-search home-search"><span class="sr-only">Search seasons, categories and hymns</span><svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="seasonSearch" type="search" autocomplete="off" placeholder="Search seasons, categories and hymns" aria-controls="globalSearchResults"></label></div><div class="season-heading-details"><p class="church-attribution"><button id="creditsBtn" class="credits-link" type="button" aria-haspopup="dialog">Made by the Mobile Moallem Team</button><br><span>Serving the Coptic Orthodox Church</span></p><span id="seasonCount" class="catalog-count"></span><button id="editSeasonIconsBtn" class="library-pencil season-icons-edit" type="button" aria-pressed="false" aria-controls="seasonNav" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span id="editSeasonIconsLabel">Edit icons</span></button></div></div>
+        <div class="catalog-heading season-hero"><div class="season-hero-text"><p class="eyebrow">Coptic Hymn Library</p><h1 id="seasonsTitle">Seasons</h1><p>Choose a season to see its hymns.</p><label class="search-wrap catalog-search home-search"><span class="sr-only">Search seasons, categories and hymns</span><svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="seasonSearch" type="search" autocomplete="off" placeholder="Search seasons, categories and hymns" aria-controls="globalSearchResults"></label></div><div class="season-heading-details"><p class="church-attribution"><button id="creditsBtn" class="credits-link" type="button" aria-haspopup="dialog">Made by the Mobile Moallem Team</button><br><span>Serving the Coptic Orthodox Church</span></p><span id="seasonCount" class="catalog-count"></span><button id="editSeasonIconsBtn" class="library-pencil season-icons-edit" type="button" aria-pressed="false" aria-controls="seasonNav" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span id="editSeasonIconsLabel">Edit seasons</span></button></div></div>
         <div id="globalSearchResults" class="global-search" role="region" aria-label="Search results" aria-live="polite" hidden></div>
         <div id="updateHome" class="update-home" hidden></div>
         <div class="home-report-actions"><button id="homeReportsBtn" class="button button-outline" type="button" hidden>See all reports</button></div>
-        <p id="seasonIconHelp" class="library-edit-help" hidden>Choose any image for a season's circle. It is cropped to a square and shown to everyone.</p>
+        <p id="seasonIconHelp" class="library-edit-help" hidden>Drag a card to reorder seasons (on a phone, hold it first). Rename seasons, change icons, lock a season to show Coming Soon! to the public, or delete it. Changes are saved as a draft until you push them to the live site.</p>
+        <div id="seasonDraftBar" class="season-draft-bar" hidden><p><strong>Draft</strong> Season changes are saved but aren't on the live site yet.</p><div><button id="seasonDraftPush" class="button button-gold" type="button">Push to live site</button><button id="seasonDraftDiscard" class="button button-outline" type="button">Discard draft</button></div></div>
         <p id="seasonIconStatus" class="library-edit-status" role="status" aria-live="polite"></p>
         <input id="seasonIconInput" type="file" accept="image/*" hidden>
         <nav id="seasonNav" class="season-grid" aria-label="Seasons"></nav>
         <section id="libraryTools" class="library-tools" hidden aria-label="Editor library tools">
           <div><p class="eyebrow">Private editor</p><h2>Build your library</h2><p>Add your own seasons, categories, and hymns. New items stay in your drafts until you complete them.</p></div>
-          <div class="library-tool-actions"><button id="addSeasonBtn" class="button button-gold" type="button">Add season</button><button id="addCategoryBtn" class="button button-outline" type="button">Add category</button><button id="addHymnBtn" class="button button-outline" type="button">Add hymn</button></div>
+          <div class="library-tool-actions"><button id="addSeasonBtn" class="button button-gold" type="button">Add season</button><button id="addCategoryBtn" class="button button-outline" type="button">Add section</button><button id="addHymnBtn" class="button button-outline" type="button">Add hymn</button></div>
         </section>
       </section>
 
@@ -73,6 +107,21 @@
         <div id="projectList" class="hymn-grid"></div>
       </section>
 
+      <section id="syncView" class="screen catalog-screen" aria-labelledby="syncTitle" hidden>
+        <a class="back-link" href="#/seasons">← All seasons</a>
+        <div class="catalog-heading"><div><p class="eyebrow">Editor workspace</p><h1 id="syncTitle">Staging vs live</h1><p>Every hymn, category and season that isn't the same on staging and on mobilemoallem.com. Push your staging work to the live site part by part, choosing exactly what goes out.</p></div><button id="syncRefresh" class="button button-outline" type="button">Compare again</button></div>
+        <div id="syncFilters" class="sync-filters" role="group" aria-label="Show"></div>
+        <div class="sync-toolbar"><p id="syncStatus" class="sync-status" role="status"></p><span class="sync-toolbar-actions"><button id="syncShowAll" class="button button-outline" type="button" hidden>Show everything</button><button id="syncBringAll" class="button button-gold" type="button" hidden>Bring back all</button><button id="syncPushAll" class="button button-gold" type="button" hidden>Push all to live site</button></span></div>
+        <p id="syncResult" class="sync-result" role="status" hidden></p>
+        <ul id="syncList" class="sync-list"></ul>
+      </section>
+
+      <section id="pageView" class="screen catalog-screen page-screen" aria-labelledby="pageTitle" hidden>
+        <a id="pageBack" class="back-link" href="#/seasons">← All seasons</a>
+        <div class="catalog-heading"><div><p id="pageEyebrow" class="eyebrow"></p><h1 id="pageTitle"></h1><p id="pageIntro"></p></div></div>
+        <div id="pageBody" class="page-body"></div>
+      </section>
+
       <section id="updatesView" class="screen catalog-screen" aria-labelledby="updatesTitle" hidden>
         <a class="back-link" href="#/seasons">← All seasons</a>
         <div class="catalog-heading"><div><p class="eyebrow">Update log</p><h1 id="updatesTitle">What's new</h1><p id="updatesIntro">Every change to the hymn library, newest first.</p></div></div>
@@ -81,7 +130,7 @@
 
       <section id="hymnsView" class="screen catalog-screen" aria-labelledby="seasonTitle" hidden>
         <a id="libraryBack" class="back-link" href="#/seasons">← All seasons</a>
-        <div class="catalog-heading"><div><p id="libraryEyebrow" class="eyebrow">Season</p><h1 id="seasonTitle">Hymns</h1><p id="librarySummary"></p></div><div class="catalog-actions"><span id="hymnCount" class="catalog-count">0</span><button id="editLibraryBtn" class="library-pencil" type="button" aria-label="Edit hymn boxes" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span id="editLibraryLabel">Edit</span></button></div></div>
+        <div class="catalog-heading"><div><p id="libraryEyebrow" class="eyebrow">Season</p><div class="season-title-row"><h1 id="seasonTitle">Hymns</h1><span id="seasonTitleIcon" class="season-icon has-image season-title-icon" aria-hidden="true" hidden><img alt=""></span></div><p id="librarySummary"></p></div><div class="catalog-actions"><span id="hymnCount" class="catalog-count">0</span><button id="editLibraryBtn" class="library-pencil" type="button" aria-label="Edit hymn boxes" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span id="editLibraryLabel">Edit</span></button></div></div>
         <p id="libraryEditHelp" class="library-edit-help" hidden>Drag the ⠿ handle to move a box, or use the arrow keys while the handle is focused. Choose Edit title to change its text. Changes save automatically.</p>
         <p id="libraryEditStatus" class="library-edit-status" role="status" aria-live="polite"></p>
         <label class="search-wrap catalog-search"><span id="librarySearchLabel" class="sr-only">Search hymns in this season</span><svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="search" type="search" placeholder="Search hymns in this season"></label>
@@ -93,30 +142,30 @@
       <section class="main-panel" aria-label="Hymn reader">
         <a id="backToHymns" class="back-link" href="#/season/annual">← Hymns</a>
         <div class="reader-head">
-          <div><p id="hymnCategory" class="eyebrow">Library</p><h2 id="hymnTitle">Loading hymns…</h2><p id="hymnSubtitle" class="subtitle">Preparing the seasonal library.</p></div>
-          <div class="reader-actions"><button id="reportErrorBtn" class="button button-outline" type="button">Report error</button><button id="reportInboxBtn" class="text-button" type="button" hidden>Error reports</button><button id="timingBtn" class="button button-outline" type="button" hidden>Edit hymn</button></div>
+          <div><p id="hymnCategory" class="eyebrow">Library</p><h2 id="hymnTitle">Loading hymns…</h2><p id="hymnCantorLine" class="hymn-cantor" hidden><span id="hymnCantorPart">Sung by</span> <a href="#/cantors"></a></p><p id="hymnSubtitle" class="subtitle">Preparing the seasonal library.</p></div>
+          <div class="reader-actions"><button id="reportErrorBtn" class="button button-outline reader-action" type="button"><span class="reader-action-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></span><span id="reportErrorLabel">Report error</span></button><div class="reader-editor-actions" role="group" aria-label="Editor tools"><button id="reportInboxBtn" class="reader-tool" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l1 8v6H4v-6z"/></svg><span>Error reports</span></button><button id="timingBtn" class="reader-tool" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span id="timingLabel">Edit hymn</span></button><a id="pushHymnBtn" class="reader-tool reader-tool-gold" href="#/sync" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>Push to live site</span></a></div></div>
         </div>
         <div id="readerToolbar" class="reader-toolbar">
           <div class="view-tabs" role="tablist" aria-label="Hymn view">
-            <button id="wordsTab" class="view-tab active" role="tab" aria-selected="true" type="button">Words</button>
+            <button id="wordsTab" class="view-tab active" role="tab" aria-selected="true" type="button">Text</button>
             <button id="hazzatTab" class="view-tab" role="tab" aria-selected="false" type="button">Hazzat</button>
           </div>
           <div class="size-controls" aria-label="Text and Hazzat size"><span>Size</span><button id="decreaseSize" type="button" aria-label="Make text smaller">−</button><output id="sizeValue">100%</output><button id="increaseSize" type="button" aria-label="Make text larger">+</button></div>
         </div>
-        <div id="textLanguageWrap" class="text-language-wrap" role="group" aria-label="Words language" hidden><button id="copticLanguageBtn" type="button" aria-pressed="true">Coptic</button><button id="englishLanguageBtn" type="button" aria-pressed="false">English</button></div>
+        <div id="textLanguageWrap" class="text-language-wrap language-chips" role="group" aria-label="Languages to show" hidden><span class="language-chips-label">Show</span><button id="copticLanguageBtn" class="language-chip" type="button" aria-pressed="true">Coptic</button><button id="copticEnglishLanguageBtn" class="language-chip" type="button" aria-pressed="true">Coptic English</button><button id="englishLanguageBtn" class="language-chip" type="button" aria-pressed="true">English</button><button id="arabicLanguageBtn" class="language-chip" type="button" aria-pressed="true">Arabic</button></div>
         <div id="recordingGrid" class="recording-grid player-top-position" role="region" aria-label="Selected recording" hidden>
           <div class="player" data-recording-section="hazzat" hidden>
-            <div class="player-top"><div><p id="hazzatRecordingLabel" class="eyebrow">Hazzat recording</p><strong id="audioName">No recording attached</strong><p id="cantorLine" class="cantor-line" hidden></p></div></div>
+            <div class="player-top"><div><p id="hazzatRecordingLabel" class="eyebrow">Hazzat recording</p><strong id="audioName">No recording attached</strong></div></div>
             <div class="player-controls"><button id="playBtn" class="play-button" type="button" aria-label="Play Hazzat recording">▶</button><span id="currentTime">0:00</span><input id="seek" aria-label="Seek Hazzat recording" type="range" min="0" max="1000" value="0"><span id="duration">0:00</span><select id="speed" aria-label="Hazzat playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="repeatBtn" class="repeat-button" type="button" aria-pressed="false">↻ Repeat part</button><button id="replayFromBtn" class="repeat-button replay-from-button" type="button" hidden title="Start again from the hazza you tapped">⟲ Replay from hazza</button></div>
             <p id="audioHelp" class="player-help">Tap a timed Hazzat stack to play from there.</p>
           </div>
           <div class="player" data-recording-section="english" hidden>
-            <div class="player-top"><div><p class="eyebrow">English text recording</p><strong id="englishAudioName">No recording attached</strong><p id="englishCantorLine" class="cantor-line" hidden></p></div></div>
+            <div class="player-top"><div><p class="eyebrow">English text recording</p><strong id="englishAudioName">No recording attached</strong></div></div>
             <div class="player-controls"><button id="englishPlayBtn" class="play-button" type="button" aria-label="Play English recording">▶</button><span id="englishCurrentTime">0:00</span><input id="englishSeek" aria-label="Seek English recording" type="range" min="0" max="1000" value="0"><span id="englishDuration">0:00</span><select id="englishSpeed" aria-label="English playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="englishRepeatBtn" class="repeat-button" type="button" aria-pressed="false">↻ Repeat part</button></div>
             <p id="englishAudioHelp" class="player-help">Tap a timed English word to play from there.</p>
           </div>
           <div class="player" data-recording-section="coptic" hidden>
-            <div class="player-top"><div><p class="eyebrow">Coptic text recording</p><strong id="copticAudioName">No recording attached</strong><p id="copticCantorLine" class="cantor-line" hidden></p></div></div>
+            <div class="player-top"><div><p class="eyebrow">Coptic text recording</p><strong id="copticAudioName">No recording attached</strong></div></div>
             <div class="player-controls"><button id="copticPlayBtn" class="play-button" type="button" aria-label="Play Coptic recording">▶</button><span id="copticCurrentTime">0:00</span><input id="copticSeek" aria-label="Seek Coptic recording" type="range" min="0" max="1000" value="0"><span id="copticDuration">0:00</span><select id="copticSpeed" aria-label="Coptic playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button id="copticRepeatBtn" class="repeat-button" type="button" aria-pressed="false">↻ Repeat part</button></div>
             <p id="copticAudioHelp" class="player-help">Tap a timed Coptic word to play from there.</p>
           </div>
@@ -126,70 +175,114 @@
         <div id="sourcePanel" class="source-panel" hidden></div>
       </section>
 
-      <aside class="timing-panel" aria-label="Hymn editor">
-        <div class="section-heading"><div><p class="eyebrow">Private editor</p><h2>Edit this hymn</h2></div></div>
-        <p class="panel-copy">Choose Words or Hazzat above, select its recording, prepare the text, then start aligning.</p>
-        <h3 class="editor-subheading">Timing</h3>
-        <p class="panel-copy">Choose Words or Hazzat above, then select its recording below. Start aligning and use ← and → with Space, or tap a part directly to mark its time.</p>
-        <button id="alignBtn" class="button button-navy full" type="button">Start aligning</button>
-        <details id="pasteTimings" class="paste-timings">
-          <summary>Paste timings</summary>
-          <p class="panel-copy">Already have the times? Paste one start time per part, in order: seconds or m:ss, separated by commas, spaces or new lines. Use “-” for a part with no time. JSON lists work too.</p>
-          <label class="editor-field" for="pasteTimingsTarget">Apply to
-            <select id="pasteTimingsTarget" class="recording-picker">
-              <option value="copticTimings">Coptic words</option>
-              <option value="timings">English words</option>
-              <option value="hazzatTimings">Hazzat pieces</option>
-              <option value="hazzatLineTimings">Hazzat lines</option>
-            </select>
-          </label>
-          <label class="editor-field" for="pasteTimingsInput">Timings<textarea id="pasteTimingsInput" rows="4" spellcheck="false" placeholder="10.21, 12.33, 14.23, …"></textarea></label>
-          <p id="pasteTimingsStatus" class="panel-copy" role="status" aria-live="polite">Paste timings to check them.</p>
-          <div class="paste-timings-actions">
-            <button id="pasteTimingsApply" class="button button-navy" type="button" disabled>Apply timings</button>
-            <button id="pasteTimingsCopy" class="button button-outline" type="button">Copy current</button>
+      <aside class="timing-panel editor-drawer" aria-label="Hymn editor">
+        <div class="editor-drawer-head">
+          <div><p class="eyebrow">Private editor</p><h2>Edit this hymn</h2></div>
+          <button id="editorCloseBtn" class="editor-close" type="button" aria-label="Close the editor"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="editor-tabs" role="tablist" aria-label="Editor sections">
+          <button class="editor-tab" role="tab" type="button" data-editor-tab="sync" aria-selected="true" aria-controls="editorSync" id="editorTabSync">Sync</button>
+          <button class="editor-tab" role="tab" type="button" data-editor-tab="recordings" aria-selected="false" aria-controls="editorRecordings" id="editorTabRecordings" tabindex="-1">Recordings</button>
+          <button class="editor-tab" role="tab" type="button" data-editor-tab="words" aria-selected="false" aria-controls="editorWords" id="editorTabWords" tabindex="-1">Words &amp; Hazzat</button>
+          <button class="editor-tab" role="tab" type="button" data-editor-tab="settings" aria-selected="false" aria-controls="editorSettings" id="editorTabSettings" tabindex="-1">Settings</button>
+        </div>
+        <div class="editor-scroll">
+        <section id="editorSync" class="editor-section" role="tabpanel" aria-labelledby="editorTabSync" data-editor-section="sync">
+            <h3 class="editor-subheading">Sync the words to the recording</h3>
+            <p class="panel-copy">Choose Text or Hazzat above, then select its recording below. Start aligning and use ← and → with Space, or tap a part directly to mark its time.</p>
+            <button id="alignBtn" class="button button-navy full" type="button">Start aligning</button>
+            <details id="pasteTimings" class="paste-timings">
+              <summary>Paste timings</summary>
+              <p class="panel-copy">Already have the times? Paste one start time per part, in order: seconds or m:ss, separated by commas, spaces or new lines. Use “-” for a part with no time. JSON lists work too.</p>
+              <label class="editor-field" for="pasteTimingsTarget">Apply to
+                <select id="pasteTimingsTarget" class="recording-picker">
+                  <option value="copticTimings">Coptic words</option>
+                  <option value="timings">English words</option>
+                  <option value="hazzatTimings">Hazzat pieces</option>
+                  <option value="hazzatLineTimings">Hazzat lines</option>
+                </select>
+              </label>
+              <label class="editor-field" for="pasteTimingsInput">Timings<textarea id="pasteTimingsInput" rows="4" spellcheck="false" placeholder="10.21, 12.33, 14.23, …"></textarea></label>
+              <p id="pasteTimingsStatus" class="panel-copy" role="status" aria-live="polite">Paste timings to check them.</p>
+              <div class="paste-timings-actions">
+                <button id="pasteTimingsApply" class="button button-navy" type="button" disabled>Apply timings</button>
+                <button id="pasteTimingsCopy" class="button button-outline" type="button">Copy current</button>
+              </div>
+            </details>
+            <button id="repeatAlignmentBtn" class="button button-outline full repeat-alignment-button" type="button" aria-pressed="false">↻ Repeat alignment</button>
+            <p id="repeatAlignmentHelp" class="repeat-alignment-help" role="status" aria-live="polite">Choose two aligned parts to loop that recording range and redo only their timings.</p>
+            <button id="addSectionRepeat" class="button button-outline full" type="button">↻ Mark a section sung twice</button>
+            <p id="sectionRepeatHelp" role="status">Reuse the same words or Hazzat for each pass, with separate recording timings.</p>
+            <div id="sectionRepeatList"></div>
+            <div id="alignStatus" class="align-status" aria-live="polite">0 of 0 words timed</div>
+        </section>
+        <section id="editorRecordings" class="editor-section" role="tabpanel" aria-labelledby="editorTabRecordings" data-editor-section="recordings" hidden>
+          <div class="editor-card">
+            <h3 class="editor-subheading">Hazzat recording</h3>
+            <label class="recording-label" for="recordingPicker">Choose an existing recording</label>
+            <select id="recordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
+            <label class="upload-label">Or upload Hazzat recording<input id="audioUpload" type="file" accept="audio/*"></label>
+            <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartHazzat" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndHazzat" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartHazzat" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndHazzat" class="button button-outline" type="button">Set end to player time</button><button id="saveClipHazzat" class="button button-gold" type="button">Use this part</button><button id="clearClipHazzat" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
           </div>
-        </details>
-        <button id="repeatAlignmentBtn" class="button button-outline full repeat-alignment-button" type="button" aria-pressed="false">↻ Repeat alignment</button>
-        <p id="repeatAlignmentHelp" class="repeat-alignment-help" role="status" aria-live="polite">Choose two aligned parts to loop that recording range and redo only their timings.</p>
-        <button id="addSectionRepeat" class="button button-outline full" type="button">↻ Mark a section sung twice</button>
-        <p id="sectionRepeatHelp" role="status">Reuse the same words or Hazzat for each pass, with separate recording timings.</p>
-        <div id="sectionRepeatList"></div>
-        <h3 class="editor-subheading">Hazzat recording</h3>
-        <label class="recording-label" for="recordingPicker">Choose an existing recording</label>
-        <select id="recordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
-        <label class="upload-label">Or upload Hazzat recording<input id="audioUpload" type="file" accept="audio/*"></label>
-        <div class="cantor-field"><label class="recording-label" for="cantorInput">Cantor of the Hazzat recording</label><div class="cantor-row"><input id="cantorInput" class="cantor-input" type="text" list="cantorNames" maxlength="80" autocomplete="off" placeholder="Who is singing?"><button id="cantorSave" class="button button-outline" type="button">Save cantor</button></div><p id="cantorHelp" class="cantor-help" role="status" aria-live="polite"></p></div>
-        <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartHazzat" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndHazzat" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartHazzat" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndHazzat" class="button button-outline" type="button">Set end to player time</button><button id="saveClipHazzat" class="button button-gold" type="button">Use this part</button><button id="clearClipHazzat" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
-        <h3 class="editor-subheading">English text recording</h3>
-        <label class="recording-label" for="englishRecordingPicker">Choose an existing recording</label>
-        <select id="englishRecordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
-        <label class="upload-label">Or upload English recording<input id="englishAudioUpload" type="file" accept="audio/*"></label>
-        <div class="cantor-field"><label class="recording-label" for="englishCantorInput">Cantor of the English recording</label><div class="cantor-row"><input id="englishCantorInput" class="cantor-input" type="text" list="cantorNames" maxlength="80" autocomplete="off" placeholder="Who is singing?"><button id="englishCantorSave" class="button button-outline" type="button">Save cantor</button></div><p id="englishCantorHelp" class="cantor-help" role="status" aria-live="polite"></p></div>
-        <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartEnglish" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndEnglish" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartEnglish" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndEnglish" class="button button-outline" type="button">Set end to player time</button><button id="saveClipEnglish" class="button button-gold" type="button">Use this part</button><button id="clearClipEnglish" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
-        <h3 class="editor-subheading">Coptic text recording</h3>
-        <label class="recording-label" for="copticRecordingPicker">Choose an existing recording</label>
-        <select id="copticRecordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
-        <label class="upload-label">Or upload Coptic recording<input id="copticAudioUpload" type="file" accept="audio/*"></label>
-        <div class="cantor-field"><label class="recording-label" for="copticCantorInput">Cantor of the Coptic recording</label><div class="cantor-row"><input id="copticCantorInput" class="cantor-input" type="text" list="cantorNames" maxlength="80" autocomplete="off" placeholder="Who is singing?"><button id="copticCantorSave" class="button button-outline" type="button">Save cantor</button></div><p id="copticCantorHelp" class="cantor-help" role="status" aria-live="polite"></p></div>
-        <datalist id="cantorNames"></datalist>
-        <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartCoptic" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndCoptic" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartCoptic" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndCoptic" class="button button-outline" type="button">Set end to player time</button><button id="saveClipCoptic" class="button button-gold" type="button">Use this part</button><button id="clearClipCoptic" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
-        <h3 class="editor-subheading">Words and Hazzat</h3>
-        <label class="editor-field" for="textInput">Hymn text<textarea id="textInput" rows="5" placeholder="Type or paste the hymn words here. Leave blank to use the library text."></textarea></label>
-        <label class="editor-field" for="copticInput">Coptic hymn text<textarea id="copticInput" rows="5" placeholder="Type or paste the Coptic words here. Leave blank to use the library Coptic text."></textarea></label>
-        <label class="upload-label">Or upload Coptic text<input id="copticUpload" type="file" accept=".txt,text/plain"></label>
-        <label class="editor-field" for="notationInput">Hazzat text or HTML<textarea id="notationInput" rows="6" placeholder="Type or paste Hazzat here. Leave blank to use the library notation."></textarea></label>
-        <label class="upload-label">Or upload Hazzat text or HTML<input id="hazzatUpload" type="file" accept=".txt,.html,text/plain,text/html"></label>
-        <label class="upload-label">Or upload a Hazzat scan (PDF or image)<input id="hazzatScoreUpload" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"></label>
-        <section id="hazzatImport" class="hazzat-import" hidden aria-label="Interactive Hazzat import"><p id="hazzatImportStatus" class="hazzat-import-status" role="status" aria-live="polite"></p><div id="hazzatImportPreview" class="hazzat-import-preview"></div><div class="hazzat-import-actions"><button id="saveHazzatScore" class="button button-gold" type="button" disabled>Save interactive Hazzat</button><button id="cancelHazzatScore" class="button button-outline" type="button">Cancel</button></div></section>
-        <div id="alignStatus" class="align-status" aria-live="polite">0 of 0 words timed</div>
-        <p id="projectState" class="project-state" aria-live="polite">Not saved yet</p>
-        <button id="saveDraftBtn" class="button button-gold full" type="button">Save now</button>
-        <button id="completeBtn" class="button button-outline full" type="button">Complete for listeners</button>
-        <button id="exportBtn" class="button button-outline full export-button" type="button">Copy timing for chat</button>
-        <button id="clearTimesBtn" class="text-button clear-button" type="button">Clear this hymn’s timings</button>
+          <div class="editor-card">
+            <h3 class="editor-subheading">English text recording</h3>
+            <label class="recording-label" for="englishRecordingPicker">Choose an existing recording</label>
+            <select id="englishRecordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
+            <label class="upload-label">Or upload English recording<input id="englishAudioUpload" type="file" accept="audio/*"></label>
+            <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartEnglish" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndEnglish" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartEnglish" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndEnglish" class="button button-outline" type="button">Set end to player time</button><button id="saveClipEnglish" class="button button-gold" type="button">Use this part</button><button id="clearClipEnglish" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
+          </div>
+          <div class="editor-card">
+            <h3 class="editor-subheading">Coptic text recording</h3>
+            <label class="recording-label" for="copticRecordingPicker">Choose an existing recording</label>
+            <select id="copticRecordingPicker" class="recording-picker"><option value="">Choose a recording</option></select>
+            <label class="upload-label">Or upload Coptic recording<input id="copticAudioUpload" type="file" accept="audio/*"></label>
+            <details class="clip-editor"><summary>Use only part of this recording</summary><div class="clip-fields"><label>Start <input id="clipStartCoptic" type="text" inputmode="decimal" placeholder="0:00"></label><label>End <input id="clipEndCoptic" type="text" inputmode="decimal" placeholder="full length"></label></div><div class="clip-actions"><button id="setClipStartCoptic" class="button button-outline" type="button">Set start to player time</button><button id="setClipEndCoptic" class="button button-outline" type="button">Set end to player time</button><button id="saveClipCoptic" class="button button-gold" type="button">Use this part</button><button id="clearClipCoptic" class="text-button" type="button">Use full recording</button></div><p>Play or seek the recording above to choose the section, then capture its start and end times.</p></details>
+          </div>
+        </section>
+        <section id="editorWords" class="editor-section" role="tabpanel" aria-labelledby="editorTabWords" data-editor-section="words" hidden>
+            <p class="panel-copy">Type or paste each language, or drop a file on its box. Leave a box blank to use the library text.</p>
+            <label class="editor-field" for="textInput">Hymn text<textarea id="textInput" rows="5" placeholder="Type or paste the hymn words here. Leave blank to use the library text."></textarea></label>
+            <label class="editor-field" for="copticInput">Coptic hymn text<textarea id="copticInput" rows="5" placeholder="Type or paste the Coptic words here. Leave blank to use the library Coptic text."></textarea></label>
+            <label class="upload-label">Or upload Coptic text<input id="copticUpload" type="file" accept=".txt,text/plain"></label>
+            <label class="editor-field" for="copticEnglishInput">Coptic English<textarea id="copticEnglishInput" rows="5" spellcheck="false" placeholder="Leave blank to sound out the Coptic automatically. One line per Coptic line, one word per Coptic word."></textarea></label>
+            <button id="copticEnglishFill" class="button button-outline full" type="button">Fill in from the Coptic</button>
+            <label class="editor-field" for="arabicInput">Arabic text<textarea id="arabicInput" rows="5" dir="rtl" lang="ar" placeholder="الصق النص العربي هنا. سطر لكل فقرة. Paste the Arabic here, one line per paragraph."></textarea></label>
+            <label class="editor-field" for="notationInput">Hazzat text or HTML<textarea id="notationInput" rows="6" placeholder="Type or paste Hazzat here. Leave blank to use the library notation."></textarea></label>
+            <label class="upload-label">Or upload Hazzat text or HTML<input id="hazzatUpload" type="file" accept=".txt,.html,text/plain,text/html"></label>
+            <label class="upload-label">Or upload a Hazzat scan (PDF or image)<input id="hazzatScoreUpload" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"></label>
+            <section id="hazzatImport" class="hazzat-import" hidden aria-label="Interactive Hazzat import"><p id="hazzatImportStatus" class="hazzat-import-status" role="status" aria-live="polite"></p><div id="hazzatImportPreview" class="hazzat-import-preview"></div><div class="hazzat-import-actions"><button id="saveHazzatScore" class="button button-gold" type="button" disabled>Save interactive Hazzat</button><button id="cancelHazzatScore" class="button button-outline" type="button">Cancel</button></div></section>
+        </section>
+        <section id="editorSettings" class="editor-section" role="tabpanel" aria-labelledby="editorTabSettings" data-editor-section="settings" hidden>
+            <section class="hymn-settings" aria-labelledby="hymnSettingsTitle">
+              <h3 id="hymnSettingsTitle" class="editor-subheading">Reader and cantors</h3>
+              <label class="editor-field" for="hymnViewsSelect">Reader shows
+                <select id="hymnViewsSelect" class="recording-picker">
+                  <option value="">Automatic (whatever this hymn has)</option>
+                  <option value="text">Text only</option>
+                  <option value="hazzat">Hazzat only</option>
+                  <option value="both">Text and Hazzat (with the switch)</option>
+                </select>
+              </label>
+              <label class="editor-field" for="hymnCantorInput">Text cantor<input id="hymnCantorInput" class="editor-text-input" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Who sings the Text recording"></label>
+              <label class="editor-field" for="hymnHazzatCantorInput">Hazzat cantor<input id="hymnHazzatCantorInput" class="editor-text-input" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Leave blank if it's the same cantor"></label>
+              <datalist id="cantorNameList"></datalist>
+              <p id="hymnSettingsStatus" class="panel-copy hymn-settings-status" role="status" aria-live="polite"></p>
+            </section>
+          <div class="editor-card">
+            <h3 class="editor-subheading">Timings</h3>
+                <button id="exportBtn" class="button button-outline full export-button" type="button">Copy timing for chat</button>
+                <button id="clearTimesBtn" class="text-button clear-button" type="button">Clear this hymn’s timings</button>
+          </div>
+        </section>
+        </div>
+        <div class="editor-drawer-foot">
+            <p id="projectState" class="project-state" aria-live="polite">Not saved yet</p>
+            <button id="saveDraftBtn" class="button button-gold full" type="button">Save now</button>
+            <button id="completeBtn" class="button button-outline full" type="button">Complete for listeners</button>
+        </div>
       </aside>
       </div>
+      <footer class="site-footer"><nav aria-label="Help"><a href="#/cantors">Cantor's Corner</a><span aria-hidden="true">·</span><a href="#/faq">FAQ</a><span aria-hidden="true">·</span><a href="#/support">Contact Support</a></nav></footer>
     </main>
   </div>
   <audio id="audio" preload="none"></audio>
@@ -214,6 +307,29 @@
       </div>
     </section>
   </div>
+  <div id="seasonIconCropper" class="dialog-backdrop" hidden>
+    <section class="dialog icon-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="iconCropTitle">
+      <div class="dialog-head"><div><p class="eyebrow">Season icon</p><h2 id="iconCropTitle">Crop the icon</h2></div><button id="iconCropClose" class="icon-button" type="button" aria-label="Close">×</button></div>
+      <p class="icon-crop-help">Drag the picture to move it, and zoom to size it. The circle shows what visitors will see.</p>
+      <div class="icon-crop-stage"><canvas id="iconCropCanvas" width="512" height="512" tabindex="0" aria-label="Icon preview. Use the arrow keys to move the picture, and plus or minus to zoom."></canvas></div>
+      <div class="icon-crop-zoom"><button id="iconCropZoomOut" class="icon-button" type="button" aria-label="Zoom out">−</button><label><span class="sr-only">Zoom</span><input id="iconCropZoom" type="range" min="0.5" max="4" step="0.01" value="1"></label><button id="iconCropZoomIn" class="icon-button" type="button" aria-label="Zoom in">+</button><span id="iconCropZoomValue" class="icon-crop-zoom-value">100%</span></div>
+      <div class="icon-crop-move" role="group" aria-label="Move the picture"><button id="iconCropLeft" class="button button-outline" type="button">← Left</button><button id="iconCropUp" class="button button-outline" type="button">↑ Up</button><button id="iconCropDown" class="button button-outline" type="button">↓ Down</button><button id="iconCropRight" class="button button-outline" type="button">Right →</button><button id="iconCropReset" class="button button-outline" type="button">Reset</button></div>
+      <div class="dialog-actions"><button id="iconCropCancel" class="button button-outline" type="button">Cancel</button><button id="iconCropSave" class="button button-gold" type="button">Use this icon</button></div>
+    </section>
+  </div>
+  <div id="seasonPublishDialog" class="dialog-backdrop" hidden>
+    <section class="dialog season-publish-dialog" role="dialog" aria-modal="true" aria-labelledby="seasonPublishTitle" aria-describedby="seasonPublishText">
+      <div class="dialog-head"><div><p class="eyebrow">Your changes are saved</p><h2 id="seasonPublishTitle">Push to the live site?</h2></div><button id="seasonPublishClose" class="icon-button" type="button" aria-label="Close">×</button></div>
+      <p id="seasonPublishText">Choose which changes go to mobilemoallem.com. Anything you leave unticked stays in the draft, so you can keep working on it.</p>
+      <details id="seasonChangeList" class="season-change-list" open>
+        <summary><span id="seasonChangeSummary">Loading changes…</span></summary>
+        <label class="season-change-all"><input id="seasonChangeAll" type="checkbox"> <span>Select all</span></label>
+        <ul id="seasonChangeItems" class="season-change-items"></ul>
+      </details>
+      <p id="seasonPublishError" class="season-publish-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="seasonPublishDraft" class="button button-outline" type="button">Keep as draft</button><button id="seasonPublishLive" class="button button-gold" type="button">Push to live site</button></div>
+    </section>
+  </div>
   <div id="libraryDialog" class="dialog-backdrop" hidden>
     <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="libraryDialogTitle">
       <div class="dialog-head"><div><p class="eyebrow">Private editor</p><h2 id="libraryDialogTitle">Add to your library</h2></div><button id="libraryDialogClose" class="icon-button" type="button" aria-label="Close">×</button></div>
@@ -225,6 +341,9 @@
           <div class="field"><label id="libraryNameLabel" for="libraryName">Name</label><input id="libraryName" type="text" maxlength="240" autocomplete="off" placeholder="e.g. Feast of Saint Mark"><span id="libraryNameHint" class="field-hint"></span></div>
         </div>
         <div id="libraryStep2" class="dialog-fields" hidden>
+          <div class="field"><label for="libraryViewsSelect">Reader shows</label><select id="libraryViewsSelect"><option value="">Automatic (whatever this hymn has)</option><option value="text">Text only</option><option value="hazzat">Hazzat only</option><option value="both">Text and Hazzat (with the switch)</option></select><span class="field-hint">You can change this later in the hymn editor's Settings tab.</span></div>
+          <div class="field"><label for="libraryCantorInput">Text cantor <span class="field-optional">Optional</span></label><input id="libraryCantorInput" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Who sings the Text recording"></div>
+          <div class="field"><label for="libraryHazzatCantorInput">Hazzat cantor <span class="field-optional">Optional</span></label><input id="libraryHazzatCantorInput" type="text" maxlength="120" autocomplete="off" list="cantorNameList" placeholder="Leave blank if it's the same cantor"></div>
           <div id="libraryEnglishField" class="field"><label for="libraryEnglishText">English text <span class="field-optional">Optional</span></label><textarea id="libraryEnglishText" rows="6" placeholder="Paste the English words"></textarea></div>
           <div id="libraryCopticField" class="field"><label for="libraryCopticText">Coptic text <span class="field-optional">Optional</span></label><textarea id="libraryCopticText" rows="6" placeholder="Paste the Coptic words"></textarea></div>
           <div id="libraryHazzatField" class="field"><label for="libraryHazzatText">Hazzat <span class="field-optional">Optional</span></label><textarea id="libraryHazzatText" rows="6" placeholder="Paste Hazzat as plain text or HTML"></textarea><span class="field-hint">You can also upload Hazzat pages later from the hymn editor.</span></div>

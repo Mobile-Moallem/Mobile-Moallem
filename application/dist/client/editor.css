@@ -1,0 +1,95 @@
+/* The private hymn editor: a drawer beside the hymn that slides in, with tabs and a pinned footer. */
+html:root .workspace.editing .reader-screen{grid-template-columns:minmax(0,1fr) minmax(340px,400px);gap:28px;align-items:start}
+html:root .workspace.editing .reader-screen .editor-drawer{display:flex}
+html:root .editor-drawer{position:sticky;top:92px;align-self:start;flex-direction:column;height:calc(100vh - 112px);min-height:520px;margin:24px 0;padding:0;border:1px solid var(--line-strong);border-radius:22px;background:var(--surf);color:var(--text);box-shadow:0 24px 60px rgba(9,20,32,.18);overflow:hidden;animation:editor-drawer-in .34s cubic-bezier(.2,.8,.2,1)}
+html[data-theme="dark"]:root .editor-drawer{background:var(--surf);border-color:var(--line-strong);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+@keyframes editor-drawer-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+html:root .editor-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 12px}
+html:root .editor-drawer-head .eyebrow{margin:0 0 4px}
+html:root .editor-drawer-head h2{margin:0;font:600 1.45rem/1.15 var(--ui-font);color:var(--text)}
+html:root .editor-close{flex:none;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line-strong);border-radius:50%;background:transparent;color:var(--text);cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+html:root .editor-close:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}
+html:root .editor-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+html:root .editor-tabs{display:flex;gap:4px;margin:0 14px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--text) 6%,transparent);overflow-x:auto;scrollbar-width:none}
+html:root .editor-tabs::-webkit-scrollbar{display:none}
+html:root .editor-tab{flex:1 0 auto;min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 .88rem var(--ui-font);white-space:nowrap;cursor:pointer;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
+html:root .editor-tab:hover{color:var(--text)}
+html:root .editor-tab[aria-selected="true"]{background:var(--surf);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px var(--line-strong)}
+html:root .editor-tab:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+
+html:root .editor-scroll{flex:1;overflow:auto;padding:16px 22px 22px;overscroll-behavior:contain}
+html:root .editor-section{animation:editor-section-in .22s ease}
+html:root .editor-section[hidden]{display:none}
+@keyframes editor-section-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+html:root .editor-drawer .editor-subheading{margin:4px 0 8px;font:600 1rem var(--ui-font);letter-spacing:0;text-transform:none;color:var(--text)}
+html:root .editor-drawer .panel-copy{margin:0 0 12px;color:var(--muted);font:400 .9rem/1.5 var(--ui-font)}
+html:root .editor-card{margin:0 0 14px;padding:14px 16px;border:1px solid var(--line-strong);border-radius:16px;background:color-mix(in srgb,var(--text) 3%,transparent)}
+html:root .editor-card > :last-child{margin-bottom:0}
+html:root .editor-drawer .hymn-settings{margin:0 0 14px}
+html:root .editor-drawer .button.full{width:100%;min-height:42px;margin:6px 0;border-radius:12px}
+html:root .editor-drawer .align-status{margin-top:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--text);font:600 .88rem var(--ui-font)}
+
+/* Fields */
+html:root .editor-drawer .editor-field,html:root .editor-drawer .recording-label,html:root .editor-drawer .upload-label{display:block;margin:12px 0 6px;color:var(--text);font:600 .88rem var(--ui-font)}
+html:root .editor-drawer .editor-field textarea,html:root .editor-drawer .editor-field select,html:root .editor-drawer .recording-picker,html:root .editor-drawer .editor-text-input{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg,transparent);color:var(--text);font:400 .95rem/1.5 var(--ui-font);transition:border-color .15s ease,box-shadow .15s ease}
+html:root .editor-drawer .recording-picker{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8862b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px}
+html:root .editor-drawer .editor-field textarea{resize:vertical;min-height:110px}
+html:root .editor-drawer textarea:focus,html:root .editor-drawer select:focus,html:root .editor-drawer input[type=text]:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+html:root .editor-drawer .has-paste{position:relative}
+html:root .paste-button{position:absolute;top:-3px;right:0;min-height:26px;padding:0 11px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surf);color:var(--gold-text);font:600 .78rem var(--ui-font);cursor:pointer}
+html:root .paste-button:hover{border-color:var(--gold)}
+html[dir="rtl"]:root .paste-button{right:auto;left:0}
+
+/* Drop zones for uploads */
+html:root .editor-drawer .drop-zone{position:relative;display:grid;gap:4px;place-items:center;min-height:78px;margin:10px 0 12px;padding:14px;border:1.5px dashed var(--line-strong);border-radius:14px;background:transparent;text-align:center;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+html:root .editor-drawer .drop-zone input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+html:root .editor-drawer .drop-zone:hover,html:root .editor-drawer .drop-zone.is-dragging{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent)}
+html:root .editor-drawer .drop-zone:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+html:root .drop-zone-hint{color:var(--muted);font:500 .82rem var(--ui-font);overflow-wrap:anywhere}
+html:root .editor-drawer .clip-editor summary{cursor:pointer;color:var(--gold-text);font:600 .86rem var(--ui-font)}
+
+/* Pinned footer */
+html:root .editor-drawer-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 22px 16px;border-top:1px solid var(--line);background:var(--surf)}
+html:root .editor-drawer-foot .project-state{grid-column:1/-1;margin:0;color:var(--muted);font:500 .84rem var(--ui-font)}
+html:root .editor-drawer-foot .button.full{margin:0;min-height:44px}
+
+/* Narrow screens: the editor sits under the hymn, full width. */
+@media (max-width:1050px){
+  html:root .workspace.editing .reader-screen{display:block}
+  html:root .editor-drawer{position:static;height:auto;min-height:0;max-height:none;margin:20px 0}
+  html:root .editor-scroll{overflow:visible}
+  html:root .editor-drawer-foot{position:sticky;bottom:0;z-index:5}
+}
+@media (prefers-reduced-motion:reduce){html:root .editor-drawer,html:root .editor-section{animation:none}}
+html:root .editor-drawer #sectionRepeatHelp,html:root .editor-drawer .repeat-alignment-help,html:root .editor-drawer .hymn-settings-status{margin:2px 0 12px;color:var(--muted);font:400 .84rem/1.45 var(--ui-font)}
+
+/* Language switches above the Text view: a plain row of light chips (no box around them). */
+html:root .text-language-wrap.language-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:auto;max-width:100%;margin:14px 0 16px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+html:root .text-language-wrap.language-chips[hidden]{display:none}
+html:root .language-chips .language-chips-label{margin:0 4px 0 0;color:var(--muted);font:600 .74rem/1 var(--ui-font);letter-spacing:.16em;text-transform:uppercase}
+html:root .language-chips .language-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:0;height:36px;min-height:36px;padding:0 14px 0 11px;margin:0;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--muted);font:600 .9rem/1 var(--ui-font);white-space:nowrap;box-shadow:none;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
+html:root .language-chips .language-chip[hidden]{display:none}
+html:root .language-chips .language-chip::before{content:"";flex:none;width:15px;height:15px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:4px;background:transparent}
+html:root .language-chips .language-chip[aria-pressed="true"]{border-color:color-mix(in srgb,var(--gold) 70%,transparent);background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--text);box-shadow:none}
+html:root .language-chips .language-chip[aria-pressed="true"]::before{border-color:var(--gold);background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314263d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/10px no-repeat}
+html:root .language-chips .language-chip:hover:not(:disabled){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent);color:var(--text)}
+html:root .language-chips .language-chip[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--gold) 20%,transparent)}
+html:root .language-chips .language-chip:disabled{opacity:.45;cursor:not-allowed}
+html:root .language-chips .language-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-width:560px){html:root .language-chips .language-chips-label{flex-basis:100%;margin-bottom:2px}html:root .language-chips .language-chip{height:34px;min-height:34px;padding:0 12px 0 10px;font-size:.86rem}}
+/* Show bar: pinned to its own id so no older .text-language-wrap rule (theme, dark mode) can box it or fill the chips. */
+#textLanguageWrap.language-chips{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px;width:auto;max-width:100%;min-height:0;margin:14px 0 16px;padding:0!important;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important}
+#textLanguageWrap.language-chips[hidden]{display:none!important}
+#textLanguageWrap .language-chips-label{display:inline-flex;align-items:center;height:36px;margin:0 6px 0 0;color:var(--muted);font:600 .74rem/1 var(--ui-font);letter-spacing:.16em;text-transform:uppercase}
+#textLanguageWrap .language-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:0;height:36px;min-height:36px;padding:0 14px 0 11px;margin:0;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--muted);font:600 .95rem/1 var(--ui-font);box-shadow:none;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
+#textLanguageWrap .language-chip[aria-pressed="true"]{border-color:color-mix(in srgb,var(--gold) 70%,transparent);background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--text);box-shadow:none}
+#textLanguageWrap .language-chip:hover:not(:disabled){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent);color:var(--text)}
+#textLanguageWrap .language-chip[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--gold) 20%,transparent)}
+@media (max-width:560px){#textLanguageWrap .language-chips-label{flex-basis:100%;height:auto;margin:0 0 2px}#textLanguageWrap .language-chip{height:34px;min-height:34px;padding:0 12px 0 10px;font-size:.9rem}}
+/* Phones: smaller Show chips so all four fit on one line. */
+@media (max-width:560px){#textLanguageWrap.language-chips{gap:6px;margin:10px 0 12px}#textLanguageWrap .language-chips-label{font-size:.68rem}#textLanguageWrap .language-chip{gap:5px;height:30px;min-height:30px;padding:0 9px 0 7px;font-size:.8rem}#textLanguageWrap .language-chip::before{width:12px;height:12px;border-radius:3px;background-size:10px 10px}}
+@media (max-width:360px){#textLanguageWrap .language-chip{padding:0 8px 0 6px;font-size:.76rem}}
+/* Small phones: tighter chips so all four still fit on one line. */
+@media (max-width:380px){#textLanguageWrap.language-chips{gap:4px}#textLanguageWrap .language-chip{gap:4px;height:28px;min-height:28px;padding:0 7px 0 6px;font-size:.74rem}#textLanguageWrap .language-chip::before{width:11px;height:11px;background-size:9px 9px}}
+@media (max-width:340px){#textLanguageWrap .language-chip{gap:3px;padding:0 5px 0 4px;font-size:.68rem}#textLanguageWrap .language-chip::before{width:10px;height:10px;background-size:8px 8px}}

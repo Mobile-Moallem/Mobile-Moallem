@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import app from '../dist/server/index.js';
 import '../dist/client/cantor-tags.js';
 
@@ -25,59 +26,37 @@ function fixture(){
   const hymnId='annual/test/example';
   const save=(fields={})=>call('/api/project?hymnId='+hymnId,{method:'PUT',headers:{...editor,'content-type':'application/json'},
     body:JSON.stringify({title:'Example',season:'annual',service:'test',timings:[],copticTimings:[],hazzatTimings:[],hazzatLineTimings:[],...fields})});
-  const label=(body,headers=editor)=>call('/api/recording-cantor?hymnId='+hymnId,{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify(body)});
-  const upload=(section,cantor)=>call('/api/upload/audio?hymnId='+hymnId+'&section='+section+(cantor===undefined?'':'&cantor='+encodeURIComponent(cantor)),
-    {method:'PUT',headers:{...editor,'content-type':'audio/mpeg'},body:new Uint8Array([1,2,3])});
-  return {db,call,save,label,upload,hymnId};
+  return {db,call,save,editor,hymnId};
 }
 
-test('an uploaded recording keeps the cantor read from its file, and a new upload replaces it',async()=>{
+test('editors can read each saved hymn\'s recording addresses for cantor suggestions',async()=>{
   const f=fixture();
-  assert.equal((await f.save()).status,200);
-  let project=(await (await f.upload('hazzat','Ibrahim Ayad')).json()).project;
-  assert.deepEqual(project.recordingCantors.hazzat,{name:'Ibrahim Ayad',source:'file',recordingUrl:project.recordingUrl});
-  project=(await (await f.upload('hazzat')).json()).project;
-  assert.equal(project.recordingCantors.hazzat,undefined,'a file with no label clears the old recording\'s cantor');
-  project=(await (await f.upload('coptic','  Farag\u0000 <b>Abdelmessih</b> ')).json()).project;
-  assert.equal(project.recordingCantors.coptic.name,'Farag b Abdelmessih /b','control characters and angle brackets are removed');
-});
-
-test('editors and Claude can label, relabel and clear the cantor of a section recording',async()=>{
-  const f=fixture();
-  const url='https://media.tasbeha.org/mp3/Hymns/Annual/x.mp3';
-  await f.save({recordingUrl:url});
-  assert.equal((await f.label({section:'english',cantor:'Someone'})).status,400,'needs a recording in that section');
-  let response=await f.label({section:'hazzat',cantor:'Ibrahim Ayad'});
+  await f.save({recordingUrl:'https://media.tasbeha.org/mp3/Hymns/Annual/Ibrahim_Ayad/a.mp3',copticRecordingUrl:'https://media.tasbeha.org/mp3/c.mp3'});
+  const response=await f.call('/api/cantor-sources',{headers:f.editor});
   assert.equal(response.status,200);
-  assert.deepEqual((await response.json()).project.recordingCantors.hazzat,{name:'Ibrahim Ayad',source:'editor',recordingUrl:url});
-  response=await f.label({section:'hazzat',cantor:'Farag Abdelmessih',source:'assistant'});
-  assert.equal((await response.json()).project.recordingCantors.hazzat.source,'assistant');
-  assert.equal((await f.label({section:'hazzat',cantor:'X',source:'listener'})).status,400);
-  assert.equal((await f.label({section:'hazzat',cantor:'X',recordingUrl:'https://other.example/a.mp3'})).status,409,'stale page');
-  assert.equal((await f.label({section:'nope',cantor:'X'})).status,400);
-  assert.equal((await f.label({section:'hazzat',cantor:'X'},{origin:'https://test.local'})).status,403,'editors only');
-  assert.equal((await f.label({section:'hazzat',cantor:'X'},{'oai-authenticated-user-email':'mikezaki174@gmail.com',origin:'https://evil.example'})).status,403);
-
-  // Switching to another recording hides the label; switching back shows it again.
-  let project=(await (await f.save({recordingUrl:'https://media.tasbeha.org/mp3/other.mp3'})).json()).project;
-  assert.equal(project.recordingCantors.hazzat,undefined);
-  project=(await (await f.save({recordingUrl:url})).json()).project;
-  assert.equal(project.recordingCantors.hazzat.name,'Farag Abdelmessih');
-
-  response=await f.label({section:'hazzat',cantor:'   '});
-  assert.equal((await response.json()).project.recordingCantors.hazzat,undefined,'an empty name removes the label');
-
-  const log=f.db.prepare("SELECT summary FROM change_log WHERE kind='cantor:hazzat'").all().map(row=>row.summary);
-  assert.deepEqual(log,['Removed the cantor label from the Hazzat recording of Example']);
+  assert.deepEqual((await response.json()).sources[f.hymnId],{hazzat:'https://media.tasbeha.org/mp3/Hymns/Annual/Ibrahim_Ayad/a.mp3',text:'https://media.tasbeha.org/mp3/c.mp3'});
+  assert.equal((await f.call('/api/cantor-sources')).status,403,'editors only');
 });
 
-test('listeners see the cantor of a published hymn',async()=>{
-  const f=fixture();
-  await f.save({recordingUrl:'https://media.tasbeha.org/mp3/a.mp3',hazzatTimings:[0,1]});
-  await f.label({section:'hazzat',cantor:'Ibrahim Ayad'});
-  f.db.prepare("UPDATE hymn_projects SET status='complete'").run();
-  const project=(await (await f.call('/api/project?hymnId='+f.hymnId)).json()).project;
-  assert.equal(project.recordingCantors.hazzat.name,'Ibrahim Ayad');
+// The fill rules live in site.js; run just those functions.
+const site=readFileSync(new URL('../dist/client/site.js',import.meta.url),'utf8');
+const pick=(from,to)=>site.slice(site.indexOf(from),site.indexOf(to));
+const ctx={globalThis:{CantorTags:globalThis.CantorTags}};
+runInNewContext('const cantorKeyOf = name => String(name || "").replace(/\\s+/gu, " ").trim().toLowerCase();\nlet cantorCatalog = '+JSON.stringify(catalog)+';\n'+pick('function suggestedCantor(','async function saveHymnSetting(')+'\nthis.cantorFill=cantorFill;this.suggestedCantor=suggestedCantor;',ctx);
+
+test('only empty cantor boxes are filled, and the Hazzat box stays blank for the same cantor',()=>{
+  const plain=value=>JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(ctx.cantorFill({}, {text:'Ibrahim Ayad',hazzat:'Ibrahim Ayad'})),[{part:'text',cantor:'Ibrahim Ayad'}]);
+  assert.deepEqual(plain(ctx.cantorFill({}, {hazzat:'Ibrahim Ayad'})),[{part:'hazzat',cantor:'Ibrahim Ayad'}]);
+  assert.deepEqual(plain(ctx.cantorFill({cantor:'Farag Abdelmessih'}, {text:'Ibrahim Ayad',hazzat:'Ibrahim Ayad'})),[{part:'hazzat',cantor:'Ibrahim Ayad'}],'a typed Text cantor is kept');
+  assert.deepEqual(plain(ctx.cantorFill({cantor:'ibrahim ayad'}, {hazzat:'Ibrahim Ayad'})),[]);
+  assert.deepEqual(plain(ctx.cantorFill({hazzatCantor:'Someone'}, {hazzat:'Ibrahim Ayad'})),[]);
+  assert.deepEqual(plain(ctx.cantorFill({}, {})),[]);
+  const [upload]=Object.entries(catalog.recordings)[0];
+  assert.equal(ctx.suggestedCantor(upload),catalog.recordings[upload].cantor);
+  assert.equal(ctx.suggestedCantor('https://media.tasbeha.org/mp3/Hymns/Fasts/Jonah/Ibrahim_Ayad/01.x.mp3'),'Ibrahim Ayad');
+  assert.equal(ctx.suggestedCantor('https://example.org/unknown.mp3'),'');
+  assert.equal(ctx.suggestedCantor(''),'');
 });
 
 const enc=new TextEncoder();
