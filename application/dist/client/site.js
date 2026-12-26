@@ -486,9 +486,12 @@ const HAZZAT_EM = 2048, HAZZAT_ASCENT = 1854;
 // directions, not notes, and take no time. The up (+) and down (-) arrows mean the notes climb or fall as
 // the stack goes on, so they stay lit from the note they lead into until the next arrow or the end of the
 // mark; the wavy arrow (a) is a quick move on, lit with the note it leads into (the last note when nothing
-// follows). The underline (j) and forward arrow (J) stay lit for the whole mark.
+// follows). The underline (j) and forward arrow (J) stay lit for the whole mark, and the notes drawn
+// over them are sung fast: together they take the time of one full note.
 const HAZZAT_TILDES = { A: -900, S: -700, D: -500, F: -300, G: -100 }, HAZZAT_NOTE = 1143;
 const HAZZAT_DIRECTIONS = "+-a", HAZZAT_SLOPES = "+-", HAZZAT_HOLDS = "jJ";
+// where the underline of j and J runs, from the cursor, in font units (read from fonts/hazzat.ttf)
+const HAZZAT_UNDERLINES = { j: [-1400, 696], J: [-1400, 899] };
 // The notes of a mark, left to right: its continuous lines and its ~ (with the character and cursor
 // position to draw it), plus the direction symbols with the note each lights with (-1: the whole mark) and,
 // for an up or down arrow, the last note it stays lit for.
@@ -532,6 +535,14 @@ function hazzatNotes(token) {
     const next = symbols.slice(i + 1).find(other => HAZZAT_DIRECTIONS.includes(other.ch) && other.note > symbol.note);
     symbol.last = (next ? next.note : runs.length) - 1;
   });
+  // the notes over an underline (at least half of each over it) are its fast part
+  chars.forEach(({ ch, at }, i) => {
+    if (!(ch in HAZZAT_UNDERLINES)) return;
+    const [u0, u1] = HAZZAT_UNDERLINES[ch].map(offset => at + offset);
+    for (const run of runs) {
+      if (run.fast === undefined && Math.min(run.x1, u1) - Math.max(run.x0, u0) >= (run.x1 - run.x0) / 2) run.fast = i;
+    }
+  });
   return { runs, symbols };
 }
 function hazzatRuns(token) {
@@ -549,9 +560,16 @@ function hazzatSymbolLit(symbol, note) {
 // mark, capped so a breath does not stretch it) is shared among its lines in reading order, each line
 // getting time in proportion to its own length: a long held line stays lit for most of the mark and
 // every short step still gets its turn (never a flash).
+// How long each note of a mark is held, in font units: its length, except that the notes of an underlined
+// (fast) part share one full note between them.
+function hazzatNoteLengths(runs) {
+  const lengths = runs.map(r => r.x1 - r.x0), fast = new Map();
+  runs.forEach((r, i) => { if (r.fast !== undefined) fast.set(r.fast, (fast.get(r.fast) || 0) + lengths[i]); });
+  return lengths.map((l, i) => runs[i].fast === undefined ? l : l * Math.min(1, HAZZAT_NOTE / fast.get(runs[i].fast)));
+}
 function hazzatNoteIndex(runs, filled, passage, time) {
   if (!Array.isArray(runs) || runs.length < 2) return 0;
-  const lengths = runs.map(r => r.x1 - r.x0), total = lengths.reduce((sum, l) => sum + l, 0);
+  const lengths = hazzatNoteLengths(runs), total = lengths.reduce((sum, l) => sum + l, 0);
   const start = filled[passage];
   let end = start + total / 1100 * 0.6;
   for (let i = passage + 1; i < filled.length; i++) {

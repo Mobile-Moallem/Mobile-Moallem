@@ -201,3 +201,26 @@ test('two ~ in a mark are two notes, sung in turn; a symbol on its own still lig
   assert.equal(c.hazzatLightsByNote(c.hazzatRuns('.')), false);   // a dot
   assert.equal(c.hazzatLightsByNote(c.hazzatRuns('z')), true);
 });
+
+test('the underlined part is sung fast: its notes share one full note of time', () => {
+  const c = {Array, Number, Math, Object, Map};
+  runInNewContext(noteSource, c);
+  const fastRuns = token => JSON.stringify(c.hazzatRuns(token).map(r => r.fast !== undefined));
+  assert.equal(fastRuns('cJ'), '[true,true,true]');           // all three steps are over the forward arrow
+  assert.equal(fastRuns('xzzzj'), '[false,false]');           // the long held line is mostly not underlined
+  assert.equal(JSON.stringify(c.hazzatNoteLengths(c.hazzatRuns('cJ')).map(Math.round)), '[381,381,381]');
+  assert.equal(JSON.stringify(c.hazzatNoteLengths(c.hazzatRuns('zzJ')).map(Math.round)), '[1143]');
+  // marks without an underline keep their lengths, so their timing is unchanged
+  for (const token of ['c', 'zqw', 'xaz', '+x', '-cc']) {
+    const runs = c.hazzatRuns(token);
+    assert.equal(JSON.stringify(c.hazzatNoteLengths(runs)), JSON.stringify(runs.map(r => r.x1 - r.x0)), token);
+    assert.ok(runs.every(r => !('fast' in r)), token);
+  }
+  // a fast part takes less of the mark: in "cJq" the three underlined steps pass quickly, then q holds
+  const filled = [10, 13];
+  const cJ = c.hazzatRuns('cJq');
+  assert.equal(JSON.stringify(cJ.map(r => r.fast !== undefined)), '[true,true,true,false]');
+  assert.equal(c.hazzatNoteIndex(cJ, filled, 0, 10.5), 2);    // the third quick step after half a second
+  assert.equal(c.hazzatNoteIndex(cJ, filled, 0, 10.7), 3);    // and on q by 0.7 s
+  assert.equal(c.hazzatNoteIndex(c.hazzatRuns('cq'), filled, 0, 10.7), 0); // without the arrow: still on the first line
+});
