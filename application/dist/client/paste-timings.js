@@ -9,8 +9,10 @@
     copticTimings: "Coptic words",
     timings: "English words",
     hazzatTimings: "Hazzat pieces",
-    hazzatLineTimings: "Hazzat lines"
+    hazzatLineTimings: "Hazzat lines",
+    hazzatNoteTimings: "Hazzat notes"
   };
+  const NOTES = "hazzatNoteTimings";
   // "the Coptic word timings", "the Hazzat piece timings", ...
   const timingsOf = key => TARGETS[key].replace(/s$/u, "") + " timings";
 
@@ -74,6 +76,49 @@
     return { values };
   }
 
+  /** Parse pasted Hazzat note times: a JSON list with, for each mark, null or a list of how far through
+   *  the mark each note after the first starts (0 to 1, rising; null for an untimed note). */
+  function parseNotes(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { error: "Paste some note timings first." };
+    let json;
+    try { json = JSON.parse(raw); } catch { return { error: "Hazzat note timings must be JSON, like [[0.4], null, [0.3, 0.6]]." }; }
+    const list = Array.isArray(json) ? json : json && typeof json === "object" && Array.isArray(json[NOTES]) ? json[NOTES] : null;
+    if (!list) return { error: "Could not find a list of note timings in that JSON." };
+    const values = [];
+    for (let i = 0; i < list.length; i++) {
+      const shares = list[i];
+      if (shares === null || (Array.isArray(shares) && !shares.length)) { values.push(null); continue; }
+      if (!Array.isArray(shares)) return { error: "Mark " + (i + 1) + " should be a list of note timings or null." };
+      let last = 0;
+      const out = [];
+      for (const share of shares) {
+        if (share === null) { out.push(null); continue; }
+        if (typeof share !== "number" || !(share > 0 && share < 1)) return { error: "Mark " + (i + 1) + ": \"" + String(share).slice(0, 12) + "\" is not between 0 and 1." };
+        if (share <= last) return { error: "Mark " + (i + 1) + ": its note timings must rise." };
+        last = share;
+        out.push(Math.round(share * 1000) / 1000);
+      }
+      values.push(out);
+    }
+    return { values };
+  }
+
+  /** Check note timings against each mark's number of notes. */
+  function checkNotes(values, counts) {
+    if (!counts?.length) return { error: "This hymn has no Hazzat marks yet." };
+    if (values.length !== counts.length) return { error: "You pasted note timings for " + values.length + " marks but this Hazzat has " + counts.length + ". They must match exactly." };
+    let timed = 0, marks = 0;
+    for (let i = 0; i < values.length; i++) {
+      if (!values[i]) continue;
+      const needed = Math.max(0, counts[i] - 1);
+      if (values[i].length !== needed) return { error: "Mark " + (i + 1) + " has " + counts[i] + " note" + (counts[i] === 1 ? "" : "s") + ", so it takes " + needed + " note timing" + (needed === 1 ? "" : "s") + ", not " + values[i].length + "." };
+      const n = values[i].filter(v => v !== null).length;
+      timed += n; if (n) marks++;
+    }
+    return { timed, marks, total: counts.reduce((sum, c) => sum + Math.max(0, c - 1), 0) };
+  }
+
   /** Check parsed values against how many parts the hymn has. */
   function check(values, expected) {
     if (!expected) return { error: "This hymn has nothing to time in that section yet." };
@@ -86,7 +131,7 @@
 
   const stamp = s => s == null ? "—" : Math.floor(s / 60) + ":" + (s % 60).toFixed(2).padStart(5, "0");
 
-  globalThis.PasteTimings = { parse, check, parseTime, TARGETS };
+  globalThis.PasteTimings = { parse, check, parseNotes, checkNotes, parseTime, TARGETS };
   if (typeof document === "undefined") return;
 
   function wire() {
@@ -101,6 +146,7 @@
 
     const hymn = () => (typeof current === "function" ? current() : null);
     const count = (h, key) => (typeof alignmentCount === "function" && h ? alignmentCount(h, key) : 0);
+    const noteCounts = h => h?.hazzatNoteCounts || [];
 
     function refresh() {
       ready = null;
@@ -108,6 +154,21 @@
       const h = hymn();
       if (!h) { status.textContent = "Open a hymn first."; return; }
       const key = target.value;
+      if (key === NOTES) {
+        const counts = noteCounts(h);
+        if (!input.value.trim()) {
+          status.textContent = "Hazzat notes: " + counts.length + " marks. Paste a JSON list with one entry per mark: null, or how far through the mark each note after the first starts (0 to 1).";
+          return;
+        }
+        const parsed = parseNotes(input.value);
+        if (parsed.error) { status.textContent = parsed.error; return; }
+        const result = checkNotes(parsed.values, counts);
+        if (result.error) { status.textContent = result.error; return; }
+        ready = { key, values: parsed.values, hymnId: h.id, counts: counts.join() };
+        apply.disabled = false;
+        status.textContent = "Ready: " + result.timed + " of " + result.total + " notes timed, in " + result.marks + " marks. Untimed notes follow their line lengths. Applying replaces the current Hazzat note timings.";
+        return;
+      }
       const expected = count(h, key);
       if (!input.value.trim()) {
         status.textContent = TARGETS[key] + ": " + expected + " parts. Paste one time per part, in order.";
@@ -127,11 +188,11 @@
     apply.addEventListener("click", () => {
       const h = hymn();
       if (!ready || !h || h.id !== ready.hymnId) { refresh(); return; }
-      if (count(h, ready.key) !== ready.values.length) { refresh(); return; }
+      if (ready.key === NOTES ? noteCounts(h).join() !== ready.counts : count(h, ready.key) !== ready.values.length) { refresh(); return; }
       h[ready.key] = ready.values.slice();
       if (typeof markUnsaved === "function") markUnsaved();
       if (typeof renderReader === "function") renderReader();
-      status.textContent = "Applied the " + timingsOf(ready.key) + " (" + ready.values.length +
+      status.textContent = "Applied the " + timingsOf(ready.key) + " (" + ready.values.length + (ready.key === NOTES ? " marks" : "") +
         "). Saved as a draft — press “Complete for listeners” when you are happy with it.";
       input.value = "";
       ready = null;

@@ -135,7 +135,7 @@ export async function afterChange(context, response, env, { getRow }) {
     const after = await getRow(db, hymnId);
     if (!after) return;
     const changed = column => (before?.[column] || "") !== (after[column] || "");
-    const timingColumns = ["timings_json", "coptic_timings_json", "hazzat_timings_json", "hazzat_line_timings_json"];
+    const timingColumns = ["timings_json", "coptic_timings_json", "hazzat_timings_json", "hazzat_line_timings_json", "hazzat_note_timings_json"];
     const timing = column => before ? changed(column) : JSON.parse(after[column] || "[]").some(Number.isFinite);
     if (!before) return log("hymn-added", hymnId, "Added hymn " + title);
     if (changed("text_content") || changed("coptic_text")) await log("words", hymnId, "Edited the words of " + title);

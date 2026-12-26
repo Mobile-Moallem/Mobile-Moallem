@@ -19,6 +19,24 @@ const sameOrigin = request => {
 };
 const validId = id => typeof id === "string" && id.length > 3 && id.length < 240 && /^[a-z0-9-]+(?:\/[a-z0-9-]+){2}$/u.test(id);
 const parseTimes = value => Array.isArray(value) && value.length <= 12000 && value.every(t => t == null || (Number.isFinite(t) && t >= 0 && t <= 86400)) ? value : null;
+// Hazzat note times: for each mark, null or one entry per note after the first, each null or how far
+// through the mark that note starts (0 to 1, rising). Returns the list, [] when nothing is timed, or null
+// when it is malformed.
+const parseNoteShares = value => {
+  if (!Array.isArray(value) || value.length > 12000) return null;
+  for (const shares of value) {
+    if (shares == null) continue;
+    if (!Array.isArray(shares) || shares.length > 64) return null;
+    let last = 0;
+    for (const share of shares) {
+      if (share == null) continue;
+      if (!Number.isFinite(share) || share <= last || share >= 1) return null;
+      last = share;
+    }
+  }
+  return value.some(shares => shares?.some(Number.isFinite)) ? value : [];
+};
+const noteSharesJson = value => (value?.length ? JSON.stringify(value) : null);
 const cleanString = (value, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const mediaKey = value => typeof value === "string" && /^(recordings|hazzat)\/[a-f0-9-]{36}$/u.test(value) ? value : null;
 const escapeHtml = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -39,6 +57,7 @@ function projectFromRow(row) {
     copticTimings: JSON.parse(row.coptic_timings_json || "[]"),
     hazzatTimings: JSON.parse(row.hazzat_timings_json || "[]"),
     hazzatLineTimings: JSON.parse(row.hazzat_line_timings_json || "[]"),
+    hazzatNoteTimings: JSON.parse(row.hazzat_note_timings_json || "[]"),
     recordingUrl: row.recording_url || "",
     englishRecordingUrl: row.english_recording_url || "",
     copticRecordingUrl: row.coptic_recording_url || "",
@@ -86,7 +105,8 @@ async function initializeLibrarySchema(db) {
   // A hymn's Arabic words and its Coptic English (the Coptic sounded out), typed or pasted by an editor.
   if (presentationColumns) {
     const projectColumns = new Set(((await db.prepare("PRAGMA table_info(hymn_projects)").all()).results || []).map(column => column.name));
-    for (const column of projectColumns.size ? ["arabic_text", "coptic_english_text"] : []) {
+    // hazzat_note_timings_json: when each note inside a Hazzat mark starts (see parseNoteShares).
+    for (const column of projectColumns.size ? ["arabic_text", "coptic_english_text", "hazzat_note_timings_json"] : []) {
       if (!projectColumns.has(column)) await db.prepare(`ALTER TABLE hymn_projects ADD COLUMN ${column} TEXT`).run();
     }
   }
@@ -227,13 +247,14 @@ async function inheritMatchingHymn(db, targetId, title, season = "", service = "
     timings_json: Boolean(source.text_content) && canCopyEnglish && !hasTimedValues(target.timings_json) && hasTimedValues(source.timings_json) ? source.timings_json : target.timings_json,
     coptic_timings_json: Boolean(source.coptic_text) && canCopyCoptic && !hasTimedValues(target.coptic_timings_json) && hasTimedValues(source.coptic_timings_json) ? source.coptic_timings_json : target.coptic_timings_json,
     hazzat_timings_json: sourceHasNotation && canCopyNotation && !hasTimedValues(target.hazzat_timings_json) && hasTimedValues(source.hazzat_timings_json) ? source.hazzat_timings_json : target.hazzat_timings_json,
-    hazzat_line_timings_json: sourceHasNotation && canCopyNotation && !hasTimedValues(target.hazzat_line_timings_json) && hasTimedValues(source.hazzat_line_timings_json) ? source.hazzat_line_timings_json : target.hazzat_line_timings_json
+    hazzat_line_timings_json: sourceHasNotation && canCopyNotation && !hasTimedValues(target.hazzat_line_timings_json) && hasTimedValues(source.hazzat_line_timings_json) ? source.hazzat_line_timings_json : target.hazzat_line_timings_json,
+    hazzat_note_timings_json: sourceHasNotation && canCopyNotation && !target.hazzat_note_timings_json && source.hazzat_note_timings_json ? source.hazzat_note_timings_json : (target.hazzat_note_timings_json ?? null)
   };
-  const copied = Object.keys(next).some(key => next[key] !== target[key]) || (canCopyNotation && !targetPages.length && sourcePages.length > 0);
+  const copied = Object.keys(next).some(key => next[key] !== (target[key] ?? null) && !(next[key] == null && target[key] == null)) || (canCopyNotation && !targetPages.length && sourcePages.length > 0);
   if (copied) {
     const now = Date.now();
-    await db.prepare(`UPDATE hymn_projects SET text_content=?,coptic_text=?,notation_html=?,notation_key=?,timings_json=?,coptic_timings_json=?,hazzat_timings_json=?,hazzat_line_timings_json=?,updated_at=? WHERE hymn_id=?`)
-      .bind(next.text_content,next.coptic_text,next.notation_html,next.notation_key,next.timings_json,next.coptic_timings_json,next.hazzat_timings_json,next.hazzat_line_timings_json,now,targetId).run();
+    await db.prepare(`UPDATE hymn_projects SET text_content=?,coptic_text=?,notation_html=?,notation_key=?,timings_json=?,coptic_timings_json=?,hazzat_timings_json=?,hazzat_line_timings_json=?,hazzat_note_timings_json=?,updated_at=? WHERE hymn_id=?`)
+      .bind(next.text_content,next.coptic_text,next.notation_html,next.notation_key,next.timings_json,next.coptic_timings_json,next.hazzat_timings_json,next.hazzat_line_timings_json,next.hazzat_note_timings_json,now,targetId).run();
     if (canCopyNotation && !targetPages.length && sourcePages.length) {
       const scoreVersion = crypto.randomUUID();
       const statements = sourcePages.map(page => db.prepare("INSERT INTO hazzat_score_pages (hymn_id,score_version,page_index,object_key,lines_json,updated_at) VALUES (?,?,?,?,?,?)")
@@ -297,7 +318,7 @@ async function listLibrary(request, env) {
     hymns: visibleHymns.map(row => ({
       id: row.node_id, name: row.name, season: row.season_id, category: row.category_id, source: "Custom", custom: true,
       project: row.hymn_id ? { hymnId: row.hymn_id, title: row.title, season: row.season, service: row.service, status: row.hymn_status,
-        timings: JSON.parse(row.timings_json || "[]"), copticTimings: JSON.parse(row.coptic_timings_json || "[]"), hazzatTimings: JSON.parse(row.hazzat_timings_json || "[]"), hazzatLineTimings: JSON.parse(row.hazzat_line_timings_json || "[]"),
+        timings: JSON.parse(row.timings_json || "[]"), copticTimings: JSON.parse(row.coptic_timings_json || "[]"), hazzatTimings: JSON.parse(row.hazzat_timings_json || "[]"), hazzatLineTimings: JSON.parse(row.hazzat_line_timings_json || "[]"), hazzatNoteTimings: JSON.parse(row.hazzat_note_timings_json || "[]"),
         recordingUrl: row.recording_url || "", englishRecordingUrl: row.english_recording_url || "", copticRecordingUrl: row.coptic_recording_url || "", notationHtml: row.notation_html || "", notationKey: row.notation_key || "", textContent: row.text_content || "", copticText: row.coptic_text || "", arabicText: row.arabic_text || "", copticEnglishText: row.coptic_english_text || "", updatedAt: row.project_updated_at, completedAt: row.completed_at } : null
     }))
   });
@@ -785,7 +806,9 @@ async function saveProject(request, env, hymnId) {
   const copticTimings = parseTimes(body.copticTimings ?? []);
   const hazzatTimings = parseTimes(body.hazzatTimings);
   const hazzatLineTimings = parseTimes(body.hazzatLineTimings);
-  if (!title || !season || !service || !timings || !copticTimings || !hazzatTimings || !hazzatLineTimings) return json({ error: "Incomplete or invalid timing data." }, 400);
+  // Left out by an older page: keep the saved note times.
+  const hazzatNoteTimings = body.hazzatNoteTimings === undefined ? undefined : parseNoteShares(body.hazzatNoteTimings);
+  if (!title || !season || !service || !timings || !copticTimings || !hazzatTimings || !hazzatLineTimings || hazzatNoteTimings === null) return json({ error: "Incomplete or invalid timing data." }, 400);
   if (!hymnId.startsWith(season + "/")) return json({ error: "Season does not match hymn." }, 400);
   const recordingUrl = cleanString(body.recordingUrl, 1200);
   const englishRecordingUrl = cleanString(body.englishRecordingUrl, 1200);
@@ -813,19 +836,20 @@ async function saveProject(request, env, hymnId) {
   const now = Date.now();
   await ensureLibrarySchema(env.DB);
   await env.DB.prepare(`INSERT INTO hymn_projects
-    (hymn_id,title,season,service,owner_email,status,timings_json,coptic_timings_json,hazzat_timings_json,hazzat_line_timings_json,recording_url,recording_key,english_recording_url,english_recording_key,coptic_recording_url,coptic_recording_key,notation_html,notation_key,text_content,coptic_text,arabic_text,coptic_english_text,updated_at,completed_at)
-    VALUES (?,?,?,?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)
+    (hymn_id,title,season,service,owner_email,status,timings_json,coptic_timings_json,hazzat_timings_json,hazzat_line_timings_json,hazzat_note_timings_json,recording_url,recording_key,english_recording_url,english_recording_key,coptic_recording_url,coptic_recording_key,notation_html,notation_key,text_content,coptic_text,arabic_text,coptic_english_text,updated_at,completed_at)
+    VALUES (?,?,?,?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)
     ON CONFLICT(hymn_id) DO UPDATE SET
       title=excluded.title,season=excluded.season,service=excluded.service,status='draft',
       timings_json=excluded.timings_json,coptic_timings_json=excluded.coptic_timings_json,hazzat_timings_json=excluded.hazzat_timings_json,
       hazzat_line_timings_json=excluded.hazzat_line_timings_json,
+      hazzat_note_timings_json=CASE WHEN ? THEN excluded.hazzat_note_timings_json ELSE hymn_projects.hazzat_note_timings_json END,
       recording_url=excluded.recording_url,recording_key=excluded.recording_key,
       english_recording_url=excluded.english_recording_url,english_recording_key=excluded.english_recording_key,
       coptic_recording_url=excluded.coptic_recording_url,coptic_recording_key=excluded.coptic_recording_key,
       notation_html=excluded.notation_html,notation_key=excluded.notation_key,text_content=excluded.text_content,coptic_text=excluded.coptic_text,
       arabic_text=excluded.arabic_text,coptic_english_text=excluded.coptic_english_text,
       updated_at=excluded.updated_at,completed_at=NULL`)
-    .bind(hymnId,title,season,service,EDITOR_EMAIL,JSON.stringify(timings),JSON.stringify(copticTimings),JSON.stringify(hazzatTimings),JSON.stringify(hazzatLineTimings),recordingUrl || null,recordingKey,englishRecordingUrl || null,englishRecordingKey,copticRecordingUrl || null,copticRecordingKey,notationHtml || null,notationKey,textContent || null,copticText || null,arabicText || null,copticEnglishText || null,now).run();
+    .bind(hymnId,title,season,service,EDITOR_EMAIL,JSON.stringify(timings),JSON.stringify(copticTimings),JSON.stringify(hazzatTimings),JSON.stringify(hazzatLineTimings),noteSharesJson(hazzatNoteTimings),recordingUrl || null,recordingKey,englishRecordingUrl || null,englishRecordingKey,copticRecordingUrl || null,copticRecordingKey,notationHtml || null,notationKey,textContent || null,copticText || null,arabicText || null,copticEnglishText || null,now,hazzatNoteTimings !== undefined ? 1 : 0).run();
   await ensureLibrarySchema(env.DB);
   if (repeats !== undefined) await env.DB.prepare("INSERT INTO hymn_repeat_sections (hymn_id,sections_json) VALUES (?,?) ON CONFLICT(hymn_id) DO UPDATE SET sections_json=excluded.sections_json").bind(hymnId, JSON.stringify(repeats)).run();
   await env.DB.prepare("UPDATE library_nodes SET status = 'draft', updated_at = ? WHERE node_id = ? AND owner_email = ?").bind(now, hymnId, EDITOR_EMAIL).run();
@@ -916,7 +940,7 @@ async function uploadFile(request, env, hymnId, kind, section = "hazzat") {
     const reference = { source: row[config.source] || "", times: JSON.parse(row[config.times] || "[]") };
     const payload = { reference, content: row[config.content] || "", baseline: "[]", baselineLines: "[]", granularity: section === "hazzat" ? "piece" : "word" };
     await env.DB.batch([
-      env.DB.prepare(`UPDATE hymn_projects SET ${columns[0]} = ?, ${columns[1]} = ?, ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]'" : ""}, status = 'draft', updated_at = ?, completed_at = NULL WHERE hymn_id = ? AND owner_email = ?`)
+      env.DB.prepare(`UPDATE hymn_projects SET ${columns[0]} = ?, ${columns[1]} = ?, ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]', hazzat_note_timings_json = NULL" : ""}, status = 'draft', updated_at = ?, completed_at = NULL WHERE hymn_id = ? AND owner_email = ?`)
         .bind(mediaUrl,key,now,hymnId,EDITOR_EMAIL),
       env.DB.prepare("DELETE FROM hymn_recording_clips WHERE hymn_id = ? AND section = ?").bind(hymnId, section),
       env.DB.prepare(`INSERT INTO alignment_suggestions (id,hymn_id,section,source_url,status,payload_json,version,updated_at)
@@ -931,7 +955,7 @@ async function uploadFile(request, env, hymnId, kind, section = "hazzat") {
     await env.BUCKET.put(key, content, { httpMetadata: { contentType: type } });
     const html = type.startsWith("text/plain") ? escapeHtml(content).replace(/\r?\n/gu, "<br>") : content;
     await env.DB.batch([
-      env.DB.prepare("UPDATE hymn_projects SET notation_html = ?, notation_key = ?, hazzat_timings_json = '[]', hazzat_line_timings_json = '[]', status = 'draft', updated_at = ?, completed_at = NULL WHERE hymn_id = ? AND owner_email = ?")
+      env.DB.prepare("UPDATE hymn_projects SET notation_html = ?, notation_key = ?, hazzat_timings_json = '[]', hazzat_line_timings_json = '[]', hazzat_note_timings_json = NULL, status = 'draft', updated_at = ?, completed_at = NULL WHERE hymn_id = ? AND owner_email = ?")
         .bind(html,key,Date.now(),hymnId,EDITOR_EMAIL)
     ]);
   }
@@ -953,7 +977,7 @@ async function saveRecordingClip(request, env, hymnId) {
   if (body.action === "clear") {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM hymn_recording_clips WHERE hymn_id = ? AND section = ?").bind(hymnId, section),
-      env.DB.prepare(`UPDATE hymn_projects SET ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]'" : ""}, status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?`).bind(now,hymnId,EDITOR_EMAIL)
+      env.DB.prepare(`UPDATE hymn_projects SET ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]', hazzat_note_timings_json = NULL" : ""}, status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?`).bind(now,hymnId,EDITOR_EMAIL)
     ]);
   } else {
     const start = Number(body.start), end = Number(body.end);
@@ -961,7 +985,7 @@ async function saveRecordingClip(request, env, hymnId) {
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO hymn_recording_clips (hymn_id,section,clip_start,clip_end,updated_at) VALUES (?,?,?,?,?)
         ON CONFLICT(hymn_id,section) DO UPDATE SET clip_start=excluded.clip_start,clip_end=excluded.clip_end,updated_at=excluded.updated_at`).bind(hymnId,section,start,end,now),
-      env.DB.prepare(`UPDATE hymn_projects SET ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]'" : ""}, status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?`).bind(now,hymnId,EDITOR_EMAIL)
+      env.DB.prepare(`UPDATE hymn_projects SET ${config.times} = '[]'${section === "hazzat" ? ", hazzat_line_timings_json = '[]', hazzat_note_timings_json = NULL" : ""}, status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?`).bind(now,hymnId,EDITOR_EMAIL)
     ]);
   }
   return json({ project: await projectWithMedia(env.DB, await getRow(env.DB, hymnId)) });
@@ -1007,7 +1031,7 @@ async function uploadHazzatScore(request, env, hymnId) {
     for (const item of uploads) statements.push(env.DB.prepare("INSERT INTO hazzat_score_pages (hymn_id,score_version,page_index,object_key,lines_json,updated_at) VALUES (?,?,?,?,?,?)").bind(hymnId,scoreVersion,item.page,item.key,JSON.stringify(item.lines),now));
     statements.push(env.DB.prepare(`INSERT INTO hazzat_score_active (hymn_id,score_version,updated_at) VALUES (?,?,?)
       ON CONFLICT(hymn_id) DO UPDATE SET score_version=excluded.score_version,updated_at=excluded.updated_at`).bind(hymnId,scoreVersion,now));
-    statements.push(env.DB.prepare("UPDATE hymn_projects SET notation_html=NULL,notation_key=NULL,hazzat_timings_json='[]',hazzat_line_timings_json='[]',status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?").bind(now,hymnId,EDITOR_EMAIL));
+    statements.push(env.DB.prepare("UPDATE hymn_projects SET notation_html=NULL,notation_key=NULL,hazzat_timings_json='[]',hazzat_line_timings_json='[]',hazzat_note_timings_json=NULL,status='draft',updated_at=?,completed_at=NULL WHERE hymn_id=? AND owner_email=?").bind(now,hymnId,EDITOR_EMAIL));
     statements.push(env.DB.prepare("UPDATE alignment_suggestions SET status='rejected',version=version+1,updated_at=? WHERE hymn_id=? AND section='hazzat' AND status IN ('queued','needs_content','pending','failed')").bind(now,hymnId));
     await env.DB.batch(statements);
   } catch (error) {
