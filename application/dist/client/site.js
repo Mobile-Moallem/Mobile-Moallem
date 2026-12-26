@@ -151,7 +151,7 @@ function customHymnsForSeason(seasonId) { return (customLibrary.hymns || []).fil
 function applyCustomProject(hymn) {
   const project = hymn.project;
   if (!project) return hymn;
-  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", arabicTextOverride: project.arabicText || "", copticEnglishOverride: project.copticEnglishText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
+  return { ...hymn, textOverride: project.textContent || "", copticTextOverride: project.copticText || "", arabicTextOverride: project.arabicText || "", copticEnglishOverride: project.copticEnglishText || "", notationHtml: project.notationHtml || "", recordingUrl: project.recordingUrl || "", englishRecordingUrl: project.englishRecordingUrl || "", copticRecordingUrl: project.copticRecordingUrl || "", timings: project.timings || [], copticTimings: project.copticTimings || [], hazzatTimings: project.hazzatTimings || [], hazzatLineTimings: project.hazzatLineTimings || [], hazzatNoteTimings: project.hazzatNoteTimings || [], repeatSections: project.repeatSections || [], recordingClips: project.recordingClips || {}, hazzatPages: project.hazzatPages || [], projectStatus: project.status };
 }
 function shortSlug(value) {
   return value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "").slice(0, 70) || "recording";
@@ -570,7 +570,37 @@ function hazzatNoteLengths(runs) {
   runs.forEach((r, i) => { if (r.fast !== undefined) fast.set(r.fast, (fast.get(r.fast) || 0) + lengths[i]); });
   return lengths.map((l, i) => runs[i].fast === undefined ? l : l * Math.min(1, HAZZAT_NOTE / fast.get(runs[i].fast)));
 }
-function hazzatNoteIndex(runs, filled, passage, time) {
+// Where each note after the first starts, as a share of the mark (0 to 1). By default the shares follow
+// the notes' lengths. Saved note times (one share or null per note after the first, as in the hymn's
+// hazzatNoteTimings) take their place; a note left untimed is placed between its timed neighbours by
+// length. A list that doesn't match the mark (its notation changed) or doesn't rise is ignored.
+function hazzatNoteBounds(runs, shares) {
+  const lengths = hazzatNoteLengths(runs), total = lengths.reduce((sum, l) => sum + l, 0) || 1;
+  const cum = [0];
+  lengths.forEach(l => cum.push(cum[cum.length - 1] + l / total));
+  cum[runs.length] = 1;
+  const anchors = new Map([[0, 0], [runs.length, 1]]);
+  if (Array.isArray(shares) && shares.length === runs.length - 1) {
+    let last = 0, ok = true;
+    shares.forEach((share, k) => {
+      if (share == null) return;
+      if (!Number.isFinite(share) || share <= last || share >= 1) ok = false;
+      else { last = share; anchors.set(k + 1, share); }
+    });
+    if (!ok) anchors.clear(), anchors.set(0, 0), anchors.set(runs.length, 1);
+  }
+  const bounds = [];
+  for (let j = 1; j < runs.length; j++) {
+    if (anchors.has(j)) { bounds.push(anchors.get(j)); continue; }
+    let p = j - 1, q = j + 1;
+    while (!anchors.has(p)) p--;
+    while (!anchors.has(q)) q++;
+    const span = cum[q] - cum[p];
+    bounds.push(anchors.get(p) + (span > 0 ? (cum[j] - cum[p]) / span : 0) * (anchors.get(q) - anchors.get(p)));
+  }
+  return bounds;
+}
+function hazzatNoteIndex(runs, filled, passage, time, shares) {
   if (!Array.isArray(runs) || runs.length < 2) return 0;
   const lengths = hazzatNoteLengths(runs), total = lengths.reduce((sum, l) => sum + l, 0);
   const start = filled[passage];
@@ -578,9 +608,9 @@ function hazzatNoteIndex(runs, filled, passage, time) {
   for (let i = passage + 1; i < filled.length; i++) {
     if (Number.isFinite(filled[i]) && filled[i] > start) { end = Math.min(end, filled[i]); break; }
   }
-  const reached = Math.max(0, (time - start) / (end - start)) * total;
-  let sum = 0;
-  for (let i = 0; i < runs.length; i++) { sum += lengths[i]; if (reached < sum) return i; }
+  const reached = Math.max(0, (time - start) / (end - start));
+  const bounds = hazzatNoteBounds(runs, shares);
+  for (let i = 0; i < bounds.length; i++) if (reached < bounds[i]) return i;
   return runs.length - 1;
 }
 // Light one line of a mark: Hazzat lines are plain bars in the font, so a gold bar is laid exactly
@@ -616,7 +646,7 @@ function karaokePosition() {
   const keys = kind === "hazzat" ? ["hazzatTimings", "hazzatLineTimings"] : [kind === "coptic" ? "copticTimings" : "timings"];
   if (kind === "hazzat") {
     const filled = hazzatPlaybackTimings(h, time), passage = lastTimedIndex(filled, time);
-    const note = passage < 0 ? 0 : hazzatNoteIndex(h.hazzatNoteRuns?.[passage], filled, passage, time);
+    const note = passage < 0 ? 0 : hazzatNoteIndex(h.hazzatNoteRuns?.[passage], filled, passage, time, h.hazzatNoteTimings?.[passage]);
     return "hazzat:" + passage + "." + note + ":" + lastTimedIndex(playbackTimings(h, "hazzatLineTimings", time), time);
   }
   return kind + ":" + keys.map(key => lastTimedIndex(playbackTimings(h, key, time), time)).join(":");
@@ -663,7 +693,7 @@ function updateKaraoke(onlyIfMoved = false) {
         // the one note being sung turns gold, with the symbols that go with it; a mark with no notes (a dot),
         // a symbol on its own or vertical Hazzat turns gold whole
         if (glyphs && hazzatLightsByNote(runs)) {
-          const note = hazzatNoteIndex(runs, filled, passage, time);
+          const note = hazzatNoteIndex(runs, filled, passage, time, h.hazzatNoteTimings?.[passage]);
           if (!runs[note].ch) inkHazzatRun(glyphs, runs[note]);
           inkHazzatSymbols(glyphs, (h.hazzatNoteSymbols?.[passage] || []).filter(symbol => hazzatSymbolLit(symbol, note)));
         } else glyphs?.classList.add("karaoke-active");
@@ -1904,6 +1934,7 @@ function safeHazzat(html, h) {
   for (const child of source.childNodes) walk(child, output);
   h.hazzatMarkSizes = markSizes;
   h.hazzatNoteRuns = noteRuns;
+  h.hazzatNoteCounts = noteRuns.map(runs => runs?.length || 0);
   h.hazzatNoteSymbols = noteSymbols;
   const rows = [...output.children];
   output.replaceChildren();
@@ -2522,6 +2553,7 @@ function applyProject(h, project) {
   h.copticTimings = project.copticTimings || [];
   h.hazzatTimings = project.hazzatTimings || [];
   h.hazzatLineTimings = project.hazzatLineTimings || [];
+  h.hazzatNoteTimings = project.hazzatNoteTimings || [];
   h.recordingUrl = project.recordingUrl || "";
   h.englishRecordingUrl = project.englishRecordingUrl || "";
   h.copticRecordingUrl = project.copticRecordingUrl || "";
@@ -2588,7 +2620,7 @@ async function saveDraft(h = current()) {
       method: "PUT", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         title: h.name, season: h.season, service: h.category, repeatSections: h.repeatSections || [],
-        timings: h.timings || [], copticTimings: h.copticTimings || [], hazzatTimings: h.hazzatTimings || [], hazzatLineTimings: h.hazzatLineTimings || [],
+        timings: h.timings || [], copticTimings: h.copticTimings || [], hazzatTimings: h.hazzatTimings || [], hazzatLineTimings: h.hazzatLineTimings || [], hazzatNoteTimings: h.hazzatNoteTimings || [],
         recordingUrl: audioFor(h), englishRecordingUrl: audioFor(h, "english"), copticRecordingUrl: audioFor(h, "coptic"), notationHtml: h.notationHtml || "", notationKey: h.notationKey || "",
         textContent: h.textOverride || "", copticText: h.copticTextOverride || "",
         arabicText: h.arabicTextOverride || "", copticEnglishText: h.copticEnglishOverride || ""
@@ -2906,7 +2938,7 @@ async function copyTiming() {
   if (!h) return;
   const data = {
     format: "mobile-maallim-timing", version: 3, id: h.id, title: h.name, season: h.season,
-    repeatSections: h.repeatSections || [], words: hymnText(h), coptic: hymnCopticText(h), timings: h.timings || [], copticTimings: h.copticTimings || [], hazzatTimings: h.hazzatTimings || [], hazzatLineTimings: h.hazzatLineTimings || [],
+    repeatSections: h.repeatSections || [], words: hymnText(h), coptic: hymnCopticText(h), timings: h.timings || [], copticTimings: h.copticTimings || [], hazzatTimings: h.hazzatTimings || [], hazzatLineTimings: h.hazzatLineTimings || [], hazzatNoteTimings: h.hazzatNoteTimings || [],
     recording: audioFor(h), englishRecording: audioFor(h, "english"), copticRecording: audioFor(h, "coptic")
   };
   try {
@@ -3186,6 +3218,7 @@ $("notationInput").addEventListener("input", event => {
   h.hazzatPages = [];
   h.hazzatTimings = [];
   h.hazzatLineTimings = [];
+  h.hazzatNoteTimings = [];
   h.repeatSections = (h.repeatSections || []).filter(s => !s.key.startsWith("hazzat"));
   resetRepeat();
   markUnsaved();
@@ -3282,6 +3315,7 @@ $("clearTimesBtn").addEventListener("click", () => {
   h.copticTimings = [];
   h.hazzatTimings = [];
   h.hazzatLineTimings = [];
+  h.hazzatNoteTimings = [];
   h.repeatSections = (h.repeatSections || []).filter(s => !s.key.startsWith("hazzat"));
   resetRepeat();
   markUnsaved();

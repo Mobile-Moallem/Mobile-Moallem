@@ -12,7 +12,7 @@ const HYMN_TABLES = [
     title: "Title", season: "Details", service: "Details", status: "Complete status", completed_at: "Complete status",
     text_content: "English words", coptic_text: "Coptic words", arabic_text: "Arabic words", coptic_english_text: "Coptic English",
     timings_json: "English timings", coptic_timings_json: "Coptic timings",
-    hazzat_timings_json: "Hazzat timings", hazzat_line_timings_json: "Hazzat timings",
+    hazzat_timings_json: "Hazzat timings", hazzat_line_timings_json: "Hazzat timings", hazzat_note_timings_json: "Hazzat timings",
     recording_url: "Hazzat recording", recording_key: "Hazzat recording",
     english_recording_url: "English recording", english_recording_key: "English recording",
     coptic_recording_url: "Coptic recording", coptic_recording_key: "Coptic recording",

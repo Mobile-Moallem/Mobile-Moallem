@@ -39,7 +39,7 @@ test('titles and cross-section folder order survive readback without changing hy
   assert.equal(state[a].title,'Saint Mary Ⲙⲁⲣⲓⲁ');assert.equal(state[a].order,0);assert.equal(state[a].folderOrder,2);assert.equal(state[b].removed,true);
   // Columns added since the row was written (still empty) don't count as a change.
   const after=f.db.prepare('SELECT * FROM hymn_projects').get();
-  for(const column of ['arabic_text','coptic_english_text']) if(!(column in original)&&after[column]===null) delete after[column];
+  for(const column of ['arabic_text','coptic_english_text','hazzat_note_timings_json']) if(!(column in original)&&after[column]===null) delete after[column];
   assert.deepEqual(after,original);
   assert.equal((await f.request({action:'rename',hymnId:a,title:'Renamed again'})).status,200);
   assert.equal((await f.library()).hymnState[a].folderOrder,2);
