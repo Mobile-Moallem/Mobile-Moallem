@@ -75,6 +75,13 @@ let seasonIndex = [];
 let customLibrary = { seasons: [], categories: [], hymns: [] };
 let audioMatches = {};
 let recordingsBySeason = {};
+// Claude's cantor labels (catalog/cantors.json): known cantors with other spellings of their names,
+// and the cantor of each uploaded recording, read from the files' own labels.
+let cantorCatalog = { cantors: [], recordings: {} };
+let cantorCatalogPromise = null;
+const loadCantorCatalog = () => cantorCatalogPromise ||= fetch("./catalog/cantors.json?v=1").then(r => r.ok ? r.json() : null)
+  .then(data => { if (data) cantorCatalog = { cantors: [], recordings: {}, ...data }; return cantorCatalog; })
+  .catch(() => { cantorCatalogPromise = null; return cantorCatalog; });
 let selectedSeason = "annual";
 let seasonServices = [];
 let selectedFolder = null;
@@ -2698,8 +2705,27 @@ async function uploadProjectFile(kind, file, section = "hazzat") {
     if (!response.ok) throw new Error(data.error || "Upload failed.");
     applyProject(h, data.project);
     void globalThis.AlignmentReview?.load(h);
+    if (kind === "audio") await fillCantorFromFile(h, file, section);
   } catch (error) { $("projectState").textContent = error.message || "Upload failed. Try again."; }
   finally { editorControls.forEach(control => { control.disabled = control.dataset.uploadDisabled === "true"; delete control.dataset.uploadDisabled; }); }
+}
+// After a recording upload, read who sings it from the file's own label (or its name) and put it in the
+// hymn's empty Text or Hazzat cantor box. A name already in the box is kept; the editor is told if they differ.
+async function fillCantorFromFile(h, file, section) {
+  await loadCantorCatalog();
+  const tag = await globalThis.CantorTags?.readCantorFromFile(file, cantorCatalog.cantors || []);
+  if (!tag?.name) return;
+  const name = globalThis.CantorTags.canonicalCantor(tag.name, cantorCatalog.cantors || []);
+  const part = section === "hazzat" ? "hazzat" : "text", state = hymnLibraryState[h.id] || {};
+  const changes = cantorFill(state, part === "hazzat" ? { hazzat: name } : { text: name });
+  const status = $("hymnSettingsStatus");
+  if (!changes.length) {
+    const current = part === "hazzat" ? state.hazzatCantor || state.cantor : state.cantor;
+    if (current && cantorKeyOf(current) !== cantorKeyOf(name) && status) status.textContent = "The uploaded file says it is sung by " + name + ". The " + (part === "hazzat" ? "Hazzat" : "Text") + " cantor box still says " + current + ".";
+    return;
+  }
+  for (const change of changes) await saveHymnSetting({ action: "cantor", ...change }, (change.part === "hazzat" ? "Hazzat" : "Text") + " cantor set to " + name + ", from the file’s " + tag.from + ". It shows on the live site too.");
+  if (h.id === selectedId) fillHymnSettings(h);
 }
 let pdfJsPromise = null;
 async function pdfJs() {
@@ -3045,6 +3071,21 @@ function fillHymnSettings(h) {
     cantor.querySelector("a").textContent = cantorDisplay(name);
     cantor.querySelector("a").href = "#/cantors/" + encodeURIComponent(cantorKeyOf(name));
   }
+}
+// Who sings a recording, as far as Claude knows: its label in catalog/cantors.json, else a cantor named in its address.
+function suggestedCantor(url) {
+  if (!url) return "";
+  const listed = cantorCatalog.recordings?.[url]?.cantor;
+  return listed || globalThis.CantorTags?.cantorFromUrl(url, cantorCatalog.cantors || []) || "";
+}
+// What to fill in for one hymn: only empty boxes, never a name an editor typed. The Hazzat cantor is left
+// blank when it is the same person as the Text cantor (the editor's "leave blank if it's the same cantor").
+function cantorFill(state = {}, { text = "", hazzat = "" } = {}) {
+  const changes = [];
+  let textName = state.cantor || "";
+  if (text && !textName) { changes.push({ part: "text", cantor: text }); textName = text; }
+  if (hazzat && !state.hazzatCantor && cantorKeyOf(hazzat) !== cantorKeyOf(textName)) changes.push({ part: "hazzat", cantor: hazzat });
+  return changes;
 }
 async function saveHymnSetting(change, message) {
   const h = current();

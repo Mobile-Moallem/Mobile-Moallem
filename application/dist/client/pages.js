@@ -235,6 +235,10 @@
       void act(() => cantorRequest({ cantor: name, name }).then(data => { customLibrary.cantorNames = { ...(customLibrary.cantorNames || {}), [cantorKeyOf(name)]: data.name }; }), name + " added. Name them as a hymn's cantor in its editor.")();
     });
     bar.append(add);
+    const fill = el("button", "button button-outline", "Fill in cantors from recordings"); fill.type = "button";
+    fill.title = "Name the cantor on hymns whose cantor boxes are empty, from what is known about their recordings";
+    fill.addEventListener("click", () => void fillCantorsFromRecordings(fill));
+    bar.append(fill);
     }
     if (cantorPending > 0) {
       const push = el("button", "button button-gold", "Push to live site"); push.type = "button";
@@ -244,6 +248,50 @@
     const status = el("p", "cantor-status"); status.id = "cantorStatus"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
     bar.append(status);
     body.append(bar);
+  }
+
+  // Fill in cantors from recordings: for every hymn with a recording, name the cantor Claude knows for it
+  // (catalog/cantors.json, or the cantor in a catalog recording's address). Only empty boxes are filled.
+  async function cantorFillPlan() {
+    await loadCantorCatalog();
+    const sourcesResponse = await fetch("/api/cantor-sources");
+    if (!sourcesResponse.ok) throw new Error("Could not read the hymns' recordings. Sign in again and retry.");
+    const { sources = {} } = await sourcesResponse.json();
+    const index = await fetch("./catalog/search-index.json?v=1").then(r => r.ok ? r.json() : { hymns: [] }).catch(() => ({ hymns: [] }));
+    const titles = new Map((index.hymns || []).map(([id, name]) => [id, name]));
+    const plan = [];
+    for (const id of new Set([...Object.keys(sources), ...Object.keys(audioMatches || {})])) {
+      const state = hymnLibraryState[id] || {};
+      if (state.removed) continue;
+      const source = sources[id] || {};
+      const changes = cantorFill(state, { text: suggestedCantor(source.text), hazzat: suggestedCantor(source.hazzat || audioMatches?.[id]?.url || "") });
+      if (changes.length) plan.push({ id, title: state.title || titles.get(id) || id.split("/").pop().replace(/-/gu, " "), changes });
+    }
+    return plan.sort((a, b) => a.title.localeCompare(b.title));
+  }
+  async function fillCantorsFromRecordings(button) {
+    button.disabled = true;
+    cantorStatus("Checking the hymns' recordings…");
+    let plan;
+    try { plan = await cantorFillPlan(); } catch (error) { cantorStatus(error.message); button.disabled = false; return; }
+    const total = plan.reduce((sum, item) => sum + item.changes.length, 0);
+    if (!total) { cantorStatus("Every hymn with a known cantor already has one. Nothing to fill in."); button.disabled = false; return; }
+    const season = id => id.split("/")[0].replace(/-/gu, " ").replace(/^./u, c => c.toUpperCase());
+    const lines = plan.flatMap(item => item.changes.map(change => "• " + item.title + " — " + season(item.id) + (change.part === "hazzat" ? " (Hazzat)" : "") + ": " + change.cantor));
+    const message = "Fill in " + total + " cantor name" + (total === 1 ? "" : "s") + " on " + plan.length + " hymn" + (plan.length === 1 ? "" : "s") + "?\n" +
+      "Only empty cantor boxes are filled. Hymn cantors show on the live site straight away.\n\n" +
+      lines.slice(0, 15).join("\n") + (lines.length > 15 ? "\n…and " + (lines.length - 15) + " more" : "");
+    if (!confirm(message)) { cantorStatus("Nothing was filled in."); button.disabled = false; return; }
+    let done = 0;
+    await act(async () => {
+      for (const item of plan) for (const change of item.changes) {
+        cantorStatus("Filling in cantors… " + done + " of " + total);
+        const data = await saveHymnLibraryChange({ hymnId: item.id, action: "cantor", ...change });
+        hymnLibraryState[item.id] = { ...(hymnLibraryState[item.id] || {}), ...(change.part === "hazzat" ? { hazzatCantor: data.cantor || undefined } : { cantor: data.cantor || undefined }) };
+        done++;
+      }
+    }, "Filled in " + total + " cantor name" + (total === 1 ? "" : "s") + ". They show on the hymns and on the live site.")();
+    if (done < total) cantorStatus("Filled in " + done + " of " + total + " before an error. Press the button again to finish.");
   }
 
   // Reorder by dragging (like the season cards): the new order waits in the draft until it is pushed.

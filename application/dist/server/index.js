@@ -1272,6 +1272,12 @@ async function handleApi(request, env) {
         const results = await env.DB.prepare("SELECT hymn_id FROM hymn_projects WHERE status = 'complete' LIMIT 2000").all();
         return json({ hymnIds: (results.results || []).map(row => row.hymn_id) });
       }
+      // Each saved hymn's recording addresses, so Cantor's Corner can suggest who sings them (editors only).
+      if (url.pathname === "/api/cantor-sources" && request.method === "GET") {
+        if (!isEditor(request)) return json({ error: "Editor access required." }, 403);
+        const rows = (await env.DB.prepare("SELECT hymn_id,recording_url,english_recording_url,coptic_recording_url FROM hymn_projects WHERE owner_email = ? LIMIT 5000").bind(EDITOR_EMAIL).all()).results || [];
+        return json({ sources: Object.fromEntries(rows.map(row => [row.hymn_id, { hazzat: row.recording_url || "", text: row.coptic_recording_url || row.english_recording_url || "" }])) });
+      }
       if (url.pathname === "/api/projects" && request.method === "GET") {
         if (!isEditor(request)) return json({ error: "Editor access required." }, 403);
         await ensureLibrarySchema(env.DB);

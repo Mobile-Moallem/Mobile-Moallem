@@ -1,0 +1,119 @@
+{
+  "about": "Cantor labels filled in by Claude. 'cantors' lists known cantors and other spellings of their names (matched against file names and catalog recording addresses such as .../Ibrahim_Ayad/...). 'recordings' labels one recording address with its cantor. A label an editor types, or one read from a file at upload, always wins over these.",
+  "cantors": [
+    {
+      "name": "Ibrahim Ayad",
+      "aliases": [
+        "Ibrahim_Ayad",
+        "Ibrahim Ayyad",
+        "Ibrahim Ayaad"
+      ]
+    },
+    {
+      "name": "Farag Abdelmessih",
+      "aliases": [
+        "Farag Abdelmasseh",
+        "Farag Abdel Messih",
+        "Farag Abd El Messih",
+        "Farag Abdel-Messih"
+      ]
+    },
+    {
+      "name": "Higher Institute of Coptic Studies (HICS)",
+      "aliases": [
+        "Higher Institute of Coptic Studies",
+        "HICS"
+      ]
+    }
+  ],
+  "recordings": {
+    "/api/media/recordings/011e44e9-9c51-467b-b97d-f4e4bfa2c950": {
+      "cantor": "Farag Abdelmessih",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/09bd3f71-8807-4a1d-a6cf-7880a3a49ffa": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/1a29e030-8faf-43f7-93ee-f915d2d2582a": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/1f25439c-64ef-49e2-a52a-5ce7f59bb6ce": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/20295035-2175-4dc0-a569-e827c7f66134": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/2563fc18-d3d3-4723-a917-e073e01bc365": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/2684308c-915b-4b88-a6df-73be3a7bdc3c": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/3c11161a-388b-4c6e-91aa-885d9d9dd9f9": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/51ed2401-cfe3-4aa0-b148-292c58ff26b7": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/592af2fb-cdf2-4c6c-93c6-9098e9921719": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/5cb5cd6d-678c-4b6f-aca0-dc89024fedf4": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/6c016834-1fc7-4714-b059-7457cd148319": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/731fb064-b9c0-44ba-ba2b-9d5b97dfe4cf": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/758e6a3e-d615-42e2-aae3-38e636224174": {
+      "cantor": "Higher Institute of Coptic Studies (HICS)",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/89a741f8-7bb8-4ef1-a276-d9dd8c6e4334": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/8ce74020-b557-48fb-8c50-71c64a237843": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/b55db61b-8857-4bfb-8b5f-30934354299d": {
+      "cantor": "Farag Abdelmessih",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/b8644e55-7ae6-47ef-b05d-e9bc0a11ab56": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/cea62dcf-c169-48e7-a61a-870aed98ab72": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/e6731545-1dc8-4202-9955-86b2aa2d8184": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/e9ee18fc-dcc8-4e35-b9b7-144ad2557ff4": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    },
+    "/api/media/recordings/f30f1e13-39de-4716-a098-d2dcb76e50f1": {
+      "cantor": "Ibrahim Ayad",
+      "note": "From the uploaded file’s artist tag"
+    }
+  }
+}
